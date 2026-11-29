@@ -135,8 +135,8 @@ export async function resolveBackendHealth(): Promise<{
     return { connected: ok, backend: 'cloud' };
   }
 
-  // Auto mode: try Cloud (5s), fallback to Local
-  const cloudOk = await probeHealth(CLOUD_API_URL, 5000);
+  // Auto mode: try Cloud (8s), fallback to Local
+  const cloudOk = await probeHealth(CLOUD_API_URL, 8000);
   if (cloudOk) {
     setActiveBackend('cloud');
     return { connected: true, backend: 'cloud' };
@@ -207,8 +207,8 @@ export async function request<T>(endpoint: string, options: RequestInit = {}): P
   const mode = getApiMode();
   const baseUrl = getApiBaseUrl();
   const isCloud = baseUrl === CLOUD_API_URL;
-  const timeoutMs = isCloud ? 12000 : 12000;
   const method = ((options.method || 'GET').toUpperCase()) as 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  const timeoutMs = isCloud ? (method === 'GET' ? 20000 : 30000) : 12000;
 
   const handleSuccess = (data: T): T => {
     if (method === 'GET' && !endpoint.startsWith('http')) {
@@ -223,8 +223,10 @@ export async function request<T>(endpoint: string, options: RequestInit = {}): P
   } catch (err: unknown) {
     if (err instanceof ApiError) throw err;
 
-    // In Auto mode, if Cloud fails/times out, automatically switch to Local Server and retry
-    if (mode === 'auto' && isCloud && !endpoint.startsWith('http')) {
+    // In Auto mode, if Cloud fails on a GET (or auth), fallback to Local Server.
+    // Never fallback Cloud-ID mutations (POST/PUT/PATCH/DELETE) to Local Server,
+    // because Cloud & Local DBs have different primary key IDs (e.g. 60001 vs 1).
+    if (mode === 'auto' && isCloud && !endpoint.startsWith('http') && (method === 'GET' || endpoint.startsWith('/auth/'))) {
       setActiveBackend('local');
       try {
         const localData = await executeFetch<T>(LOCAL_API_URL, endpoint, options, 4000);
@@ -286,7 +288,7 @@ export async function flushOfflineQueue(): Promise<{
     // Prefer Cloud when flushing client offline queue; fallback to Local Server if Cloud unreachable
     const mode = getApiMode();
     let targetBase: string | null = null;
-    if (mode !== 'offline' && (await probeHealth(CLOUD_API_URL, 5000))) {
+    if (mode !== 'offline' && (await probeHealth(CLOUD_API_URL, 8000))) {
       targetBase = CLOUD_API_URL;
       setActiveBackend('cloud');
     } else if (mode !== 'online' && (await probeHealth(LOCAL_API_URL, 2500))) {
@@ -311,7 +313,7 @@ export async function flushOfflineQueue(): Promise<{
             body: resolvedBody,
             headers: { 'X-Offline-Queue-Id': item.id, 'Content-Type': 'application/json' },
           },
-          12000
+          30000
         );
 
         if (item.tempId !== undefined && resData && (typeof resData.id === 'number' || typeof resData.id === 'string')) {

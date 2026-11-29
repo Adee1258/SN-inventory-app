@@ -137,10 +137,10 @@ export const InventoryPage: React.FC = () => {
         <div>
           <h1 className="page-title">
             <Warehouse className="w-5 h-5 text-brand-400" />
-            Central Physical Inventory &amp; FIFO Batches
+            Physical Inventory &amp; FIFO Batches (اسٹاک اور بیچز)
           </h1>
           <p className="page-subtitle">
-            Real-time stock statement • Clear distinction between own assets and supplier consignment
+            Real-time stock statement (موجودہ اسٹاک کی تفصیل) • Own stock (اپنا مال) &amp; Consignment (کمیشن مال)
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -152,11 +152,11 @@ export const InventoryPage: React.FC = () => {
             title="Clean up test products that have 0 stock and no transactions"
           >
             <Trash2 className="w-3.5 h-3.5" />
-            Clean Unused Products
+            Clean Unused (فالتو چیزیں ہٹائیں)
           </button>
           <button onClick={loadData} className="btn-secondary">
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            Refresh Stock
+            Refresh Stock (تازہ کریں)
           </button>
         </div>
       </div>
@@ -176,7 +176,7 @@ export const InventoryPage: React.FC = () => {
             <Boxes className="w-5 h-5 text-white" />
           </div>
           <div>
-            <span className="text-[10px] text-gray-400 uppercase tracking-wide font-semibold">Own Stock</span>
+            <span className="text-[10px] text-gray-400 uppercase tracking-wide font-semibold">Own Stock (اپنا مال)</span>
             <div className="font-mono font-bold text-base text-brand-400">{totalOwn.toFixed(2)} KG</div>
           </div>
         </div>
@@ -185,7 +185,7 @@ export const InventoryPage: React.FC = () => {
             <Layers className="w-5 h-5 text-white" />
           </div>
           <div>
-            <span className="text-[10px] text-gray-400 uppercase tracking-wide font-semibold">Consignment</span>
+            <span className="text-[10px] text-gray-400 uppercase tracking-wide font-semibold">Consignment (کمیشن مال)</span>
             <div className="font-mono font-bold text-base text-amber-400">{totalConsignment.toFixed(2)} KG</div>
           </div>
         </div>
@@ -194,7 +194,7 @@ export const InventoryPage: React.FC = () => {
             <TrendingUp className="w-5 h-5 text-white" />
           </div>
           <div>
-            <span className="text-[10px] text-gray-400 uppercase tracking-wide font-semibold">FIFO Valuation</span>
+            <span className="text-[10px] text-gray-400 uppercase tracking-wide font-semibold">FIFO Valuation (کل مالیت)</span>
             <div className="font-mono font-bold text-base text-sky-400">Rs. {totalValuation.toFixed(2)}</div>
           </div>
         </div>
@@ -208,14 +208,14 @@ export const InventoryPage: React.FC = () => {
             className={`tab-btn ${activeTab === 'summary' ? 'tab-btn-active' : 'tab-btn-inactive'}`}
           >
             <Boxes className="w-3.5 h-3.5 inline mr-1.5" />
-            Stock Summary
+            Stock Summary (اسٹاک خلاصہ)
           </button>
           <button
             onClick={() => setActiveTab('batches')}
             className={`tab-btn ${activeTab === 'batches' ? 'tab-btn-active' : 'tab-btn-inactive'}`}
           >
             <Package className="w-3.5 h-3.5 inline mr-1.5" />
-            FIFO Batches
+            FIFO Batches (بیچز)
           </button>
         </div>
 
@@ -224,11 +224,11 @@ export const InventoryPage: React.FC = () => {
             <select
               value={ownershipFilter}
               onChange={(e) => setOwnershipFilter(e.target.value as any)}
-              className="form-select w-40 py-1.5 text-xs"
+              className="form-select w-44 py-1.5 text-xs"
             >
-              <option value="ALL">All Ownerships</option>
-              <option value="OWN">Own Stock Only</option>
-              <option value="CONSIGNMENT">Consignment Only</option>
+              <option value="ALL">All (تمام اقسام)</option>
+              <option value="OWN">Own Stock (اپنا مال)</option>
+              <option value="CONSIGNMENT">Consignment (کمیشن)</option>
             </select>
           )}
           <div className="relative flex-1 md:w-64">
@@ -237,7 +237,7 @@ export const InventoryPage: React.FC = () => {
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search commodity, batch #…"
+              placeholder="Search item, batch… (تلاش کریں)"
               className="form-input pl-9 py-1.5 text-xs"
             />
           </div>
@@ -250,14 +250,14 @@ export const InventoryPage: React.FC = () => {
           <table className="table-base">
             <thead className="table-head">
               <tr>
-                <th className="table-th">Commodity Item</th>
-                <th className="table-th">Category</th>
-                <th className="table-th text-right">Total Physical</th>
-                <th className="table-th text-right text-brand-400">Own Stock</th>
-                <th className="table-th text-right text-brand-400">FIFO Asset Value</th>
-                <th className="table-th text-amber-400 text-right">Consignment</th>
-                <th className="table-th text-center">Batches</th>
-                <th className="table-th text-center w-16">Action</th>
+                <th className="table-th">Commodity Item (جنس)</th>
+                <th className="table-th">Category (قسم)</th>
+                <th className="table-th text-right">Total Physical (کل وزن)</th>
+                <th className="table-th text-right text-brand-400">Own Stock (اپنا مال)</th>
+                <th className="table-th text-right text-brand-400">Value (مالیت)</th>
+                <th className="table-th text-amber-400 text-right">Consignment (کمیشن)</th>
+                <th className="table-th text-center">Batches (بیچ)</th>
+                <th className="table-th text-center w-16">Action (عمل)</th>
               </tr>
             </thead>
             <tbody>
@@ -317,15 +317,15 @@ export const InventoryPage: React.FC = () => {
           <table className="table-base">
             <thead className="table-head">
               <tr>
-                <th className="table-th">Batch #</th>
-                <th className="table-th">Commodity</th>
-                <th className="table-th">Ownership</th>
-                <th className="table-th">Supplier Owner</th>
-                <th className="table-th">Received</th>
-                <th className="table-th text-right">Initial Qty</th>
-                <th className="table-th text-right">Remaining</th>
-                <th className="table-th text-right">Landed Cost</th>
-                <th className="table-th text-center">Status</th>
+                <th className="table-th">Batch # (بیچ نمبر)</th>
+                <th className="table-th">Commodity (جنس)</th>
+                <th className="table-th">Ownership (ملکیت)</th>
+                <th className="table-th">Supplier (سپلائر)</th>
+                <th className="table-th">Received (تاریخ)</th>
+                <th className="table-th text-right">Initial Qty (شروع)</th>
+                <th className="table-th text-right">Remaining (باقی)</th>
+                <th className="table-th text-right">Landed Cost (لاگت)</th>
+                <th className="table-th text-center">Status (حالت)</th>
               </tr>
             </thead>
             <tbody>

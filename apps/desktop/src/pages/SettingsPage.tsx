@@ -169,8 +169,8 @@ export const SettingsPage: React.FC = () => {
   return (
     <div className="page-wrapper">
       <div>
-        <h1 className="page-title"><Settings className="w-5 h-5 text-brand-400" /> Application &amp; Mandi Configuration</h1>
-        <p className="page-subtitle">Configure unit standards, commission defaults, login security, and LAN workstation pairing</p>
+        <h1 className="page-title"><Settings className="w-5 h-5 text-brand-400" /> Application &amp; Mandi Configuration (سیٹنگز اور منڈی ترتیبات)</h1>
+        <p className="page-subtitle">Configure unit standards, commission defaults, login security (وزن، کمیشن اور سیکیورٹی کی ترتیبات)</p>
       </div>
 
       {savedMsg && (
@@ -198,31 +198,31 @@ export const SettingsPage: React.FC = () => {
           <form onSubmit={handleSave} className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {/* Business Identity */}
             <div className="card p-5 space-y-4">
-              <h3 className="section-title"><Building2 className="w-4 h-4 text-brand-400" /> Business Identity</h3>
+              <h3 className="section-title"><Building2 className="w-4 h-4 text-brand-400" /> Business Identity (کاروبار کی تفصیل)</h3>
               <div>
-                <label className="form-label">Business Name</label>
+                <label className="form-label">Business Name (کاروبار کا نام)</label>
                 <input type="text" value={businessName} onChange={(e) => setBusinessName(e.target.value)} className="form-input" required />
               </div>
               <div>
-                <label className="form-label">Owner / Administrator Name</label>
+                <label className="form-label">Owner / Administrator Name (مالک کا نام)</label>
                 <input type="text" value={ownerName} onChange={(e) => setOwnerName(e.target.value)} className="form-input" required />
               </div>
               <div>
-                <label className="form-label">Mandi Yard Location</label>
+                <label className="form-label">Mandi Yard Location (منڈی کا پتہ)</label>
                 <input type="text" value={mandiLocation} onChange={(e) => setMandiLocation(e.target.value)} className="form-input" required />
               </div>
             </div>
 
             {/* Unit Standards */}
             <div className="card p-5 space-y-4">
-              <h3 className="section-title"><Scale className="w-4 h-4 text-amber-400" /> Unit Standards &amp; Weights</h3>
+              <h3 className="section-title"><Scale className="w-4 h-4 text-amber-400" /> Unit Standards &amp; Weights (وزن اور اکائی)</h3>
               <div>
-                <label className="form-label">Internal Base Unit (Immutable)</label>
+                <label className="form-label">Internal Base Unit (بنیادی اکائی)</label>
                 <input type="text" disabled value={baseUnit} className="form-input opacity-50 cursor-not-allowed font-mono" />
                 <p className="text-[10px] text-gray-400 mt-1">Standard base unit across the entire ERP database is Kilogram (KG).</p>
               </div>
               <div>
-                <label className="form-label">Standard Mann (Maund) in KG</label>
+                <label className="form-label">Standard Mann in KG (ایک من میں کلو)</label>
                 <input
                   type="number"
                   step="any"
@@ -237,7 +237,7 @@ export const SettingsPage: React.FC = () => {
               <div>
                 <label className="form-label flex items-center gap-1.5">
                   <Package className="w-3.5 h-3.5 text-brand-500" />
-                  Standard Bag / Bora in KG
+                  Standard Bag / Bora in KG (ایک بوری میں کلو)
                 </label>
                 <input
                   type="number"
@@ -251,7 +251,7 @@ export const SettingsPage: React.FC = () => {
                 <p className="text-[10px] text-gray-500 mt-1">Har item ke Bora/Bag ka standard weight (jaise 20 ya 50 KG). App mein Bora chunne par 1 Bora = itne KG hisaab hoga.</p>
               </div>
               <div>
-                <label className="form-label">Default Commission Percentage (%)</label>
+                <label className="form-label">Default Commission % (کمیشن فیصد)</label>
                 <input
                   type="number"
                   step="any"
@@ -273,12 +273,12 @@ export const SettingsPage: React.FC = () => {
                 {saving ? (
                   <>
                     <RefreshCw className="w-4 h-4 animate-spin" />
-                    <span>Saving Settings...</span>
+                    <span>Saving… (محفوظ ہو رہا ہے…)</span>
                   </>
                 ) : (
                   <>
                     <CheckCircle className="w-4 h-4" />
-                    <span>Save Mandi &amp; Unit Configuration</span>
+                    <span>Save Configuration (ترتیبات محفوظ کریں)</span>
                   </>
                 )}
               </button>

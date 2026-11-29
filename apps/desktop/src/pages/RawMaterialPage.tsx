@@ -410,16 +410,16 @@ export const RawMaterialPage: React.FC = () => {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="page-title"><Boxes className="w-5 h-5 text-brand-600" />Raw Material Entry</h1>
-          <p className="page-subtitle">Add raw stock — quantity, rate, extra charges &amp; supplier</p>
+          <h1 className="page-title"><Boxes className="w-5 h-5 text-brand-600" />Raw Material Entry (خام مال اندراج)</h1>
+          <p className="page-subtitle">Add raw stock (خام مال شامل کریں) — quantity, rate, extra charges &amp; supplier</p>
         </div>
         <div className="flex items-center gap-2">
           <button type="button" onClick={() => loadData(false)} className="btn-secondary">
-            <RefreshCw className="w-3.5 h-3.5" />Refresh
+            <RefreshCw className="w-3.5 h-3.5" />Refresh (تازہ کریں)
           </button>
           <button type="button" onClick={() => setShowHistory((v) => !v)} className="btn-secondary">
             <History className="w-3.5 h-3.5" />
-            History ({openingHistory.length})
+            History (سابقہ اندراج) ({openingHistory.length})
             {showHistory ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
           </button>
         </div>
@@ -499,12 +499,12 @@ export const RawMaterialPage: React.FC = () => {
                 <thead className="table-head sticky top-0 z-10 bg-gray-50 shadow-xs">
                   <tr>
                     <th className="table-th w-8"></th>
-                    <th className="table-th">Entry #</th>
-                    <th className="table-th">Date</th>
-                    <th className="table-th">Materials</th>
-                    <th className="table-th text-right">Grand Total</th>
-                    <th className="table-th">Entry Notes</th>
-                    <th className="table-th text-center w-24">Actions</th>
+                    <th className="table-th">Entry # (نمبر)</th>
+                    <th className="table-th">Date (تاریخ)</th>
+                    <th className="table-th">Materials (اجناس)</th>
+                    <th className="table-th text-right">Grand Total (میزان)</th>
+                    <th className="table-th">Notes (نوٹ)</th>
+                    <th className="table-th text-center w-24">Actions (عمل)</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -871,15 +871,15 @@ export const RawMaterialPage: React.FC = () => {
         <div className="card p-5">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <label className="form-label">Entry Date</label>
+              <label className="form-label">Entry Date (تاریخ اندراج)</label>
               <input type="date" required value={entryDate} onChange={(e) => setEntryDate(e.target.value)} className="form-input" />
             </div>
             <div className="md:col-span-2">
-              <label className="form-label">Notes / Reference (Optional)</label>
+              <label className="form-label">Notes / Reference (تفصیل / نوٹ — اختیاری)</label>
               <input
                 type="text" value={entryNotes}
                 onChange={(e) => setEntryNotes(e.target.value)}
-                placeholder="e.g. Physical stock verified before ERP launch"
+                placeholder="e.g. Physical stock verified (تفصیل لکھیں)"
                 className="form-input"
               />
             </div>
@@ -920,9 +920,9 @@ export const RawMaterialPage: React.FC = () => {
               {/* Row 1: Name / Qty / Unit / Rate */}
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
                 <div>
-                  <label className="form-label">Material Name *</label>
+                  <label className="form-label">Material Name * (جنس کا نام *)</label>
                   <input type="text" required list={`items-list-${idx}`}
-                    placeholder="e.g. Premium Tea Leaves" value={f.materialName}
+                    placeholder="e.g. Red Chilli (نام لکھیں)" value={f.materialName}
                     onChange={(e) => handleNameChange(idx, e.target.value)}
                     className="form-input" autoComplete="off" />
                   <datalist id={`items-list-${idx}`}>
@@ -930,23 +930,23 @@ export const RawMaterialPage: React.FC = () => {
                   </datalist>
                 </div>
                 <div>
-                  <label className="form-label">Quantity *</label>
+                  <label className="form-label">Quantity * (مقدار / وزن *)</label>
                   <input type="number" step="any" min="0.001" required placeholder="e.g. 50"
                     value={f.quantity} onChange={(e) => updateForm(idx, 'quantity', e.target.value)}
                     className="form-input font-mono" />
                 </div>
                 <div>
-                  <label className="form-label">Unit *</label>
+                  <label className="form-label">Unit * (اکائی *)</label>
                   <select required value={f.selectedUnitId}
                     onChange={(e) => updateForm(idx, 'selectedUnitId', Number(e.target.value))}
                     className="form-select">
-                    <option value={0} disabled>— Select unit —</option>
+                    <option value={0} disabled>— Select unit (اکائی چنیں) —</option>
                     {units.map((u) => <option key={u.id} value={u.id}>{u.name}{u.isBaseUnit ? ' (Base)' : ''}</option>)}
                   </select>
                 </div>
                 <div>
                   <label className="form-label">
-                    Rate (Rs./{units.find((u) => u.id === f.selectedUnitId)?.symbol || 'unit'})
+                    Rate (نرخ Rs./{units.find((u) => u.id === f.selectedUnitId)?.symbol || 'unit'})
                     {f.paymentType !== 'OPENING_STOCK' && <span className="text-rose-500 ml-1">*</span>}
                   </label>
                   <input
@@ -964,23 +964,23 @@ export const RawMaterialPage: React.FC = () => {
               <div className="border border-dashed border-amber-300 rounded-xl p-4 bg-amber-50/40 space-y-3">
                 <div className="flex items-center gap-2">
                   <Truck className="w-4 h-4 text-amber-500" />
-                  <span className="text-xs font-bold text-amber-700 uppercase tracking-wide">Extra Charges (Optional) — Bilti, Freight, Misc</span>
+                  <span className="text-xs font-bold text-amber-700 uppercase tracking-wide">Extra Charges (اضافی اخراجات) — Bilti, Freight, Misc</span>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
                   <div>
-                    <label className="form-label">Amount (Rs.)</label>
+                    <label className="form-label">Amount (رقم Rs.)</label>
                     <input type="number" step="any" min="0" placeholder="e.g. 500.00"
                       value={f.extraCharges} onChange={(e) => updateForm(idx, 'extraCharges', e.target.value)}
                       className="form-input font-mono" />
                   </div>
                   <div>
-                    <label className="form-label">Description</label>
+                    <label className="form-label">Description (تفصیل)</label>
                     <input type="text" placeholder="e.g. Bilti, Freight, Loading"
                       value={f.extraChargesNote} onChange={(e) => updateForm(idx, 'extraChargesNote', e.target.value)}
                       className="form-input" />
                   </div>
                   <div>
-                    <label className="form-label">Total Value (Auto)</label>
+                    <label className="form-label">Total Value (کل رقم)</label>
                     <div className="form-input bg-gray-50 font-mono font-bold text-gray-700 cursor-default">
                       Rs. {totalValue(f)}
                       {parseFloat(f.extraCharges) > 0 && (
@@ -994,12 +994,12 @@ export const RawMaterialPage: React.FC = () => {
               {/* Row 3: Payment + Batch */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
                 <div>
-                  <label className="form-label">Payment Type *</label>
+                  <label className="form-label">Payment Type * (ادائیگی کی قسم *)</label>
                   <div className="flex gap-2">
                     {([
-                      { value: 'CREDIT', label: 'Credit (Udhaar)', cls: 'bg-sky-600 border-sky-600' },
-                      { value: 'DEBIT', label: 'Naqad', cls: 'bg-brand-600 border-brand-600' },
-                      { value: 'OPENING_STOCK', label: 'Opening Stock', cls: 'bg-amber-500 border-amber-500' },
+                      { value: 'CREDIT', label: 'Credit (ادھار)', cls: 'bg-sky-600 border-sky-600' },
+                      { value: 'DEBIT', label: 'Naqad (نقد)', cls: 'bg-brand-600 border-brand-600' },
+                      { value: 'OPENING_STOCK', label: 'Opening Stock (ابتدائی مال)', cls: 'bg-amber-500 border-amber-500' },
                     ] as { value: PaymentType; label: string; cls: string }[]).map(({ value, label, cls }) => (
                       <button key={value} type="button" onClick={() => updateForm(idx, 'paymentType', value)}
                         className={`flex-1 py-2.5 rounded-lg text-xs font-bold border-2 transition-all ${f.paymentType === value ? `${cls} text-white shadow-sm` : 'bg-white text-gray-500 border-gray-200 hover:border-gray-400'}`}>
@@ -1009,7 +1009,7 @@ export const RawMaterialPage: React.FC = () => {
                   </div>
                 </div>
                 <div>
-                  <label className="form-label">Batch / Tag #</label>
+                  <label className="form-label">Batch / Tag # (بیچ نمبر)</label>
                   <input type="text" required value={f.batchNumber}
                     onChange={(e) => updateForm(idx, 'batchNumber', e.target.value)}
                     className="form-input font-mono" />
@@ -1021,13 +1021,13 @@ export const RawMaterialPage: React.FC = () => {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <User className="w-4 h-4 text-gray-400" />
-                    <span className="text-xs font-bold text-gray-600 uppercase tracking-wide">Supplier</span>
+                    <span className="text-xs font-bold text-gray-600 uppercase tracking-wide">Supplier (سپلائر / بیوپاری)</span>
                   </div>
                   <div className="flex items-center gap-1 bg-gray-100 rounded-lg p-0.5">
                     {(['existing', 'new'] as SupplierMode[]).map((mode) => (
                       <button key={mode} type="button" onClick={() => updateForm(idx, 'supplierMode', mode)}
                         className={`px-3 py-1.5 rounded-md text-xs font-semibold transition ${f.supplierMode === mode ? 'bg-white text-brand-700 shadow-sm border border-gray-200' : 'text-gray-500 hover:text-gray-700'}`}>
-                        {mode === 'existing' ? 'Existing Supplier' : '+ Add New'}
+                        {mode === 'existing' ? 'Existing Supplier (پرانا)' : '+ Add New (نیا)'}
                       </button>
                     ))}
                   </div>
@@ -1087,20 +1087,20 @@ export const RawMaterialPage: React.FC = () => {
             setForms((prev) => [...prev, { ...blankForm(), selectedUnitId: baseUnit?.id ?? 0 }]);
           }}
           className="w-full py-3 border-2 border-dashed border-gray-300 rounded-xl text-sm font-semibold text-gray-500 hover:border-brand-400 hover:text-brand-600 hover:bg-brand-600/5 transition-all flex items-center justify-center gap-2">
-          <Plus className="w-4 h-4" />Add Another Raw Material
+          <Plus className="w-4 h-4" />Add Another Raw Material (مزید خام مال شامل کریں)
         </button>
 
         {/* Submit bar */}
         <div className="flex items-center justify-between bg-white border border-gray-200 rounded-xl px-5 py-4 shadow-sm">
           <div className="text-sm text-gray-500">
             <span className="font-semibold text-gray-800">{forms.length}</span> line{forms.length !== 1 ? 's' : ''} •
-            Grand Total: <span className="font-mono font-bold text-brand-600 text-base">
+            Grand Total (میزان): <span className="font-mono font-bold text-brand-600 text-base">
               Rs. {forms.reduce((acc, f) => acc + (parseFloat(totalValue(f)) || 0), 0).toFixed(2)}
             </span>
           </div>
           <button type="submit" disabled={loading} className="btn-primary px-8 py-3 text-sm">
             <Package className="w-4 h-4" />
-            {loading ? 'Saving…' : 'Confirm & Add Raw Material'}
+            {loading ? 'Saving… (محفوظ ہو رہا ہے…)' : 'Confirm & Add Raw Material (محفوظ کریں)'}
           </button>
         </div>
       </form>

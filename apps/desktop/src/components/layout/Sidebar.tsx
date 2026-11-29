@@ -52,30 +52,30 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   // MAIN
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, group: 'MAIN' },
-  { id: 'sale', label: 'Sales', icon: Receipt, group: 'MAIN', badge: 'FIFO' },
-  { id: 'purchase', label: 'Purchases', icon: ShoppingCart, group: 'MAIN' },
-  { id: 'inventory', label: 'Inventory', icon: Warehouse, group: 'MAIN' },
-  { id: 'raw_material', label: 'Raw Material / Stock', icon: Boxes, group: 'MAIN' },
+  { id: 'dashboard', label: 'Dashboard (ڈیش بورڈ)', icon: LayoutDashboard, group: 'MAIN' },
+  { id: 'sale', label: 'Sales (فروخت)', icon: Receipt, group: 'MAIN', badge: 'FIFO' },
+  { id: 'purchase', label: 'Purchases (خریداری)', icon: ShoppingCart, group: 'MAIN' },
+  { id: 'inventory', label: 'Inventory (اسٹاک)', icon: Warehouse, group: 'MAIN' },
+  { id: 'raw_material', label: 'Raw Material (خام مال)', icon: Boxes, group: 'MAIN' },
   // MANAGEMENT
-  { id: 'customers', label: 'Customers', icon: Users, group: 'MANAGEMENT' },
-  { id: 'suppliers', label: 'Suppliers', icon: Truck, group: 'MANAGEMENT' },
-  { id: 'commission', label: 'Commission', icon: Percent, group: 'MANAGEMENT' },
-  { id: 'employees', label: 'Employees', icon: UserCheck, group: 'MANAGEMENT' },
+  { id: 'customers', label: 'Customers (گاہک)', icon: Users, group: 'MANAGEMENT' },
+  { id: 'suppliers', label: 'Suppliers (سپلائر)', icon: Truck, group: 'MANAGEMENT' },
+  { id: 'commission', label: 'Commission (کمیشن)', icon: Percent, group: 'MANAGEMENT' },
+  { id: 'employees', label: 'Employees (ملازمین)', icon: UserCheck, group: 'MANAGEMENT' },
   // FINANCIAL
-  { id: 'accounts', label: 'Accounts', icon: BookOpen, group: 'FINANCIAL' },
-  { id: 'vouchers', label: 'Receipts / Payments', icon: CreditCard, group: 'FINANCIAL' },
-  { id: 'ledger', label: 'Ledger (Khaata)', icon: BookMarked, group: 'FINANCIAL' },
-  { id: 'reports', label: 'Reports', icon: FileSpreadsheet, group: 'FINANCIAL' },
+  { id: 'accounts', label: 'Accounts (اکاؤنٹس)', icon: BookOpen, group: 'FINANCIAL' },
+  { id: 'vouchers', label: 'Receipts / Payments (وصولی / ادائیگی)', icon: CreditCard, group: 'FINANCIAL' },
+  { id: 'ledger', label: 'Ledger (کھاتہ)', icon: BookMarked, group: 'FINANCIAL' },
+  { id: 'reports', label: 'Reports (رپورٹس)', icon: FileSpreadsheet, group: 'FINANCIAL' },
   // SYSTEM
-  { id: 'settings', label: 'Settings', icon: Settings, group: 'SYSTEM' },
+  { id: 'settings', label: 'Settings (ترتیبات)', icon: Settings, group: 'SYSTEM' },
 ];
 
 const GROUP_LABELS: Record<string, string> = {
-  MAIN: 'MAIN',
-  MANAGEMENT: 'MANAGEMENT',
-  FINANCIAL: 'FINANCIAL',
-  SYSTEM: 'SYSTEM',
+  MAIN: 'MAIN (مرکزی)',
+  MANAGEMENT: 'MANAGEMENT (انتظام)',
+  FINANCIAL: 'FINANCIAL (مالیات)',
+  SYSTEM: 'SYSTEM (سسٹم)',
 };
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -169,7 +169,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <div className="flex items-center gap-1.5 mt-0.5">
               <span className="w-1.5 h-1.5 rounded-full bg-brand-400 animate-pulse" />
               <span className="text-[10px] text-gray-400">
-                {pendingSyncCount > 0 ? `${pendingSyncCount} pending sync` : 'Live • Local Server'}
+                {pendingSyncCount > 0 ? `${pendingSyncCount} pending (باقی)` : 'Live • Local (لائیو)'}
               </span>
             </div>
           </div>

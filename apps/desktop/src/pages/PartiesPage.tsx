@@ -85,9 +85,9 @@ export const PartiesPage: React.FC<{ type: 'customers' | 'suppliers' }> = ({ typ
   const handleSyncBalances = () => {
     setConfirmDialog({
       isOpen: true,
-      title: 'Sync Balances',
-      message: 'Recalculate and synchronize all customer and supplier balances based on actual invoices?',
-      confirmLabel: 'Yes, Synchronize',
+      title: 'Sync Balances (بیلنس برابر کریں)',
+      message: 'Recalculate and synchronize all customer and supplier balances based on actual invoices? (تمام گاہکوں اور بیوپاریوں کا بقایا بلوں کے مطابق دوبارہ شمار کریں؟)',
+      confirmLabel: 'Yes, Synchronize (جی ہاں، برابر کریں)',
       isDestructive: false,
       onConfirm: async () => {
         setLoading(true);
@@ -108,9 +108,11 @@ export const PartiesPage: React.FC<{ type: 'customers' | 'suppliers' }> = ({ typ
   const handleDelete = (party: Customer | Supplier) => {
     setConfirmDialog({
       isOpen: true,
-      title: `Delete ${isCustomer ? 'Customer' : 'Supplier'}`,
-      message: `Delete ${isCustomer ? 'customer' : 'supplier'} "${party.name}"?`,
-      confirmLabel: 'Yes, Delete',
+      title: isCustomer ? 'Delete Customer (گاہک حذف کریں)' : 'Delete Supplier (بیوپاری حذف کریں)',
+      message: isCustomer
+        ? `Delete customer "${party.name}"? (کیا آپ گاہک "${party.name}" کو حذف کرنا چاہتے ہیں؟)`
+        : `Delete supplier "${party.name}"? (کیا آپ بیوپاری "${party.name}" کو حذف کرنا چاہتے ہیں؟)`,
+      confirmLabel: 'Yes, Delete (جی ہاں، حذف کریں)',
       isDestructive: true,
       onConfirm: async () => {
         // Optimistic UI update
@@ -193,13 +195,13 @@ export const PartiesPage: React.FC<{ type: 'customers' | 'suppliers' }> = ({ typ
         <div>
           <h1 className="page-title">
             {isCustomer
-              ? <><Users className="w-5 h-5 text-brand-400" /> Wholesale Customer Directory</>
-              : <><Truck className="w-5 h-5 text-sky-400" /> Supplier Directory</>}
+              ? <><Users className="w-5 h-5 text-brand-400" /> Customers (گاہک)</>
+              : <><Truck className="w-5 h-5 text-sky-400" /> Suppliers (سپلائر / بیوپاری)</>}
           </h1>
           <p className="page-subtitle">
             {isCustomer
-              ? 'Customer receivables ledger • Invoices and cash collections'
-              : 'Segregated Own Stock AP and Consignment Commission proceeds payable'}
+              ? 'Customer receivables ledger • Invoices & collections (گاہکوں کا کھاتہ • بل اور نقد وصولی)'
+              : 'Own Stock AP & Consignment Payable (ذاتی مال اور امانت / کمیشن ادائیگی کا کھاتہ)'}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -211,14 +213,14 @@ export const PartiesPage: React.FC<{ type: 'customers' | 'suppliers' }> = ({ typ
             title="Recalculate all balances from surviving invoices"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            Sync Balances
+            Sync Balances (بیلنس برابر)
           </button>
           <button onClick={() => loadData()} className="btn-secondary" type="button">
-            <RefreshCw className="w-3.5 h-3.5" />Refresh
+            <RefreshCw className="w-3.5 h-3.5" />Refresh (تازہ کریں)
           </button>
           <button onClick={() => { resetForm(); setIsModalOpen(true); }} className="btn-primary">
             <Plus className="w-4 h-4" />
-            Register New {isCustomer ? 'Customer' : 'Supplier'}
+            {isCustomer ? 'Register Customer (نیا گاہک)' : 'Register Supplier (نیا بیوپاری)'}
           </button>
         </div>
       </div>
@@ -236,11 +238,11 @@ export const PartiesPage: React.FC<{ type: 'customers' | 'suppliers' }> = ({ typ
         {isCustomer ? (
           <>
             <div className="card p-4">
-              <span className="text-[10px] text-gray-400 uppercase font-semibold tracking-wide">Total Customers</span>
+              <span className="text-[10px] text-gray-400 uppercase font-semibold tracking-wide">Total Customers (کل گاہک)</span>
               <div className="text-2xl font-bold text-brand-400 mt-1">{customers.length}</div>
             </div>
             <div className="card p-4">
-              <span className="text-[10px] text-gray-400 uppercase font-semibold tracking-wide">Total Receivables</span>
+              <span className="text-[10px] text-gray-400 uppercase font-semibold tracking-wide">Total Receivables (کل قابلِ وصول)</span>
               <div className="text-lg font-bold font-mono text-rose-400 mt-1">
                 Rs. {customers.reduce((a, c) => a + parseFloat(c.currentBalance || '0'), 0).toFixed(2)}
               </div>
@@ -249,17 +251,17 @@ export const PartiesPage: React.FC<{ type: 'customers' | 'suppliers' }> = ({ typ
         ) : (
           <>
             <div className="card p-4">
-              <span className="text-[10px] text-gray-400 uppercase font-semibold tracking-wide">Total Suppliers</span>
+              <span className="text-[10px] text-gray-400 uppercase font-semibold tracking-wide">Total Suppliers (کل بیوپاری)</span>
               <div className="text-2xl font-bold text-sky-400 mt-1">{suppliers.length}</div>
             </div>
             <div className="card p-4">
-              <span className="text-[10px] text-gray-400 uppercase font-semibold tracking-wide">Own Stock AP</span>
+              <span className="text-[10px] text-gray-400 uppercase font-semibold tracking-wide">Own Stock AP (ذاتی مال بقایا)</span>
               <div className="text-lg font-bold font-mono text-sky-400 mt-1">
                 Rs. {suppliers.reduce((a, s) => a + parseFloat(s.currentBalanceOwn || '0'), 0).toFixed(2)}
               </div>
             </div>
             <div className="card p-4">
-              <span className="text-[10px] text-gray-400 uppercase font-semibold tracking-wide">Consignment Payable</span>
+              <span className="text-[10px] text-gray-400 uppercase font-semibold tracking-wide">Consignment Payable (امانت بقایا)</span>
               <div className="text-lg font-bold font-mono text-amber-400 mt-1">
                 Rs. {suppliers.reduce((a, s) => a + parseFloat(s.currentBalanceConsignment || '0'), 0).toFixed(2)}
               </div>
@@ -273,9 +275,9 @@ export const PartiesPage: React.FC<{ type: 'customers' | 'suppliers' }> = ({ typ
         <div className="card-header flex-wrap gap-2">
           <div className="flex items-center gap-2">
             {isCustomer ? <Users className="w-4 h-4 text-brand-400" /> : <Truck className="w-4 h-4 text-sky-400" />}
-            <h3 className="section-title">{isCustomer ? 'Customers List' : 'Suppliers List'}</h3>
+            <h3 className="section-title">{isCustomer ? 'Customers List (گاہک فہرست)' : 'Suppliers List (بیوپاری فہرست)'}</h3>
             <span className="text-xs text-gray-400 font-medium">
-              ({filteredData.length}{filteredData.length !== data.length ? ` of ${data.length}` : ''} parties)
+              ({filteredData.length}{filteredData.length !== data.length ? ` of ${data.length}` : ''} parties / پارٹیاں)
             </span>
           </div>
           <div className="relative">
@@ -284,7 +286,7 @@ export const PartiesPage: React.FC<{ type: 'customers' | 'suppliers' }> = ({ typ
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={`Search ${isCustomer ? 'customer' : 'supplier'}, phone, code...`}
+              placeholder={`Search ${isCustomer ? 'customer (گاہک)' : 'supplier (بیوپاری)'}, phone, code...`}
               className="form-input pl-8 pr-7 py-1 text-xs w-60"
             />
             {searchQuery && (
@@ -304,32 +306,32 @@ export const PartiesPage: React.FC<{ type: 'customers' | 'suppliers' }> = ({ typ
           <table className="table-base">
             <thead className="table-head sticky top-0 z-10 bg-gray-50 shadow-xs">
               <tr>
-                <th className="table-th">Code</th>
-                <th className="table-th">Name</th>
-                <th className="table-th">Contact</th>
-                <th className="table-th">Address</th>
+                <th className="table-th">Code (کوڈ)</th>
+                <th className="table-th">Name (نام)</th>
+                <th className="table-th">Contact (فون)</th>
+                <th className="table-th">Address (پتہ)</th>
                 {isCustomer ? (
-                  <th className="table-th text-right">Current Receivable</th>
+                  <th className="table-th text-right">Receivable (موجودہ بقایا)</th>
                 ) : (
                   <>
-                    <th className="table-th text-right text-sky-400">Own Stock AP</th>
-                    <th className="table-th text-right text-amber-400">Consignment Payable</th>
+                    <th className="table-th text-right text-sky-400">Own Stock AP (ذاتی مال)</th>
+                    <th className="table-th text-right text-amber-400">Consignment (امانت بقایا)</th>
                   </>
                 )}
-                <th className="table-th text-center w-24">Actions</th>
+                <th className="table-th text-center w-24">Actions (عمل)</th>
               </tr>
             </thead>
             <tbody>
               {data.length === 0 ? (
                 <tr>
                   <td colSpan={isCustomer ? 6 : 7} className="table-td text-center text-gray-400 italic py-10">
-                    No {isCustomer ? 'customers' : 'suppliers'} registered yet. Click &quot;Register New&quot; to add one.
+                    No {isCustomer ? 'customers' : 'suppliers'} registered yet. Click &quot;Register&quot; to add one. (ابھی کوئی پارٹی درج نہیں۔)
                   </td>
                 </tr>
               ) : filteredData.length === 0 ? (
                 <tr>
                   <td colSpan={isCustomer ? 6 : 7} className="table-td text-center text-gray-400 italic py-10">
-                    Koi party "{searchQuery}" se match nahi hui.
+                    No party matched &quot;{searchQuery}&quot;. (کوئی پارٹی &quot;{searchQuery}&quot; سے نہیں ملی۔)
                   </td>
                 </tr>
               ) : isCustomer ? (
@@ -403,10 +405,12 @@ export const PartiesPage: React.FC<{ type: 'customers' | 'suppliers' }> = ({ typ
                 </div>
                 <div>
                   <h3 className="text-sm font-bold text-gray-900">
-                    {editingId ? 'Edit' : 'Register New'} {isCustomer ? 'Customer' : 'Supplier'}
+                    {editingId
+                      ? isCustomer ? 'Edit Customer (گاہک ترمیم)' : 'Edit Supplier (بیوپاری ترمیم)'
+                      : isCustomer ? 'Register Customer (نیا گاہک)' : 'Register Supplier (نیا بیوپاری)'}
                   </h3>
                   <p className="text-[10px] text-gray-400">
-                    {editingId ? 'Update party details' : 'Add to the directory'}
+                    {editingId ? 'Update party details (تفصیلات تبدیل کریں)' : 'Add to the directory (فہرست میں شامل کریں)'}
                   </p>
                 </div>
               </div>
@@ -419,7 +423,7 @@ export const PartiesPage: React.FC<{ type: 'customers' | 'suppliers' }> = ({ typ
             <form onSubmit={handleSubmit} className="p-5 space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="form-label">Party Code</label>
+                  <label className="form-label">Party Code (کوڈ)</label>
                   <input
                     type="text"
                     required
@@ -430,32 +434,32 @@ export const PartiesPage: React.FC<{ type: 'customers' | 'suppliers' }> = ({ typ
                   />
                 </div>
                 <div>
-                  <label className="form-label">Full Name</label>
+                  <label className="form-label">Full Name (پورا نام)</label>
                   <input type="text" required value={name} onChange={(e) => setName(e.target.value)} className="form-input" />
                 </div>
               </div>
 
               <div>
-                <label className="form-label">Phone Number</label>
+                <label className="form-label">Phone Number (فون نمبر)</label>
                 <input type="text" required value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="0300-1234567" className="form-input" />
               </div>
 
               <div>
-                <label className="form-label">Address (Optional)</label>
-                <input type="text" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="City, Area" className="form-input" />
+                <label className="form-label">Address (پتہ - اختیاری)</label>
+                <input type="text" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="City, Area (شہر، علاقہ)" className="form-input" />
               </div>
 
               {!editingId ? (
                 <div>
-                  <label className="form-label">Opening Balance (Rs.)</label>
+                  <label className="form-label">Opening Balance (ابتدائی بقایا - روپے)</label>
                   <input type="number" step="any" value={openingBalance} onChange={(e) => setOpeningBalance(e.target.value)} className="form-input font-mono" />
                   <p className="text-[10px] text-gray-400 mt-1">
-                    {isCustomer ? 'Outstanding receivable before ERP launch' : 'Outstanding payable before ERP launch'}
+                    {isCustomer ? 'Outstanding receivable before launch (پرانا قابلِ وصول بقایا)' : 'Outstanding payable before launch (پرانا واجب الادا بقایا)'}
                   </p>
                 </div>
               ) : isCustomer ? (
                 <div className="bg-amber-50/70 p-3 rounded-xl border border-amber-200">
-                  <label className="form-label text-amber-900 font-bold">Current Receivable Balance (Rs.)</label>
+                  <label className="form-label text-amber-900 font-bold">Current Receivable (موجودہ قابلِ وصول - روپے)</label>
                   <input
                     type="number"
                     step="any"
@@ -464,13 +468,13 @@ export const PartiesPage: React.FC<{ type: 'customers' | 'suppliers' }> = ({ typ
                     className="form-input font-mono font-bold text-brand-700 bg-white"
                   />
                   <p className="text-[11px] text-amber-800 mt-1">
-                    Edit or set to 0.00 to reset this customer's balance.
+                    Edit or set to 0.00 to reset balance. (گاہک کا بقایا تبدیل یا صفر کریں۔)
                   </p>
                 </div>
               ) : (
                 <div className="bg-amber-50/70 p-3 rounded-xl border border-amber-200 space-y-3">
                   <div>
-                    <label className="form-label text-amber-900 font-bold">Own Stock AP (Rs.)</label>
+                    <label className="form-label text-amber-900 font-bold">Own Stock AP (ذاتی مال بقایا - روپے)</label>
                     <input
                       type="number"
                       step="any"
@@ -479,11 +483,11 @@ export const PartiesPage: React.FC<{ type: 'customers' | 'suppliers' }> = ({ typ
                       className="form-input font-mono font-bold text-sky-700 bg-white"
                     />
                     <p className="text-[11px] text-amber-800 mt-0.5">
-                      Directly reset or fix payable for own stock (e.g. 0.00).
+                      Reset or fix payable for own stock. (ذاتی مال کا بقایا درست یا صفر کریں۔)
                     </p>
                   </div>
                   <div>
-                    <label className="form-label text-amber-900 font-bold">Consignment Commission Payable (Rs.)</label>
+                    <label className="form-label text-amber-900 font-bold">Consignment Payable (امانت بقایا - روپے)</label>
                     <input
                       type="number"
                       step="any"
@@ -497,10 +501,16 @@ export const PartiesPage: React.FC<{ type: 'customers' | 'suppliers' }> = ({ typ
 
               <div className="flex gap-3 pt-2">
                 <button type="button" onClick={() => { setIsModalOpen(false); resetForm(); }} className="btn-secondary flex-1">
-                  Cancel
+                  Cancel (منسوخ)
                 </button>
                 <button type="submit" disabled={loading} className={`btn-primary flex-1 justify-center ${isCustomer ? '' : 'bg-sky-600 hover:bg-sky-500'}`}>
-                  {loading ? 'Saving…' : editingId ? 'Update' : `Register ${isCustomer ? 'Customer' : 'Supplier'}`}
+                  {loading
+                    ? 'Saving… (محفوظ ہو رہا ہے…)'
+                    : editingId
+                    ? 'Update (تبدیل کریں)'
+                    : isCustomer
+                    ? 'Register (گاہک شامل کریں)'
+                    : 'Register (بیوپاری شامل کریں)'}
                 </button>
               </div>
             </form>

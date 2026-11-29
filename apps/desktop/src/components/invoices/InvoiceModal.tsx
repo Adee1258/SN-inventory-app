@@ -75,7 +75,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, typ
               {invoice.invoiceNumber}
             </span>
             <span className="text-xs text-gray-500 font-medium">
-              {isSale ? 'Customer Sales Invoice' : 'Supplier Purchase Bill'}
+              {isSale ? 'Customer Sales Invoice (فروخت بل)' : 'Supplier Purchase Bill (خریداری بل)'}
             </span>
           </div>
 
@@ -86,7 +86,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, typ
               title="Download as Excel CSV"
             >
               <Download className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Download Excel/CSV</span>
+              <span>Download Excel/CSV (ایکسل ڈاؤن لوڈ)</span>
             </button>
 
             <button
@@ -95,7 +95,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, typ
               title="Print or Save as PDF"
             >
               <Printer className="w-3.5 h-3.5" />
-              <span>Print / Save PDF</span>
+              <span>Print / Save PDF (پرنٹ / پی ڈی ایف)</span>
             </button>
 
             <button
@@ -119,10 +119,10 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, typ
             </div>
             <div className="text-right">
               <span className="inline-block px-3 py-1 bg-slate-900 text-white font-bold text-xs uppercase tracking-wider rounded">
-                {isSale ? 'Sale Bill / Invoice' : 'Purchase Bill'}
+                {isSale ? 'Sale Bill (فروخت بل)' : 'Purchase Bill (خریداری بل)'}
               </span>
               <p className="mt-1 font-mono font-bold text-sm text-slate-900">{invoice.invoiceNumber}</p>
-              <p className="text-gray-400 text-[11px]">Date: {new Date(invoice.invoiceDate).toLocaleDateString()}</p>
+              <p className="text-gray-400 text-[11px]">Date (تاریخ): {new Date(invoice.invoiceDate).toLocaleDateString()}</p>
             </div>
           </div>
 
@@ -130,16 +130,16 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, typ
           <div className="grid grid-cols-2 gap-4 p-3 bg-slate-50 rounded-lg border border-slate-200 mb-5">
             <div>
               <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider">
-                {isSale ? 'Billed To (Customer):' : 'Billed From (Supplier):'}
+                {isSale ? 'Billed To / Customer (گاہک):' : 'Billed From / Supplier (سپلائر):'}
               </span>
               <h3 className="text-sm font-bold text-slate-900 mt-0.5">{party?.name || 'Walk-in / Cash Party'}</h3>
-              {party?.phone && <p className="text-slate-600 text-[11px]">Phone: {party.phone}</p>}
-              {party?.address && <p className="text-slate-600 text-[11px]">Address: {party.address}</p>}
+              {party?.phone && <p className="text-slate-600 text-[11px]">Phone (فون): {party.phone}</p>}
+              {party?.address && <p className="text-slate-600 text-[11px]">Address (پتہ): {party.address}</p>}
             </div>
             <div className="text-right">
-              <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider">Payment Details:</span>
-              <p className="text-xs font-bold text-slate-800 mt-0.5">Method: {invoice.paymentMethod}</p>
-              {invoice.notes && <p className="text-[11px] text-gray-400 italic mt-1">Note: {invoice.notes}</p>}
+              <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider">Payment Details (ادائیگی):</span>
+              <p className="text-xs font-bold text-slate-800 mt-0.5">Method (طریقہ): {invoice.paymentMethod}</p>
+              {invoice.notes && <p className="text-[11px] text-gray-400 italic mt-1">Note (نوٹ): {invoice.notes}</p>}
             </div>
           </div>
 
@@ -148,12 +148,12 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, typ
             <thead>
               <tr className="border-b-2 border-slate-900 bg-slate-100 text-slate-700 font-bold text-[11px]">
                 <th className="py-2 px-2 text-center w-8">#</th>
-                <th className="py-2 px-2">Commodity Item</th>
-                <th className="py-2 px-2 text-center">Unit</th>
-                <th className="py-2 px-2 text-right">Quantity</th>
-                <th className="py-2 px-2 text-right">Rate (Rs.)</th>
-                <th className="py-2 px-2 text-right">Discount</th>
-                <th className="py-2 px-2 text-right">Total (Rs.)</th>
+                <th className="py-2 px-2">Commodity Item (جنس)</th>
+                <th className="py-2 px-2 text-center">Unit (اکائی)</th>
+                <th className="py-2 px-2 text-right">Quantity (وزن / مقدار)</th>
+                <th className="py-2 px-2 text-right">Rate (نرخ)</th>
+                <th className="py-2 px-2 text-right">Discount (رعایت)</th>
+                <th className="py-2 px-2 text-right">Total (رقم)</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
@@ -240,11 +240,11 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, typ
                 <span className="font-mono">Rs. {netTotal || '0.00'}</span>
               </div>
               <div className="flex justify-between text-slate-600">
-                <span>Paid Amount:</span>
+                <span>Paid Amount (وصول / ادا شدہ):</span>
                 <span className="font-mono text-emerald-700 font-bold">Rs. {invoice.paidAmount || '0.00'}</span>
               </div>
               <div className="flex justify-between font-bold text-slate-900 border-t border-slate-200 pt-1">
-                <span>Remaining Balance:</span>
+                <span>Remaining Balance (باقی رقم):</span>
                 <span className="font-mono text-rose-700 font-bold">Rs. {invoice.remainingBalance || '0.00'}</span>
               </div>
             </div>
@@ -254,11 +254,11 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, typ
           <div className="grid grid-cols-2 gap-8 pt-8 border-t border-slate-300 text-center text-gray-400 text-[11px]">
             <div>
               <div className="border-b border-slate-400 w-44 mx-auto mb-1"></div>
-              <span>Authorized Signature</span>
+              <span>Authorized Signature (دستخط مالک)</span>
             </div>
             <div>
               <div className="border-b border-slate-400 w-44 mx-auto mb-1"></div>
-              <span>Customer / Receiver Signature</span>
+              <span>Customer / Receiver (دستخط وصول کنندہ)</span>
             </div>
           </div>
         </div>

@@ -651,17 +651,17 @@ export const PurchasePage: React.FC = () => {
         <div>
           <h1 className="page-title">
             <ShoppingCart className="w-5 h-5 text-brand-400" />
-            Purchase Counter
+            Purchase Counter (خریداری کاؤنٹر)
           </h1>
-          <p className="page-subtitle">Post purchase invoices with FIFO stock batches • Updates supplier AP ledger</p>
+          <p className="page-subtitle">Post purchase invoices (خریداری کا بل بنائیں) • Updates supplier ledger (سپلائر کھاتہ)</p>
         </div>
         <div className="flex items-center gap-2">
           <button onClick={() => loadData()} className="btn-secondary" type="button">
-            <RefreshCw className="w-3.5 h-3.5" />Refresh
+            <RefreshCw className="w-3.5 h-3.5" />Refresh (تازہ کریں)
           </button>
           <button type="button" onClick={() => setShowHistory((v) => !v)} className="btn-secondary">
             <History className="w-3.5 h-3.5" />
-            History ({purchaseHistory.length})
+            History (سابقہ بل) ({purchaseHistory.length})
             {showHistory ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
           </button>
           {statusMsg?.invoiceNumber && (
@@ -903,9 +903,9 @@ export const PurchasePage: React.FC = () => {
         {/* form header */}
         <div className="flex items-center gap-2 pb-3 border-b border-gray-200">
           <ShoppingCart className="w-4 h-4 text-brand-400" />
-          <h3 className="section-title">New Purchase Invoice</h3>
+          <h3 className="section-title">New Purchase Invoice (نیا خریداری بل)</h3>
           <div className="ml-auto flex items-center gap-3">
-            <span className="text-xs text-gray-400">Grand Total:</span>
+            <span className="text-xs text-gray-400">Grand Total (میزان):</span>
             <span className="font-mono font-bold text-sky-400 text-sm bg-sky-500/10 border border-sky-500/20 px-3 py-1 rounded-lg">
               Rs. {grandTotal.toFixed(2)}
             </span>
@@ -916,7 +916,7 @@ export const PurchasePage: React.FC = () => {
         <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-3">
           <div className="flex items-center gap-3">
             <Building2 className="w-4 h-4 text-brand-400" />
-            <span className="text-xs font-bold text-gray-700 uppercase tracking-wider">Supplier / Vendor</span>
+            <span className="text-xs font-bold text-gray-700 uppercase tracking-wider">Supplier / Vendor (سپلائر / بیوپاری)</span>
             <div className="ml-auto flex items-center gap-1 bg-gray-200 rounded-lg p-0.5">
               <button type="button" onClick={() => setSupplierMode('existing')}
                 className={`px-3 py-1 rounded-md text-xs font-semibold transition ${supplierMode === 'existing' ? 'bg-white text-brand-600 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>
@@ -1544,7 +1544,7 @@ export const PurchasePage: React.FC = () => {
             className="btn-primary px-6 py-2.5"
           >
             <ShoppingCart className="w-4 h-4" />
-            {loading ? 'Posting Invoice…' : `Post Purchase Invoice (${lines.length} Items)`}
+            {loading ? 'Posting Invoice… (بل محفوظ ہو رہا ہے…)' : `Post Purchase Invoice (${lines.length} Items) (بل محفوظ کریں)`}
           </button>
         </div>
       </form>

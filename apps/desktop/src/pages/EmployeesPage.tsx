@@ -134,9 +134,9 @@ export const EmployeesPage: React.FC = () => {
   const handleDelete = (emp: Employee) => {
     setConfirmDialog({
       isOpen: true,
-      title: 'Delete Employee',
-      message: `Delete employee "${emp.name}"?`,
-      confirmLabel: 'Yes, Delete',
+      title: 'Delete Employee (ملازم حذف کریں)',
+      message: `Delete employee "${emp.name}"? (کیا آپ ملازم "${emp.name}" کو حذف کرنا چاہتے ہیں؟)`,
+      confirmLabel: 'Yes, Delete (جی ہاں، حذف کریں)',
       isDestructive: true,
       onConfirm: async () => {
         // Optimistic UI update
@@ -237,9 +237,9 @@ export const EmployeesPage: React.FC = () => {
   const handleDeleteAdvance = (empId: number, advanceId: string) => {
     setConfirmDialog({
       isOpen: true,
-      title: 'Delete Advance Record',
-      message: 'Kya aap yeh advance record delete karna chahte hain?',
-      confirmLabel: 'Yes, Delete Advance',
+      title: 'Delete Advance Record (پیشگی ریکارڈ حذف کریں)',
+      message: 'Delete this advance record? (کیا آپ یہ پیشگی / ایڈوانس ریکارڈ حذف کرنا چاہتے ہیں؟)',
+      confirmLabel: 'Yes, Delete Advance (جی ہاں، حذف کریں)',
       isDestructive: true,
       onConfirm: async () => {
         try {
@@ -265,10 +265,10 @@ export const EmployeesPage: React.FC = () => {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="page-title">
-            <UserCheck className="w-5 h-5 text-brand-600" /> Employee &amp; Staff Registry
+            <UserCheck className="w-5 h-5 text-brand-600" /> Employee &amp; Staff Registry (ملازمین کا ریکارڈ)
           </h1>
           <p className="page-subtitle">
-            Mulazmeen ka record, Mahana Tankhwah aur Advance Hisaab Kitaab
+            Staff salary &amp; advance ledger (ملازمین کی تنخواہ اور ایڈوانس کا حساب کتاب)
           </p>
         </div>
         <button
@@ -278,7 +278,7 @@ export const EmployeesPage: React.FC = () => {
           }}
           className="btn-primary"
         >
-          <Plus className="w-4 h-4" /> Naya Mulazim Add Karein
+          <Plus className="w-4 h-4" /> Add Employee (نیا ملازم شامل کریں)
         </button>
       </div>
 
@@ -299,23 +299,23 @@ export const EmployeesPage: React.FC = () => {
       {/* KPI Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
         <div className="card p-3">
-          <span className="text-[10px] text-gray-500 uppercase font-semibold tracking-wide">Kul Mulazmeen</span>
+          <span className="text-[10px] text-gray-500 uppercase font-semibold tracking-wide">Total Staff (کل ملازمین)</span>
           <div className="text-xl font-bold text-brand-600 mt-1">{employees.length}</div>
         </div>
         <div className="card p-3">
-          <span className="text-[10px] text-gray-500 uppercase font-semibold tracking-wide">Monthly Payroll (Package)</span>
+          <span className="text-[10px] text-gray-500 uppercase font-semibold tracking-wide">Monthly Payroll (ماہانہ تنخواہ)</span>
           <div className="text-lg font-bold font-mono text-amber-600 mt-1">Rs. {totalPayroll.toFixed(2)}</div>
         </div>
         <div className="card p-3 bg-emerald-50/50 border-emerald-200">
-          <span className="text-[10px] text-emerald-700 uppercase font-bold tracking-wide">Kul Ada Shuda Tankhwah</span>
+          <span className="text-[10px] text-emerald-700 uppercase font-bold tracking-wide">Salary Paid (ادا شدہ تنخواہ)</span>
           <div className="text-lg font-bold font-mono text-emerald-800 mt-1">Rs. {totalPaidSalary.toFixed(2)}</div>
         </div>
         <div className="card p-3 bg-rose-50/50 border-rose-200">
-          <span className="text-[10px] text-rose-700 uppercase font-bold tracking-wide">Kul Staff Advance (Khara)</span>
+          <span className="text-[10px] text-rose-700 uppercase font-bold tracking-wide">Staff Advance (کل ایڈوانس)</span>
           <div className="text-lg font-bold font-mono text-rose-700 mt-1">Rs. {totalAdvances.toFixed(2)}</div>
         </div>
         <div className="card p-3">
-          <span className="text-[10px] text-gray-500 uppercase font-semibold tracking-wide">Faal Mulazmeen (Active)</span>
+          <span className="text-[10px] text-gray-500 uppercase font-semibold tracking-wide">Active Staff (فعال ملازمین)</span>
           <div className="text-xl font-bold text-sky-600 mt-1">{employees.length}</div>
         </div>
       </div>
@@ -325,14 +325,14 @@ export const EmployeesPage: React.FC = () => {
         <table className="table-base">
           <thead className="table-head">
             <tr>
-              <th className="table-th">Employee Name</th>
-              <th className="table-th">Role / Job Title</th>
-              <th className="table-th">Contact</th>
-              <th className="table-th text-right">Package (Monthly)</th>
-              <th className="table-th text-right text-emerald-700">Ada Shuda Tankhwah</th>
-              <th className="table-th text-right">Opening Bal</th>
-              <th className="table-th text-right">Baqi Advance</th>
-              <th className="table-th text-center w-52">Actions</th>
+              <th className="table-th">Employee Name (نام)</th>
+              <th className="table-th">Role / Title (عہدہ)</th>
+              <th className="table-th">Contact (فون)</th>
+              <th className="table-th text-right">Salary (تنخواہ)</th>
+              <th className="table-th text-right text-emerald-700">Paid Salary (ادا شدہ)</th>
+              <th className="table-th text-right">Opening (سابقہ)</th>
+              <th className="table-th text-right">Advance (ایڈوانس)</th>
+              <th className="table-th text-center w-52">Actions (عمل)</th>
             </tr>
           </thead>
           <tbody>

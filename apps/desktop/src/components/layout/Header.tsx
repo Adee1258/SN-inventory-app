@@ -33,11 +33,11 @@ export const Header: React.FC<HeaderProps> = ({
   const modeLabel =
     apiMode === 'auto'
       ? cloudSyncEnabled
-        ? 'Auto • Cloud'
-        : 'Auto • Local'
+        ? 'Auto • Cloud (آٹو • کلاؤڈ)'
+        : 'Auto • Local (آٹو • لوکل)'
       : apiMode === 'online'
-        ? 'Cloud Only'
-        : 'Local Mode';
+        ? 'Cloud Only (صرف کلاؤڈ)'
+        : 'Local Mode (لوکل موڈ)';
   return (
     <header className="h-14 bg-white border-b border-gray-200 flex items-center justify-between px-6 select-none flex-shrink-0 shadow-sm">
       {/* ── Left: Page Title ── */}
@@ -46,7 +46,7 @@ export const Header: React.FC<HeaderProps> = ({
         <div>
           <h2 className="text-sm font-bold text-gray-900 leading-tight">{title}</h2>
           <span className="text-[10px] text-gray-400 leading-none">
-            SN Inventory &amp; ERP &nbsp;•&nbsp; v1.1.0
+            SN Inventory &amp; ERP (انوینٹری نظام) &nbsp;•&nbsp; v1.1.0
           </span>
         </div>
       </div>
@@ -63,7 +63,7 @@ export const Header: React.FC<HeaderProps> = ({
         >
           <span className={`w-1.5 h-1.5 rounded-full ${isDbConnected ? 'bg-green-500 animate-pulse' : 'bg-red-500'}`} />
           <Server className="w-3 h-3" />
-          <span>{isDbConnected ? 'DB Online' : 'DB Offline'}</span>
+          <span>{isDbConnected ? 'DB Online (آن لائن)' : 'DB Offline (آف لائن)'}</span>
         </div>
 
         {/* Cloud / Local Mode Switch */}
@@ -104,17 +104,17 @@ export const Header: React.FC<HeaderProps> = ({
           {isSyncing ? (
             <>
               <RefreshCw className="w-3 h-3 animate-spin" />
-              <span>Syncing…</span>
+              <span>Syncing… (سنک ہو رہا ہے)</span>
             </>
           ) : syncPending > 0 ? (
             <>
               <Upload className="w-3 h-3" />
-              <span>Push ({syncPending})</span>
+              <span>Push ({syncPending}) (اپلوڈ کریں)</span>
             </>
           ) : (
             <>
               <CheckCircle2 className="w-3 h-3" />
-              <span>Synced</span>
+              <span>Synced (سنک مکمل)</span>
             </>
           )}
         </button>
@@ -132,7 +132,7 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
             <div className="flex flex-col leading-none">
               <span className="text-xs font-semibold text-gray-800">{username}</span>
-              <span className="text-[9px] text-brand-600 font-bold uppercase tracking-wide mt-0.5">Owner</span>
+              <span className="text-[9px] text-brand-600 font-bold uppercase tracking-wide mt-0.5">Owner (مالک)</span>
             </div>
           </div>
 

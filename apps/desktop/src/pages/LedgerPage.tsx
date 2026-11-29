@@ -32,12 +32,12 @@ interface LedgerTab {
 }
 
 const LEDGER_TABS: LedgerTab[] = [
-  { id: 'CUSTOMER',            label: 'Customer Ledger',            urduLabel: 'Grahak Ka Khata',               icon: Users,     color: 'text-rose-600' },
-  { id: 'TRADE_SUPPLIER',      label: 'Dukan Supplier Ledger',      urduLabel: 'Apna Maal Khareed Khata',        icon: Truck,     color: 'text-sky-600' },
-  { id: 'COMMISSION_SUPPLIER', label: 'Commission Supplier Ledger', urduLabel: 'Amanat Maal & Commission Khata', icon: Percent,   color: 'text-violet-600' },
-  { id: 'PRODUCT',             label: 'Product Item Ledger',        urduLabel: 'Har Item Ka Farokht Khata',     icon: Package,   color: 'text-emerald-600' },
-  { id: 'RAW_MATERIAL',        label: 'Raw Stock Intake',           urduLabel: 'Kachcha Maal Daakhil Khata',    icon: Boxes,     color: 'text-amber-600' },
-  { id: 'EMPLOYEE',            label: 'Staff Advance Ledger',       urduLabel: 'Mulazim Advance Khata',         icon: UserCheck, color: 'text-orange-600' },
+  { id: 'CUSTOMER',            label: 'Customer Ledger',            urduLabel: 'گاہک کھاتہ',               icon: Users,     color: 'text-rose-600' },
+  { id: 'TRADE_SUPPLIER',      label: 'Dukan Supplier Ledger',      urduLabel: 'دکان سپلائر کھاتہ',        icon: Truck,     color: 'text-sky-600' },
+  { id: 'COMMISSION_SUPPLIER', label: 'Commission Supplier Ledger', urduLabel: 'کمیشن / امانت مال کھاتہ', icon: Percent,   color: 'text-violet-600' },
+  { id: 'PRODUCT',             label: 'Product Item Ledger',        urduLabel: 'ہر جنس کا کھاتہ',     icon: Package,   color: 'text-emerald-600' },
+  { id: 'RAW_MATERIAL',        label: 'Raw Stock Intake',           urduLabel: 'خام مال اندراج کھاتہ',    icon: Boxes,     color: 'text-amber-600' },
+  { id: 'EMPLOYEE',            label: 'Staff Advance Ledger',       urduLabel: 'ملازم ایڈوانس کھاتہ',         icon: UserCheck, color: 'text-orange-600' },
 ];
 
 const fmt = (v: number | string | undefined | null) => {
@@ -1121,20 +1121,20 @@ export const LedgerPage: React.FC = () => {
         <div>
           <h1 className="page-title">
             <BookMarked className="w-5 h-5 text-brand-600" />
-            General &amp; Product Ledger (Khaata Book)
+            General &amp; Product Ledger (کھاتہ بک / لیجر)
           </h1>
           <p className="page-subtitle">
-            Customer, Dukan Supplier, Commission Supplier, Employee aur Har Product ka alag alag tafseeli khata
+            Customer, Dukan Supplier, Commission Supplier, Employee aur Har Product ka tafseeli khata (تمام کھاتے)
           </p>
         </div>
         <div className="flex items-center gap-2">
           <button onClick={handleExportCsv} className="btn-secondary">
-            <Download className="w-3.5 h-3.5" /> Export CSV
+            <Download className="w-3.5 h-3.5" /> Export CSV (ایکسسل)
           </button>
           <button onClick={printDocument} className="btn-primary">
-            <Printer className="w-3.5 h-3.5" /> Print / PDF
+            <Printer className="w-3.5 h-3.5" /> Print / PDF (پرنٹ)
           </button>
-          <button onClick={loadAllData} className="btn-secondary" title="Refresh Live Data">
+          <button onClick={loadAllData} className="btn-secondary" title="Refresh Live Data (تازہ کریں)">
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           </button>
         </div>
@@ -1179,12 +1179,12 @@ export const LedgerPage: React.FC = () => {
           {/* Entity Selector Dropdown */}
           <div className="flex items-center gap-2 flex-1 min-w-[280px]">
             <span className="text-xs font-bold text-gray-700 whitespace-nowrap">
-              {activeTab === 'CUSTOMER' && '👤 Grahak (Customer):'}
-              {activeTab === 'TRADE_SUPPLIER' && '🚚 Dukan Supplier (Trade):'}
-              {activeTab === 'COMMISSION_SUPPLIER' && '🤝 Commission Supplier:'}
-              {activeTab === 'PRODUCT' && '📦 Product Item:'}
-              {activeTab === 'RAW_MATERIAL' && '🌿 Kachcha Maal / Item:'}
-              {activeTab === 'EMPLOYEE' && '👷 Mulazim (Staff):'}
+              {activeTab === 'CUSTOMER' && '👤 Customer (گاہک):'}
+              {activeTab === 'TRADE_SUPPLIER' && '🚚 Trade Supplier (دکان سپلائر):'}
+              {activeTab === 'COMMISSION_SUPPLIER' && '🤝 Commission Supplier (کمیشن بیوپاری):'}
+              {activeTab === 'PRODUCT' && '📦 Product Item (جنس):'}
+              {activeTab === 'RAW_MATERIAL' && '🌿 Raw Material (خام مال):'}
+              {activeTab === 'EMPLOYEE' && '👷 Employee (ملازم):'}
             </span>
 
             <select
@@ -1322,13 +1322,19 @@ export const LedgerPage: React.FC = () => {
 
           {/* Quick Date Presets & Range */}
           <div className="flex items-center gap-1.5 flex-wrap">
-            {['Today', 'This Week', 'This Month', 'This Year', 'All Time'].map((label, idx) => (
+            {[
+              { label: 'Today (آج)', fn: setToday },
+              { label: 'This Week (یہ ہفتہ)', fn: setThisWeek },
+              { label: 'This Month (یہ ماہ)', fn: setThisMonth },
+              { label: 'This Year (یہ سال)', fn: setThisYear },
+              { label: 'All Time (مکمل)', fn: setAllTime },
+            ].map((item) => (
               <button
-                key={label}
-                onClick={[setToday, setThisWeek, setThisMonth, setThisYear, setAllTime][idx]}
+                key={item.label}
+                onClick={item.fn}
                 className="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-gray-100 text-gray-700 hover:bg-brand-600 hover:text-white transition"
               >
-                {label}
+                {item.label}
               </button>
             ))}
 
@@ -1354,20 +1360,20 @@ export const LedgerPage: React.FC = () => {
       {activeTab === 'CUSTOMER' && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div className="card p-3 bg-gray-50 border-gray-200">
-            <span className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">Pehle Ka Opening Balance</span>
+            <span className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">Opening Balance (ابتدائی بیلنس)</span>
             <div className="text-lg font-bold font-mono text-gray-900 mt-1">Rs. {fmt(customerLedger.opening)}</div>
           </div>
           <div className="card p-3 bg-brand-50 border-brand-200">
-            <span className="text-[10px] text-brand-700 font-bold uppercase tracking-wider">Kul Sale Bills (Debit +)</span>
+            <span className="text-[10px] text-brand-700 font-bold uppercase tracking-wider">Total Sales (کل فروخت +)</span>
             <div className="text-lg font-bold font-mono text-brand-800 mt-1">Rs. {fmt(customerLedger.totalDebit)}</div>
           </div>
           <div className="card p-3 bg-emerald-50 border-emerald-200">
-            <span className="text-[10px] text-emerald-700 font-bold uppercase tracking-wider">Kul Wasooli (Credit -)</span>
+            <span className="text-[10px] text-emerald-700 font-bold uppercase tracking-wider">Total Receipts (کل وصولی -)</span>
             <div className="text-lg font-bold font-mono text-emerald-800 mt-1">Rs. {fmt(customerLedger.totalCredit)}</div>
           </div>
           <div className={`card p-3 ${customerLedger.closing > 0 ? 'bg-rose-50 border-rose-200' : 'bg-emerald-50 border-emerald-200'}`}>
             <span className={`text-[10px] font-bold uppercase tracking-wider ${customerLedger.closing > 0 ? 'text-rose-700' : 'text-emerald-700'}`}>
-              Ab Tak Baqi Lena (Closing)
+              Closing Balance (باقی لینا)
             </span>
             <div className={`text-xl font-bold font-mono mt-1 ${customerLedger.closing > 0 ? 'text-rose-700' : 'text-emerald-700'}`}>
               Rs. {fmt(customerLedger.closing)}
@@ -1380,19 +1386,19 @@ export const LedgerPage: React.FC = () => {
       {activeTab === 'TRADE_SUPPLIER' && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div className="card p-3 bg-gray-50 border-gray-200">
-            <span className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">Opening AP Balance</span>
+            <span className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">Opening Balance (ابتدائی بیلنس)</span>
             <div className="text-lg font-bold font-mono text-gray-900 mt-1">Rs. {fmt(tradeSupplierLedger.opening)}</div>
           </div>
           <div className="card p-3 bg-sky-50 border-sky-200">
-            <span className="text-[10px] text-sky-700 font-bold uppercase tracking-wider">Kul Khareed Bills (Credit +)</span>
+            <span className="text-[10px] text-sky-700 font-bold uppercase tracking-wider">Total Purchases (کل خریداری +)</span>
             <div className="text-lg font-bold font-mono text-sky-800 mt-1">Rs. {fmt(tradeSupplierLedger.totalCredit)}</div>
           </div>
           <div className="card p-3 bg-emerald-50 border-emerald-200">
-            <span className="text-[10px] text-emerald-700 font-bold uppercase tracking-wider">Kul Adaigi (Debit -)</span>
+            <span className="text-[10px] text-emerald-700 font-bold uppercase tracking-wider">Total Paid (کل ادائیگی -)</span>
             <div className="text-lg font-bold font-mono text-emerald-800 mt-1">Rs. {fmt(tradeSupplierLedger.totalDebit)}</div>
           </div>
           <div className="card p-3 bg-amber-50 border-amber-200">
-            <span className="text-[10px] text-amber-700 font-bold uppercase tracking-wider">Dukan AP Baqi Dena</span>
+            <span className="text-[10px] text-amber-700 font-bold uppercase tracking-wider">Payable Balance (باقی دینا)</span>
             <div className="text-xl font-bold font-mono text-amber-800 mt-1">Rs. {fmt(tradeSupplierLedger.closing)}</div>
           </div>
         </div>
@@ -1520,14 +1526,14 @@ export const LedgerPage: React.FC = () => {
           <div className="flex items-center gap-2">
             <BookMarked className="w-4 h-4 text-brand-600" />
             <h3 className="section-title">
-              {activeEntityName} — Mukammal Statement
+              {activeEntityName} — Statement (مکمل تفصیل / کھاتہ)
             </h3>
           </div>
           <div className="relative">
             <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-gray-400" />
             <input
               type="text"
-              placeholder="Filter statement rows..."
+              placeholder="Filter rows... (تلاش کریں)"
               value={tableSearch}
               onChange={(e) => setTableSearch(e.target.value)}
               className="form-input pl-8 py-1 text-xs w-56"
@@ -1541,14 +1547,14 @@ export const LedgerPage: React.FC = () => {
             <table className="table-base">
               <thead className="table-head sticky top-0">
                 <tr>
-                  <th className="table-th">Taareekh (Date)</th>
-                  <th className="table-th">Qisam (Type)</th>
-                  <th className="table-th">Bill / Voucher #</th>
-                  <th className="table-th">Tafseel (Description)</th>
-                  <th className="table-th">Payment Terms</th>
-                  <th className="table-th text-right text-brand-700">Debit (+ Bill)</th>
-                  <th className="table-th text-right text-emerald-700">Credit (- Wasool)</th>
-                  <th className="table-th text-right text-rose-700">Baqi Lena (Balance)</th>
+                  <th className="table-th">Date (تاریخ)</th>
+                  <th className="table-th">Type (قسم)</th>
+                  <th className="table-th">Ref # (بل / واؤچر)</th>
+                  <th className="table-th">Description (تفصیل)</th>
+                  <th className="table-th">Terms (طریقہ)</th>
+                  <th className="table-th text-right text-brand-700">Debit (بنام +)</th>
+                  <th className="table-th text-right text-emerald-700">Credit (جمع -)</th>
+                  <th className="table-th text-right text-rose-700">Balance (باقی لینا)</th>
                 </tr>
               </thead>
               <tbody>
@@ -1599,13 +1605,13 @@ export const LedgerPage: React.FC = () => {
             <table className="table-base">
               <thead className="table-head sticky top-0">
                 <tr>
-                  <th className="table-th">Date</th>
-                  <th className="table-th">Type</th>
-                  <th className="table-th">Bill / Voucher #</th>
-                  <th className="table-th">Tafseel (Description)</th>
-                  <th className="table-th text-right text-emerald-700">Debit (- Adaigi)</th>
-                  <th className="table-th text-right text-sky-700">Credit (+ Khareed Bill)</th>
-                  <th className="table-th text-right text-amber-700">Baqi Dena (Payable)</th>
+                  <th className="table-th">Date (تاریخ)</th>
+                  <th className="table-th">Type (قسم)</th>
+                  <th className="table-th">Ref # (بل / واؤچر)</th>
+                  <th className="table-th">Description (تفصیل)</th>
+                  <th className="table-th text-right text-emerald-700">Debit (ادائیگی -)</th>
+                  <th className="table-th text-right text-sky-700">Credit (خرید بل +)</th>
+                  <th className="table-th text-right text-amber-700">Payable (باقی دینا)</th>
                 </tr>
               </thead>
               <tbody>
@@ -1651,14 +1657,14 @@ export const LedgerPage: React.FC = () => {
             <table className="table-base">
               <thead className="table-head sticky top-0">
                 <tr>
-                  <th className="table-th">Date</th>
-                  <th className="table-th">Qisam (Type)</th>
-                  <th className="table-th">Ref #</th>
-                  <th className="table-th">Tafseel (Maal / Farokht / Kharcha)</th>
-                  <th className="table-th text-center">Qty Impact</th>
-                  <th className="table-th text-right text-rose-700">Debit (Minus/Paid)</th>
-                  <th className="table-th text-right text-brand-700">Credit (Supplier Haq)</th>
-                  <th className="table-th text-right text-amber-700">Running Baqi Dena</th>
+                  <th className="table-th">Date (تاریخ)</th>
+                  <th className="table-th">Type (قسم)</th>
+                  <th className="table-th">Ref # (حوالہ)</th>
+                  <th className="table-th">Description (تفصیل)</th>
+                  <th className="table-th text-center">Qty Impact (وزن)</th>
+                  <th className="table-th text-right text-rose-700">Debit (منہا / ادائیگی)</th>
+                  <th className="table-th text-right text-brand-700">Credit (سپلائر حق)</th>
+                  <th className="table-th text-right text-amber-700">Balance (باقی دینا)</th>
                 </tr>
               </thead>
               <tbody>
@@ -1725,15 +1731,15 @@ export const LedgerPage: React.FC = () => {
             <table className="table-base">
               <thead className="table-head sticky top-0">
                 <tr>
-                  <th className="table-th">Farokht Taareekh</th>
-                  <th className="table-th">Bill / Invoice #</th>
-                  <th className="table-th">Grahak (Customer)</th>
-                  <th className="table-th">Stock Type</th>
-                  <th className="table-th text-right text-emerald-700">Bechi Gayi Qty</th>
-                  <th className="table-th text-right">Khareed Rate / Price</th>
-                  <th className="table-th text-right font-bold text-gray-900">Line Bill (Rs.)</th>
-                  <th className="table-th text-right text-sky-700">Cum. Total Qty</th>
-                  <th className="table-th text-right text-brand-700">Cum. Total Sales</th>
+                  <th className="table-th">Sale Date (تاریخ)</th>
+                  <th className="table-th">Invoice # (بل نمبر)</th>
+                  <th className="table-th">Customer (گاہک)</th>
+                  <th className="table-th">Stock Type (قسم)</th>
+                  <th className="table-th text-right text-emerald-700">Qty Sold (وزن)</th>
+                  <th className="table-th text-right">Rate (نرخ)</th>
+                  <th className="table-th text-right font-bold text-gray-900">Amount (رقم)</th>
+                  <th className="table-th text-right text-sky-700">Cum. Qty (کل وزن)</th>
+                  <th className="table-th text-right text-brand-700">Cum. Sales (کل رقم)</th>
                 </tr>
               </thead>
               <tbody>
@@ -1786,17 +1792,17 @@ export const LedgerPage: React.FC = () => {
             <table className="table-base">
               <thead className="table-head sticky top-0">
                 <tr>
-                  <th className="table-th">Intake Date</th>
-                  <th className="table-th">Entry #</th>
-                  <th className="table-th">Kachcha Maal / Item</th>
-                  <th className="table-th">Supplier</th>
-                  <th className="table-th text-right">Khareed Rate</th>
-                  <th className="table-th text-right text-gray-900 font-bold">Daakhil Qty</th>
-                  <th className="table-th text-right text-amber-600">Bik Chuka Qty</th>
-                  <th className="table-th text-right text-brand-700 font-bold">Baqi Qty</th>
-                  <th className="table-th text-right text-amber-600 font-bold">Extra Charges</th>
-                  <th className="table-th text-right text-gray-900 font-bold">Kul Khareed Rs.</th>
-                  <th className="table-th text-center">Status</th>
+                  <th className="table-th">Date (تاریخ)</th>
+                  <th className="table-th">Entry # (اندراج)</th>
+                  <th className="table-th">Material (خام مال)</th>
+                  <th className="table-th">Supplier (سپلائر)</th>
+                  <th className="table-th text-right">Rate (نرخ)</th>
+                  <th className="table-th text-right text-gray-900 font-bold">Qty In (داخل)</th>
+                  <th className="table-th text-right text-amber-600">Sold (فروخت)</th>
+                  <th className="table-th text-right text-brand-700 font-bold">Remaining (باقی)</th>
+                  <th className="table-th text-right text-amber-600 font-bold">Extra (اضافی)</th>
+                  <th className="table-th text-right text-gray-900 font-bold">Total (کل رقم)</th>
+                  <th className="table-th text-center">Status (حالت)</th>
                 </tr>
               </thead>
               <tbody>
@@ -1853,12 +1859,12 @@ export const LedgerPage: React.FC = () => {
             <table className="table-base">
               <thead className="table-head sticky top-0">
                 <tr>
-                  <th className="table-th">Date</th>
-                  <th className="table-th">Qisam (Type)</th>
-                  <th className="table-th">Tafseel (Description / Notes)</th>
-                  <th className="table-th text-right text-rose-700">Advance Diya (+ Debit)</th>
-                  <th className="table-th text-right text-emerald-700">Advance Kata (- Credit)</th>
-                  <th className="table-th text-right text-orange-700">Baqi Advance (Balance)</th>
+                  <th className="table-th">Date (تاریخ)</th>
+                  <th className="table-th">Type (قسم)</th>
+                  <th className="table-th">Description (تفصیل)</th>
+                  <th className="table-th text-right text-rose-700">Advance Given (ایڈوانس دیا +)</th>
+                  <th className="table-th text-right text-emerald-700">Deducted (کٹوتی -)</th>
+                  <th className="table-th text-right text-orange-700">Balance (باقی ایڈوانس)</th>
                 </tr>
               </thead>
               <tbody>

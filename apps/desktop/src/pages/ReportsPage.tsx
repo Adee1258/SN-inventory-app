@@ -37,37 +37,37 @@ interface ReportMeta {
 
 const REPORT_CATEGORIES = [
   {
-    label: '📦 Inventory & Stock (Maal Ka Hisaab)',
+    label: '📦 Inventory & Stock (مال کا حساب)',
     color: 'text-amber-600',
     ids: ['raw_material', 'stock_valuation', 'product_list', 'low_stock'],
   },
   {
-    label: '📊 Sales (Farokht)',
+    label: '📊 Sales (فروخت)',
     color: 'text-brand-600',
     ids: ['daily_sales', 'sale_summary', 'unpaid_sales'],
   },
   {
-    label: '🛒 Purchases (Dukan Khareed)',
+    label: '🛒 Purchases (دکان خریداری)',
     color: 'text-sky-600',
     ids: ['purchase_register', 'purchase_summary'],
   },
   {
-    label: '👥 Customers (Grahak Khata)',
+    label: '👥 Customers (گاہک کھاتہ)',
     color: 'text-rose-600',
     ids: ['customer_aging', 'customer_list'],
   },
   {
-    label: '🚚 Suppliers (Supplier Khata)',
+    label: '🚚 Suppliers (سپلائر کھاتہ)',
     color: 'text-sky-600',
     ids: ['supplier_ap', 'supplier_list'],
   },
   {
-    label: '📋 Commission & Consignment (Amanat Maal)',
+    label: '📋 Commission & Consignment (کمیشن / امانت مال)',
     color: 'text-violet-600',
     ids: ['commission_summary', 'commission_expenses', 'consignment_stock'],
   },
   {
-    label: '👷 Employees (Staff Hisaab)',
+    label: '👷 Employees (ملازمین حساب)',
     color: 'text-orange-600',
     ids: ['employee_list', 'employee_advances'],
   },
@@ -75,36 +75,36 @@ const REPORT_CATEGORIES = [
 
 const REPORTS: ReportMeta[] = [
   // Inventory (No FG! Pure Raw Stock & Valuation)
-  { id: 'raw_material',         title: 'Raw Material / Stock Register',      urduTitle: 'Kachcha Maal Intake Report',      category: 'Inventory',  icon: Layers,         color: 'text-amber-500' },
-  { id: 'stock_valuation',      title: 'Current Stock Valuation',            urduTitle: 'Mojooda Maal Ka Hisaab (FIFO)',   category: 'Inventory',  icon: Boxes,          color: 'text-amber-600' },
-  { id: 'product_list',         title: 'Product / Item Directory',           urduTitle: 'Tamam Items Ki Fehrist',          category: 'Inventory',  icon: List,           color: 'text-amber-400' },
-  { id: 'low_stock',            title: 'Low Stock Alert',                    urduTitle: 'Kam Maal Warning Report',         category: 'Inventory',  icon: AlertTriangle,  color: 'text-orange-500' },
+  { id: 'raw_material',         title: 'Raw Material / Stock Register',      urduTitle: 'خام مال اندراج رپورٹ',      category: 'Inventory',  icon: Layers,         color: 'text-amber-500' },
+  { id: 'stock_valuation',      title: 'Current Stock Valuation',            urduTitle: 'موجودہ مال کی مالیت',   category: 'Inventory',  icon: Boxes,          color: 'text-amber-600' },
+  { id: 'product_list',         title: 'Product / Item Directory',           urduTitle: 'تمام اجناس کی فہرست',          category: 'Inventory',  icon: List,           color: 'text-amber-400' },
+  { id: 'low_stock',            title: 'Low Stock Alert',                    urduTitle: 'کم اسٹاک وارننگ رپورٹ',         category: 'Inventory',  icon: AlertTriangle,  color: 'text-orange-500' },
 
   // Sales
-  { id: 'daily_sales',          title: 'Daily Sales Invoices',               urduTitle: 'Rozana Farokht Register',         category: 'Sales',      icon: TrendingUp,     color: 'text-brand-500' },
-  { id: 'sale_summary',         title: 'Sale Summary (by Date)',             urduTitle: 'Farokht Ka Khulasa',              category: 'Sales',      icon: BarChart2,      color: 'text-brand-600' },
-  { id: 'unpaid_sales',         title: 'Unpaid / Udhar Sales',               urduTitle: 'Baqi Wasooli Farokht',            category: 'Sales',      icon: Receipt,        color: 'text-rose-500' },
+  { id: 'daily_sales',          title: 'Daily Sales Invoices',               urduTitle: 'روزانہ فروخت رجسٹر',         category: 'Sales',      icon: TrendingUp,     color: 'text-brand-500' },
+  { id: 'sale_summary',         title: 'Sale Summary (by Date)',             urduTitle: 'فروخت کا خلاصہ',              category: 'Sales',      icon: BarChart2,      color: 'text-brand-600' },
+  { id: 'unpaid_sales',         title: 'Unpaid / Udhar Sales',               urduTitle: 'باقی وصولی فروخت',            category: 'Sales',      icon: Receipt,        color: 'text-rose-500' },
 
   // Purchases
-  { id: 'purchase_register',    title: 'Purchase Register',                  urduTitle: 'Khareed Bill Register',           category: 'Purchases',  icon: ShoppingCart,   color: 'text-sky-500' },
-  { id: 'purchase_summary',     title: 'Purchase Summary (by Supplier)',     urduTitle: 'Supplier Wise Khareed',           category: 'Purchases',  icon: Package,        color: 'text-sky-600' },
+  { id: 'purchase_register',    title: 'Purchase Register',                  urduTitle: 'خریداری بل رجسٹر',           category: 'Purchases',  icon: ShoppingCart,   color: 'text-sky-500' },
+  { id: 'purchase_summary',     title: 'Purchase Summary (by Supplier)',     urduTitle: 'سپلائر کے مطابق خریداری',           category: 'Purchases',  icon: Package,        color: 'text-sky-600' },
 
   // Customers
-  { id: 'customer_aging',       title: 'Customer Balances & Udhar',          urduTitle: 'Grahak Ka Baqi Khata',            category: 'Customers',  icon: Users,          color: 'text-rose-500' },
-  { id: 'customer_list',        title: 'Customer Directory (Full)',          urduTitle: 'Tamam Grahak Fehrist',            category: 'Customers',  icon: UserCheck,      color: 'text-rose-600' },
+  { id: 'customer_aging',       title: 'Customer Balances & Udhar',          urduTitle: 'گاہکوں کا باقی کھاتہ',            category: 'Customers',  icon: Users,          color: 'text-rose-500' },
+  { id: 'customer_list',        title: 'Customer Directory (Full)',          urduTitle: 'تمام گاہکوں کی فہرست',            category: 'Customers',  icon: UserCheck,      color: 'text-rose-600' },
 
   // Suppliers
-  { id: 'supplier_ap',          title: 'Supplier Balances (AP)',             urduTitle: 'Supplier Ka Baqi Dena',           category: 'Suppliers',  icon: Truck,          color: 'text-sky-500' },
-  { id: 'supplier_list',        title: 'Supplier Directory (Full)',          urduTitle: 'Tamam Supplier Fehrist',          category: 'Suppliers',  icon: List,           color: 'text-sky-600' },
+  { id: 'supplier_ap',          title: 'Supplier Balances (AP)',             urduTitle: 'سپلائرز کا باقی دینا',           category: 'Suppliers',  icon: Truck,          color: 'text-sky-500' },
+  { id: 'supplier_list',        title: 'Supplier Directory (Full)',          urduTitle: 'تمام سپلائرز کی فہرست',          category: 'Suppliers',  icon: List,           color: 'text-sky-600' },
 
   // Commission & Consignment
-  { id: 'commission_summary',   title: 'Commission Summary (Per Supplier)',  urduTitle: 'Commission Ka Hisaab',            category: 'Commission', icon: Percent,        color: 'text-violet-500' },
-  { id: 'commission_expenses',  title: 'Commission Expenses Log',            urduTitle: 'Commission Kharche',              category: 'Commission', icon: ArrowUpCircle,  color: 'text-violet-600' },
-  { id: 'consignment_stock',    title: 'Consignment Stock Status',           urduTitle: 'Amanat Maal Ki Tafseel',          category: 'Commission', icon: Layers,         color: 'text-violet-400' },
+  { id: 'commission_summary',   title: 'Commission Summary (Per Supplier)',  urduTitle: 'کمیشن کا خلاصہ',            category: 'Commission', icon: Percent,        color: 'text-violet-500' },
+  { id: 'commission_expenses',  title: 'Commission Expenses Log',            urduTitle: 'کمیشن اخراجات',              category: 'Commission', icon: ArrowUpCircle,  color: 'text-violet-600' },
+  { id: 'consignment_stock',    title: 'Consignment Stock Status',           urduTitle: 'امانت مال کی تفصیل',          category: 'Commission', icon: Layers,         color: 'text-violet-400' },
 
   // Employees
-  { id: 'employee_list',        title: 'Employee Directory & Salary',        urduTitle: 'Mulazmeen Ki Fehrist',            category: 'Employees',  icon: UserCheck,      color: 'text-orange-500' },
-  { id: 'employee_advances',    title: 'Staff Advance Ledger',               urduTitle: 'Staff Advance Hisaab',            category: 'Employees',  icon: ArrowDownCircle,color: 'text-orange-600' },
+  { id: 'employee_list',        title: 'Employee Directory & Salary',        urduTitle: 'ملازمین کی فہرست',            category: 'Employees',  icon: UserCheck,      color: 'text-orange-500' },
+  { id: 'employee_advances',    title: 'Staff Advance Ledger',               urduTitle: 'ملازم ایڈوانس کھاتہ',            category: 'Employees',  icon: ArrowDownCircle,color: 'text-orange-600' },
 ];
 
 const fmt = (v: number | string | undefined | null) => {
@@ -864,15 +864,15 @@ export const ReportsPage: React.FC = () => {
       return (
         <div className="flex gap-4 p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs">
           <div className="text-center">
-            <div className="text-gray-500">Kul Daakhil Maal</div>
+            <div className="text-gray-500">Total Stock In (کل داخل مال)</div>
             <div className="font-bold font-mono text-gray-900">{fmt(summaryData.totalQtyIn)}</div>
           </div>
           <div className="text-center">
-            <div className="text-gray-500">Kul Baqi Mojood</div>
+            <div className="text-gray-500">Total Remaining (کل باقی)</div>
             <div className="font-bold font-mono text-brand-700">{fmt(summaryData.totalQtyRem)}</div>
           </div>
           <div className="text-center">
-            <div className="text-gray-500">Kul Maal Valuation</div>
+            <div className="text-gray-500">Total Valuation (کل مالیت)</div>
             <div className="font-bold font-mono text-emerald-700">Rs. {fmt(summaryData.totalVal)}</div>
           </div>
         </div>
@@ -883,19 +883,19 @@ export const ReportsPage: React.FC = () => {
       return (
         <div className="flex gap-4 p-3 bg-brand-50 border border-brand-200 rounded-xl text-xs">
           <div className="text-center">
-            <div className="text-gray-500">Kul Mojood Maal</div>
+            <div className="text-gray-500">Total Physical (کل موجود مال)</div>
             <div className="font-bold font-mono text-gray-900">{fmt(summaryData.totalPhysical)}</div>
           </div>
           <div className="text-center">
-            <div className="text-gray-500">Apna Maal (Own)</div>
+            <div className="text-gray-500">Own Stock (اپنا مال)</div>
             <div className="font-bold font-mono text-brand-700">{fmt(summaryData.totalOwn)}</div>
           </div>
           <div className="text-center">
-            <div className="text-gray-500">Amanat Maal (Consignment)</div>
+            <div className="text-gray-500">Consignment (امانت مال)</div>
             <div className="font-bold font-mono text-violet-700">{fmt(summaryData.totalConsignment)}</div>
           </div>
           <div className="text-center">
-            <div className="text-gray-500">Apna Stock Valuation (FIFO)</div>
+            <div className="text-gray-500">Stock Valuation (کل مالیت)</div>
             <div className="font-bold font-mono text-emerald-700">Rs. {fmt(summaryData.totalVal)}</div>
           </div>
         </div>
@@ -906,15 +906,15 @@ export const ReportsPage: React.FC = () => {
       return (
         <div className="flex gap-4 p-3 bg-brand-50 border border-brand-200 rounded-xl text-xs">
           <div className="text-center">
-            <div className="text-gray-500">Kul Farokht (Sale)</div>
+            <div className="text-gray-500">Total Sale (کل فروخت)</div>
             <div className="font-bold font-mono text-gray-900">Rs. {fmt(summaryData.totalGross || summaryData.totalSale)}</div>
           </div>
           <div className="text-center">
-            <div className="text-gray-500">Kul Wasool (Paid)</div>
+            <div className="text-gray-500">Total Paid (کل وصول)</div>
             <div className="font-bold font-mono text-emerald-700">Rs. {fmt(summaryData.totalPaid)}</div>
           </div>
           <div className="text-center">
-            <div className="text-gray-500">Kul Baqi Udhar</div>
+            <div className="text-gray-500">Remaining Udhar (باقی ادھار)</div>
             <div className="font-bold font-mono text-rose-600">Rs. {fmt(summaryData.totalBaqi)}</div>
           </div>
         </div>
@@ -924,7 +924,7 @@ export const ReportsPage: React.FC = () => {
     if (selectedReport === 'unpaid_sales') {
       return (
         <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs">
-          <span className="text-rose-700 font-bold">Kul Udhar Baqi (Accounts Receivable): </span>
+          <span className="text-rose-700 font-bold">Total Receivable (کل ادھار باقی): </span>
           <span className="font-mono font-bold text-base text-rose-800">Rs. {fmt(summaryData.totalPending)}</span>
         </div>
       );
@@ -934,15 +934,15 @@ export const ReportsPage: React.FC = () => {
       return (
         <div className="flex gap-4 p-3 bg-sky-50 border border-sky-200 rounded-xl text-xs">
           <div className="text-center">
-            <div className="text-gray-500">Apna Maal Baqi (Trade AP)</div>
+            <div className="text-gray-500">Trade AP (اپنا مال باقی)</div>
             <div className="font-bold font-mono text-sky-800">Rs. {fmt(summaryData.totalOwnAp)}</div>
           </div>
           <div className="text-center">
-            <div className="text-gray-500">Amanat Maal Haq (Consignment AP)</div>
+            <div className="text-gray-500">Consignment AP (امانت مال حق)</div>
             <div className="font-bold font-mono text-violet-800">Rs. {fmt(summaryData.totalConsignmentAp)}</div>
           </div>
           <div className="text-center">
-            <div className="text-gray-500">Kul Dena (Total Payable)</div>
+            <div className="text-gray-500">Total Payable (کل دینا)</div>
             <div className="font-bold font-mono text-gray-900">Rs. {fmt(summaryData.grandTotal)}</div>
           </div>
         </div>
@@ -953,15 +953,15 @@ export const ReportsPage: React.FC = () => {
       return (
         <div className="flex gap-4 p-3 bg-orange-50 border border-orange-200 rounded-xl text-xs">
           <div className="text-center">
-            <div className="text-gray-500">Diya Gaya Advance</div>
+            <div className="text-gray-500">Advance Given (دیا گیا ایڈوانس)</div>
             <div className="font-bold font-mono text-rose-600">Rs. {fmt(summaryData.totalGiven)}</div>
           </div>
           <div className="text-center">
-            <div className="text-gray-500">Kata Gaya Advance</div>
+            <div className="text-gray-500">Deducted (کٹوتی)</div>
             <div className="font-bold font-mono text-emerald-700">Rs. {fmt(summaryData.totalDeducted)}</div>
           </div>
           <div className="text-center">
-            <div className="text-gray-500">Baqi Advance</div>
+            <div className="text-gray-500">Remaining Advance (باقی ایڈوانس)</div>
             <div className="font-bold font-mono text-orange-700">Rs. {fmt(summaryData.net)}</div>
           </div>
         </div>
@@ -978,18 +978,18 @@ export const ReportsPage: React.FC = () => {
         <div>
           <h1 className="page-title">
             <FileSpreadsheet className="w-5 h-5 text-brand-600" />
-            Business Reports &amp; Intelligence
+            Reports &amp; Intelligence (رپورٹس)
           </h1>
           <p className="page-subtitle">
-            Real-time reports: Kachcha Maal / Stock • Farokht • Khareed • Grahak &amp; Supplier Khatay • Commission
+            Real-time reports: Stock • Sales • Purchases • Customer &amp; Supplier Ledgers • Commission (مکمل کاروباری رپورٹس)
           </p>
         </div>
         <div className="flex items-center gap-2">
           <button onClick={handleDownloadCsv} className="btn-secondary">
-            <Download className="w-3.5 h-3.5" /> Export CSV
+            <Download className="w-3.5 h-3.5" /> Export CSV (ایکسسل ڈاؤنلوڈ)
           </button>
           <button onClick={printDocument} className="btn-primary">
-            <Printer className="w-3.5 h-3.5" /> Print / PDF
+            <Printer className="w-3.5 h-3.5" /> Print / PDF (پرنٹ)
           </button>
         </div>
       </div>
@@ -997,7 +997,7 @@ export const ReportsPage: React.FC = () => {
       <div className="grid grid-cols-1 md:grid-cols-4 gap-5 items-start">
         {/* ── Left Sidebar (Grouped Reports) ── */}
         <div className="card p-3 space-y-1 md:col-span-1 max-h-[82vh] overflow-y-auto">
-          <h3 className="text-[10px] font-bold text-gray-400 uppercase tracking-widest px-2 py-1">Report Chunein</h3>
+          <h3 className="text-[10px] font-bold text-gray-400 uppercase tracking-widest px-2 py-1">Select Report (رپورٹ منتخب کریں)</h3>
           {REPORT_CATEGORIES.map((cat) => (
             <div key={cat.label} className="mb-2">
               <div className={`text-[10px] font-bold uppercase tracking-wider px-2 py-1 mt-1 ${cat.color}`}>{cat.label}</div>
@@ -1048,21 +1048,27 @@ export const ReportsPage: React.FC = () => {
                 <Search className="w-3 h-3 absolute left-2 top-2 text-gray-400" />
                 <input
                   type="text"
-                  placeholder="Filter table..."
+                  placeholder="Filter... (تلاش کریں)"
                   value={searchFilter}
                   onChange={(e) => setSearchFilter(e.target.value)}
-                  className="form-input pl-6 py-1 text-[11px] w-32"
+                  className="form-input pl-6 py-1 text-[11px] w-36"
                 />
               </div>
 
               {/* Quick presets */}
-              {['Today', 'Week', 'Month', 'Last M', 'Year'].map((label, i) => (
+              {[
+                { label: 'Today (آج)', fn: setToday },
+                { label: 'Week (ہفتہ)', fn: setThisWeek },
+                { label: 'Month (ماہ)', fn: setThisMonth },
+                { label: 'Last M (پچھلا ماہ)', fn: setLastMonth },
+                { label: 'Year (سال)', fn: setThisYear },
+              ].map((item) => (
                 <button
-                  key={label}
-                  onClick={[setToday, setThisWeek, setThisMonth, setLastMonth, setThisYear][i]}
+                  key={item.label}
+                  onClick={item.fn}
                   className="px-2 py-1 rounded-lg text-[10px] font-medium bg-gray-100 text-gray-600 hover:bg-brand-600 hover:text-white transition"
                 >
-                  {label}
+                  {item.label}
                 </button>
               ))}
 

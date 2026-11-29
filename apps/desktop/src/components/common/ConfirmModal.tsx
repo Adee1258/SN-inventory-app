@@ -22,8 +22,8 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({ dialog, onClose }) =
   const {
     title,
     message,
-    confirmLabel = 'Delete',
-    cancelLabel = 'Cancel',
+    confirmLabel = 'Delete (حذف کریں)',
+    cancelLabel = 'Cancel (منسوخ کریں)',
     isDestructive = true,
     onConfirm,
   } = dialog;

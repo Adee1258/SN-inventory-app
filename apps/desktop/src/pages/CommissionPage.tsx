@@ -126,13 +126,13 @@ const blankExpenseSlot = (): ExpenseSlot => ({
 type View = 'intake' | 'sections' | 'suppliers' | 'expenses' | 'summary';
 
 const EXPENSE_CATS = [
-  { v: 'LOADING', l: 'Loading / Unloading' },
-  { v: 'LABOUR', l: 'Labour (Mazdoori)' },
-  { v: 'TRANSPORT', l: 'Transport / Bilti' },
-  { v: 'RENT', l: 'Kiraya (Shop Rent)' },
-  { v: 'ELECTRICITY', l: 'Bijli (Electricity)' },
-  { v: 'REPAIR', l: 'Tameer / Repair' },
-  { v: 'GENERAL', l: 'Aam Kharcha (General)' },
+  { v: 'LOADING', l: 'Loading / Unloading (لوڈنگ / ان لوڈنگ)' },
+  { v: 'LABOUR', l: 'Labour (مزدوری)' },
+  { v: 'TRANSPORT', l: 'Transport / Bilti (کرایہ / بلٹی)' },
+  { v: 'RENT', l: 'Shop Rent (دکان کرایہ)' },
+  { v: 'ELECTRICITY', l: 'Electricity (بجلی بل)' },
+  { v: 'REPAIR', l: 'Repair / Maintenance (مرمت)' },
+  { v: 'GENERAL', l: 'General Expense (عام خرچہ)' },
 ];
 
 const rs = (n: string | number, d = 2) =>
@@ -561,11 +561,11 @@ export const CommissionPage: React.FC = () => {
 
   /* ── Nav tabs ── */
   const tabs: { key: View; icon: React.ReactNode; label: string; badge?: string }[] = [
-    { key: 'intake', icon: <Plus className="w-4 h-4" />, label: '1. Maal Daakhil Karo' },
-    { key: 'sections', icon: <Package className="w-4 h-4" />, label: '2. Supplier Sections', badge: sections.length > 0 ? String(sections.length) : undefined },
-    { key: 'suppliers', icon: <Users className="w-4 h-4" />, label: '3. Commission Suppliers', badge: sections.length > 0 ? String(sections.length) : undefined },
-    { key: 'expenses', icon: <Receipt className="w-4 h-4" />, label: '4. Expenses (Kharche)', badge: expenses.length > 0 ? String(expenses.length) : undefined },
-    { key: 'summary', icon: <BarChart3 className="w-4 h-4" />, label: '5. Commission Hisaab' },
+    { key: 'intake', icon: <Plus className="w-4 h-4" />, label: '1. Stock Intake (مال داخل کریں)' },
+    { key: 'sections', icon: <Package className="w-4 h-4" />, label: '2. Supplier Sections (سپلائر سیکشنز)', badge: sections.length > 0 ? String(sections.length) : undefined },
+    { key: 'suppliers', icon: <Users className="w-4 h-4" />, label: '3. Commission Suppliers (کمیشن بیوپاری)', badge: sections.length > 0 ? String(sections.length) : undefined },
+    { key: 'expenses', icon: <Receipt className="w-4 h-4" />, label: '4. Expenses (اخراجات)', badge: expenses.length > 0 ? String(expenses.length) : undefined },
+    { key: 'summary', icon: <BarChart3 className="w-4 h-4" />, label: '5. Commission Summary (کمیشن حساب)' },
   ];
 
   /* ═════════════════════════════════════════════════════════════
@@ -579,17 +579,17 @@ export const CommissionPage: React.FC = () => {
         <div>
           <h1 className="page-title flex items-center gap-2 text-2xl font-bold text-gray-900">
             <Percent className="w-6 h-6 text-green-600" />
-            Commission &amp; Consignment Section
+            Commission &amp; Consignment Section (کمیشن / امانت مال سیکشن)
           </h1>
           <p className="page-subtitle text-sm text-gray-500 mt-0.5">
-            Har supplier ka maal alag rakhein • Sales se automatic hisaab • Net Commission aur Settlements
+            Har supplier ka maal alag rakhein • Sales se automatic hisaab • Net Commission aur Settlements (ہر سپلائر کا الگ حساب)
           </p>
         </div>
 
         {/* Global summary badge */}
         {summary && (
           <div className="flex items-center gap-2 bg-green-50 border border-green-200 px-3.5 py-1.5 rounded-xl shadow-xs">
-            <span className="text-xs text-green-800 font-medium">Total Commission:</span>
+            <span className="text-xs text-green-800 font-medium">Total Commission (کل کمیشن):</span>
             <span className="text-sm font-mono font-bold text-green-700">{rs(summary.totalCommissionEarned)}</span>
           </div>
         )}
@@ -651,7 +651,7 @@ export const CommissionPage: React.FC = () => {
           <div className="card p-5 space-y-4 border border-gray-200 rounded-xl shadow-xs bg-white">
             <div className="flex items-center justify-between">
               <h3 className="section-title text-base font-bold text-gray-800 flex items-center gap-2">
-                <User className="w-4 h-4 text-green-600" /> Supplier Chunain ya Naya Banayein
+                <User className="w-4 h-4 text-green-600" /> Select or Add Supplier (سپلائر / بیوپاری منتخب کریں)
               </h3>
               <div className="flex bg-gray-100 p-0.5 rounded-lg border border-gray-200">
                 <button
@@ -663,7 +663,7 @@ export const CommissionPage: React.FC = () => {
                       : 'text-gray-500 hover:text-gray-900'
                   }`}
                 >
-                  Existing Supplier
+                  Existing (پرانا سپلائر)
                 </button>
                 <button
                   type="button"
@@ -674,21 +674,21 @@ export const CommissionPage: React.FC = () => {
                       : 'text-gray-500 hover:text-gray-900'
                   }`}
                 >
-                  + Naya Supplier
+                  + New Supplier (نیا سپلائر)
                 </button>
               </div>
             </div>
 
             {supMode === 'existing' ? (
               <div>
-                <label className="form-label text-xs font-semibold text-gray-700">Supplier *</label>
+                <label className="form-label text-xs font-semibold text-gray-700">Supplier (سپلائر / بیوپاری) *</label>
                 <select
                   required
                   value={supId}
                   onChange={(e) => setSupId(Number(e.target.value))}
                   className="form-select w-full mt-1"
                 >
-                  <option value={0} disabled>— Supplier Select Karein —</option>
+                  <option value={0} disabled>— Select Supplier (سپلائر منتخب کریں) —</option>
                   {suppliers.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.name} ({s.code})
@@ -699,7 +699,7 @@ export const CommissionPage: React.FC = () => {
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <div>
-                  <label className="form-label text-xs font-semibold text-gray-700">Supplier Ka Naam *</label>
+                  <label className="form-label text-xs font-semibold text-gray-700">Supplier Name (سپلائر کا نام) *</label>
                   <input
                     required
                     value={supName}
@@ -709,7 +709,7 @@ export const CommissionPage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="form-label text-xs font-semibold text-gray-700">Phone Number</label>
+                  <label className="form-label text-xs font-semibold text-gray-700">Phone Number (فون نمبر)</label>
                   <input
                     value={supPhone}
                     onChange={(e) => setSupPhone(e.target.value)}
@@ -718,7 +718,7 @@ export const CommissionPage: React.FC = () => {
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="form-label text-xs font-semibold text-gray-700">Address / Shehar</label>
+                  <label className="form-label text-xs font-semibold text-gray-700">Address / City (پتہ / شہر)</label>
                   <input
                     value={supAddr}
                     onChange={(e) => setSupAddr(e.target.value)}
@@ -734,7 +734,7 @@ export const CommissionPage: React.FC = () => {
           <div className="card p-5 space-y-4 border border-gray-200 rounded-xl shadow-xs bg-white">
             <div className="flex items-center justify-between">
               <h3 className="section-title text-base font-bold text-gray-800 flex items-center gap-2">
-                <Package className="w-4 h-4 text-green-600" /> Item aur Maal ki Tafseel
+                <Package className="w-4 h-4 text-green-600" /> Item &amp; Stock Details (جنس اور مال کی تفصیل)
               </h3>
               <div className="flex bg-gray-100 p-0.5 rounded-lg border border-gray-200">
                 <button
@@ -746,7 +746,7 @@ export const CommissionPage: React.FC = () => {
                       : 'text-gray-500 hover:text-gray-900'
                   }`}
                 >
-                  Existing Item
+                  Existing Item (موجودہ جنس)
                 </button>
                 <button
                   type="button"
@@ -757,7 +757,7 @@ export const CommissionPage: React.FC = () => {
                       : 'text-gray-500 hover:text-gray-900'
                   }`}
                 >
-                  + Naya Item
+                  + New Item (نئی جنس)
                 </button>
               </div>
             </div>
@@ -766,7 +766,7 @@ export const CommissionPage: React.FC = () => {
               {itmMode === 'new' ? (
                 <>
                   <div>
-                    <label className="form-label text-xs font-semibold text-gray-700">Item ka Naam *</label>
+                    <label className="form-label text-xs font-semibold text-gray-700">Item Name (جنس کا نام) *</label>
                     <input
                       required
                       value={itmName}
@@ -776,7 +776,7 @@ export const CommissionPage: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="form-label text-xs font-semibold text-gray-700">Quantity Type (Unit) *</label>
+                    <label className="form-label text-xs font-semibold text-gray-700">Unit (اکائی) *</label>
                     <select
                       required
                       value={selectedUnitId}
@@ -788,7 +788,7 @@ export const CommissionPage: React.FC = () => {
                       }}
                       className="form-select w-full mt-1 font-medium"
                     >
-                      <option value={0} disabled>— Unit Select Karein —</option>
+                      <option value={0} disabled>— Select Unit (اکائی منتخب کریں) —</option>
                       {units.map((u) => (
                         <option key={u.id} value={u.id}>
                           {u.name} ({u.symbol || u.code}){u.isBaseUnit ? ' — Base Unit' : ''}
@@ -799,7 +799,7 @@ export const CommissionPage: React.FC = () => {
                 </>
               ) : (
                 <div className="sm:col-span-2">
-                  <label className="form-label text-xs font-semibold text-gray-700">Item Select Karein *</label>
+                  <label className="form-label text-xs font-semibold text-gray-700">Select Item (جنس منتخب کریں) *</label>
                   <select
                     required
                     value={itmId}
@@ -814,7 +814,7 @@ export const CommissionPage: React.FC = () => {
                     }}
                     className="form-select w-full mt-1"
                   >
-                    <option value={0} disabled>— Item Chunain —</option>
+                    <option value={0} disabled>— Select Item (جنس منتخب کریں) —</option>
                     {items.map((i) => (
                       <option key={i.id} value={i.id}>
                         {i.name} ({i.baseUnit?.name || 'KG'})
@@ -825,7 +825,7 @@ export const CommissionPage: React.FC = () => {
               )}
 
               <div>
-                <label className="form-label text-xs font-semibold text-gray-700">Quantity (Miqdaar) *</label>
+                <label className="form-label text-xs font-semibold text-gray-700">Quantity (مقدار / وزن) *</label>
                 <input
                   required
                   type="number"
@@ -840,7 +840,7 @@ export const CommissionPage: React.FC = () => {
 
               <div>
                 <label className="form-label text-xs font-semibold text-gray-700">
-                  Rate (Rs./{units.find((u) => u.id === selectedUnitId)?.symbol || unitName || 'Unit'}) (Optional)
+                  Rate / نرخ (Rs./{units.find((u) => u.id === selectedUnitId)?.symbol || unitName || 'Unit'}) (Optional)
                 </label>
                 <input
                   type="number"
@@ -857,11 +857,11 @@ export const CommissionPage: React.FC = () => {
             {/* Extra charges */}
             <div className="border border-green-200 bg-green-50/50 rounded-xl p-4 space-y-3">
               <p className="text-xs font-bold text-green-800 flex items-center gap-1.5 uppercase tracking-wide">
-                📦 Extra Charges (Bilti, Freight, Mazdoori)
+                📦 Extra Charges (اضافی اخراجات: بلٹی، کرایہ، مزدوری)
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="form-label text-xs font-semibold text-gray-700">Extra Amount (Rs.)</label>
+                  <label className="form-label text-xs font-semibold text-gray-700">Extra Amount (اضافی رقم Rs.)</label>
                   <input
                     type="number"
                     step="any"
@@ -873,7 +873,7 @@ export const CommissionPage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="form-label text-xs font-semibold text-gray-700">Tafseel (Description)</label>
+                  <label className="form-label text-xs font-semibold text-gray-700">Description (تفصیل)</label>
                   <input
                     value={desc}
                     onChange={(e) => setDesc(e.target.value)}
@@ -882,7 +882,7 @@ export const CommissionPage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="form-label text-xs font-semibold text-gray-700">Estimated Total Value</label>
+                  <label className="form-label text-xs font-semibold text-gray-700">Estimated Total (تخمینی کل رقم)</label>
                   <div className="form-input w-full mt-1 bg-white font-mono font-bold text-green-700 select-none">
                     Rs. {autoTotal}
                   </div>
@@ -897,11 +897,11 @@ export const CommissionPage: React.FC = () => {
           {/* Commission & Date */}
           <div className="card p-5 space-y-4 border border-gray-200 rounded-xl shadow-xs bg-white">
             <h3 className="section-title text-base font-bold text-gray-800 flex items-center gap-2">
-              <Percent className="w-4 h-4 text-green-600" /> Commission Agreement &amp; Taareekh
+              <Percent className="w-4 h-4 text-green-600" /> Commission Agreement &amp; Date (کمیشن معاہدہ اور تاریخ)
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="form-label text-xs font-semibold text-gray-700">Hamara Commission % *</label>
+                <label className="form-label text-xs font-semibold text-gray-700">Commission % (ہمارا کمیشن فیصد) *</label>
                 <div className="relative mt-1">
                   <input
                     required
@@ -918,7 +918,7 @@ export const CommissionPage: React.FC = () => {
                 </div>
               </div>
               <div>
-                <label className="form-label text-xs font-semibold text-gray-700">Receipt Date *</label>
+                <label className="form-label text-xs font-semibold text-gray-700">Receipt Date (رسید کی تاریخ) *</label>
                 <input
                   type="date"
                   required
@@ -936,7 +936,7 @@ export const CommissionPage: React.FC = () => {
             className="w-full py-3.5 bg-green-600 hover:bg-green-700 text-white font-bold rounded-xl shadow-md transition-all flex items-center justify-center gap-2 text-base cursor-pointer disabled:opacity-50"
           >
             <Plus className="w-5 h-5" />
-            {loading ? 'Maal Daakhil Ho Raha Hai...' : 'Maal Daakhil Karo (Consignment Receipt)'}
+            {loading ? 'Saving... (محفوظ ہو رہا ہے)' : 'Submit Consignment Receipt (مال داخل کریں)'}
           </button>
         </form>
       )}
@@ -972,7 +972,7 @@ export const CommissionPage: React.FC = () => {
                     statusFilter === 'ALL' ? 'bg-white text-gray-900 font-bold shadow-xs' : 'text-gray-500 hover:text-gray-900'
                   }`}
                 >
-                  Sab ({sections.length})
+                  All (تمام) ({sections.length})
                 </button>
                 <button
                   type="button"
@@ -981,7 +981,7 @@ export const CommissionPage: React.FC = () => {
                     statusFilter === 'BAQI' ? 'bg-white text-blue-700 font-bold shadow-xs' : 'text-gray-500 hover:text-gray-900'
                   }`}
                 >
-                  Maal Baqi Hai
+                  In Stock (مال باقی ہے)
                 </button>
                 <button
                   type="button"
@@ -990,16 +990,16 @@ export const CommissionPage: React.FC = () => {
                     statusFilter === 'EXHAUSTED' ? 'bg-white text-green-700 font-bold shadow-xs' : 'text-gray-500 hover:text-gray-900'
                   }`}
                 >
-                  Pura Bik Gaya
+                  Sold Out (پورا بک گیا)
                 </button>
               </div>
 
               <button
                 onClick={loadSections}
                 className="btn-secondary flex items-center gap-1.5 px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-100 border border-gray-200 rounded-lg ml-1 cursor-pointer"
-                title="Refresh Karein"
+                title="Refresh (تازہ کریں)"
               >
-                <RefreshCw className="w-3.5 h-3.5" /> Refresh
+                <RefreshCw className="w-3.5 h-3.5" /> Refresh (تازہ کریں)
               </button>
             </div>
           </div>
@@ -1149,12 +1149,12 @@ export const CommissionPage: React.FC = () => {
                           <table className="table-base w-full text-left text-sm">
                             <thead className="bg-gray-100 text-xs font-semibold text-gray-700 border-b border-gray-200">
                               <tr>
-                                <th className="p-3">Item Name</th>
-                                <th className="p-3 text-right">Received (Aaya)</th>
-                                <th className="p-3 text-right">Sold (Bika)</th>
-                                <th className="p-3 text-right">Remaining (Baqi)</th>
-                                <th className="p-3 text-right">Deal Rate / Value</th>
-                                <th className="p-3 text-center">Status</th>
+                                <th className="p-3">Item Name (جنس کا نام)</th>
+                                <th className="p-3 text-right">Received (آیا)</th>
+                                <th className="p-3 text-right">Sold (بکا)</th>
+                                <th className="p-3 text-right">Remaining (باقی)</th>
+                                <th className="p-3 text-right">Deal Rate / Value (نرخ / مالیت)</th>
+                                <th className="p-3 text-center">Status (حالت)</th>
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-100">
@@ -1291,34 +1291,34 @@ export const CommissionPage: React.FC = () => {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div className="card p-4 border-l-4 border-l-blue-600 bg-white rounded-xl shadow-xs space-y-1">
               <p className="text-xs text-gray-500 flex items-center gap-1 font-medium">
-                <Users className="w-3.5 h-3.5 text-blue-600" /> Commission Suppliers
+                <Users className="w-3.5 h-3.5 text-blue-600" /> Commission Suppliers (کمیشن بیوپاری)
               </p>
               <p className="text-2xl font-bold font-mono text-blue-700">{totalCommissionSuppliersCount}</p>
-              <p className="text-[11px] text-gray-400">Total active suppliers</p>
+              <p className="text-[11px] text-gray-400">Active suppliers (فعال بیوپاری)</p>
             </div>
 
             <div className="card p-4 border-l-4 border-l-green-600 bg-white rounded-xl shadow-xs space-y-1">
               <p className="text-xs text-gray-500 flex items-center gap-1 font-medium">
-                <TrendingUp className="w-3.5 h-3.5 text-green-600" /> Total Bika Maal (Sale)
+                <TrendingUp className="w-3.5 h-3.5 text-green-600" /> Total Sold (کل بکا مال)
               </p>
               <p className="text-2xl font-bold font-mono text-green-700">{rs(totalMaalSoldValue)}</p>
-              <p className="text-[11px] text-gray-400">Gross Consignment Sales</p>
+              <p className="text-[11px] text-gray-400">Gross Consignment Sales (کل کمیشن فروخت)</p>
             </div>
 
             <div className="card p-4 border-l-4 border-l-red-500 bg-white rounded-xl shadow-xs space-y-1">
               <p className="text-xs text-gray-500 flex items-center gap-1 font-medium">
-                <DollarSign className="w-3.5 h-3.5 text-red-500" /> Suppliers Ka Baqi Dena (Payable)
+                <DollarSign className="w-3.5 h-3.5 text-red-500" /> Total Payable (سپلائرز کا باقی دینا)
               </p>
               <p className="text-2xl font-bold font-mono text-red-600">{rs(totalPayableToAllSuppliers)}</p>
-              <p className="text-[11px] text-gray-400">Total Unpaid Balance</p>
+              <p className="text-[11px] text-gray-400">Total Unpaid Balance (واجب الادا رقم)</p>
             </div>
 
             <div className="card p-4 border-l-4 border-l-purple-600 bg-white rounded-xl shadow-xs space-y-1">
               <p className="text-xs text-gray-500 flex items-center gap-1 font-medium">
-                <Wallet className="w-3.5 h-3.5 text-purple-600" /> Total Diya Gaya (Settled)
+                <Wallet className="w-3.5 h-3.5 text-purple-600" /> Total Settled (کل ادا شدہ)
               </p>
               <p className="text-2xl font-bold font-mono text-purple-700">{rs(totalSettledToAllSuppliers)}</p>
-              <p className="text-[11px] text-gray-400">Total Paid Out</p>
+              <p className="text-[11px] text-gray-400">Total Paid Out (ادا کی گئی رقم)</p>
             </div>
           </div>
 
@@ -1331,7 +1331,7 @@ export const CommissionPage: React.FC = () => {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Supplier ka naam, phone ya code dhoondein..."
+                  placeholder="Search supplier name, phone or code... (سپلائر تلاش کریں)"
                   className="form-input pl-9 w-full text-sm"
                 />
               </div>
@@ -1341,7 +1341,7 @@ export const CommissionPage: React.FC = () => {
                   onClick={loadSections}
                   className="btn-secondary flex items-center gap-1.5 px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-100 border border-gray-200 rounded-lg cursor-pointer"
                 >
-                  <RefreshCw className="w-3.5 h-3.5" /> Refresh List
+                  <RefreshCw className="w-3.5 h-3.5" /> Refresh List (تازہ کریں)
                 </button>
               </div>
             </div>
@@ -1350,13 +1350,13 @@ export const CommissionPage: React.FC = () => {
               <table className="table-base w-full text-left text-sm">
                 <thead className="bg-gray-100 text-xs font-semibold text-gray-700 border-b border-gray-200">
                   <tr>
-                    <th className="p-3.5">Supplier Profile</th>
-                    <th className="p-3.5">Contact &amp; Address</th>
-                    <th className="p-3.5 text-center">Comm. %</th>
-                    <th className="p-3.5 text-right">Maal (Aaya / Bika / Baqi)</th>
-                    <th className="p-3.5 text-right">Total Sale</th>
-                    <th className="p-3.5 text-right font-bold text-red-700">Baqi Dena (Paise)</th>
-                    <th className="p-3.5 text-center">Status</th>
+                    <th className="p-3.5">Supplier Profile (سپلائر پروفائل)</th>
+                    <th className="p-3.5">Contact &amp; Address (رابطہ و پتہ)</th>
+                    <th className="p-3.5 text-center">Comm. % (کمیشن)</th>
+                    <th className="p-3.5 text-right">Stock (آیا / بکا / باقی)</th>
+                    <th className="p-3.5 text-right">Total Sale (کل فروخت)</th>
+                    <th className="p-3.5 text-right font-bold text-red-700">Payable (باقی دینا)</th>
+                    <th className="p-3.5 text-center">Status (حالت)</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
@@ -1460,17 +1460,17 @@ export const CommissionPage: React.FC = () => {
           >
             <div className="border-b border-gray-100 pb-3">
               <h3 className="section-title text-base font-bold text-gray-800 flex items-center gap-2">
-                <Plus className="w-4 h-4 text-green-600" /> Naye Kharche Darj Karein (Multi-Slots)
+                <Plus className="w-4 h-4 text-green-600" /> Add New Expenses (نئے اخراجات درج کریں)
               </h3>
               <p className="text-xs text-gray-500 mt-0.5">
-                Commission supplier aur category select karein, phir neechay asani se slots me tafseel aur amount likhein
+                Commission supplier aur category select karein, phir neechay slots me tafseel aur amount likhein
               </p>
             </div>
 
             {/* Top Selection Row: Date, Commission Supplier, Category */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-green-50/60 p-3.5 border border-green-200 rounded-xl">
               <div>
-                <label className="text-xs font-semibold text-gray-700 block mb-1">Taareekh (Date) *</label>
+                <label className="text-xs font-semibold text-gray-700 block mb-1">Date (تاریخ) *</label>
                 <input
                   type="date"
                   required
@@ -1482,14 +1482,14 @@ export const CommissionPage: React.FC = () => {
 
               <div>
                 <label className="text-xs font-semibold text-gray-700 block mb-1">
-                  Commission Supplier (Optional)
+                  Commission Supplier (کمیشن بیوپاری - اختیاری)
                 </label>
                 <select
                   value={expSupplierId}
                   onChange={(e) => setExpSupplierId(Number(e.target.value))}
                   className="form-select w-full text-xs py-1.5 font-medium"
                 >
-                  <option value={0}>— Aam Dukan Kharcha (General) —</option>
+                  <option value={0}>— General Shop Expense (عام دکان خرچہ) —</option>
                   {sections.map((s) => (
                     <option key={s.supplierId} value={s.supplierId}>
                       {s.supplierName} ({s.supplierCode})
@@ -1502,7 +1502,7 @@ export const CommissionPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-gray-700 block mb-1">Kharcha Category *</label>
+                <label className="text-xs font-semibold text-gray-700 block mb-1">Expense Category (خرچے کی قسم) *</label>
                 <select
                   required
                   value={expCategory}
@@ -1519,7 +1519,7 @@ export const CommissionPage: React.FC = () => {
             {/* Slots List — ONLY Tafseel aur Amount! */}
             <div className="space-y-2.5">
               <label className="text-xs font-bold text-gray-700 block uppercase tracking-wide">
-                Kharchon Ki List (Tafseel aur Amount)
+                Expense List (اخراجات کی فہرست: تفصیل اور رقم)
               </label>
 
               {expenseSlots.map((slot, idx) => (
@@ -1578,11 +1578,11 @@ export const CommissionPage: React.FC = () => {
                 onClick={addExpenseSlot}
                 className="px-4 py-2 border-2 border-dashed border-green-400 text-green-700 bg-green-50/50 hover:bg-green-100/60 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer"
               >
-                <Plus className="w-4 h-4" /> + Aur Kharcha Slot Add Karein
+                <Plus className="w-4 h-4" /> + Add Expense Slot (مزید خرچہ شامل کریں)
               </button>
 
               <div className="bg-gray-100 px-4 py-2 rounded-xl text-right flex items-center justify-between sm:justify-end gap-3">
-                <span className="text-xs text-gray-600">Slots Total:</span>
+                <span className="text-xs text-gray-600">Total (کل رقم):</span>
                 <span className="text-base font-bold font-mono text-red-600">
                   {rs(totalSlotsAmount)}
                 </span>
@@ -1595,7 +1595,7 @@ export const CommissionPage: React.FC = () => {
               className="w-full py-3 bg-green-600 hover:bg-green-700 text-white font-bold rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 text-sm mt-3"
             >
               <Receipt className="w-4 h-4" />
-              {expLoading ? 'Saving...' : `Tamam Kharche Save Karo (${expenseSlots.length} Slots)`}
+              {expLoading ? 'Saving... (محفوظ ہو رہا ہے)' : `Save All Expenses (${expenseSlots.length}) (تمام اخراجات محفوظ کریں)`}
             </button>
           </form>
 
@@ -1604,7 +1604,7 @@ export const CommissionPage: React.FC = () => {
             <div className="card-header p-3.5 bg-gray-50 border-b border-gray-200 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <h3 className="section-title text-sm font-bold text-gray-800 flex items-center gap-1.5">
-                  <Receipt className="w-4 h-4 text-green-600" /> Tamam Kharche
+                  <Receipt className="w-4 h-4 text-green-600" /> All Expenses (تمام اخراجات)
                 </h3>
                 {/* View toggle */}
                 <div className="flex bg-gray-200/80 p-0.5 rounded-lg text-[11px] font-semibold">
@@ -1687,11 +1687,11 @@ export const CommissionPage: React.FC = () => {
                           <table className="table-base w-full text-left text-xs">
                             <thead className="bg-gray-100/80 text-[11px] font-semibold text-gray-600 border-b border-gray-200">
                               <tr>
-                                <th className="p-2">Date</th>
-                                <th className="p-2">Tafseel (Detail)</th>
-                                <th className="p-2">Category</th>
-                                <th className="p-2 text-right">Amount</th>
-                                <th className="p-2 text-center">Del</th>
+                                <th className="p-2">Date (تاریخ)</th>
+                                <th className="p-2">Detail (تفصیل)</th>
+                                <th className="p-2">Category (قسم)</th>
+                                <th className="p-2 text-right">Amount (رقم)</th>
+                                <th className="p-2 text-center">Del (حذف)</th>
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-100">
@@ -1739,11 +1739,11 @@ export const CommissionPage: React.FC = () => {
                 <table className="table-base w-full text-left text-sm">
                   <thead className="bg-gray-100 text-xs font-semibold text-gray-700 border-b border-gray-200 sticky top-0 z-10">
                     <tr>
-                      <th className="p-2.5">Date</th>
-                      <th className="p-2.5">Detail</th>
-                      <th className="p-2.5">Supplier</th>
-                      <th className="p-2.5 text-right">Amount</th>
-                      <th className="p-2.5 text-center">Del</th>
+                      <th className="p-2.5">Date (تاریخ)</th>
+                      <th className="p-2.5">Detail (تفصیل)</th>
+                      <th className="p-2.5">Supplier (سپلائر)</th>
+                      <th className="p-2.5 text-right">Amount (رقم)</th>
+                      <th className="p-2.5 text-center">Del (حذف)</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
@@ -1861,7 +1861,7 @@ export const CommissionPage: React.FC = () => {
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 <div className="card p-4 border-l-4 border-l-blue-500 bg-white rounded-xl shadow-xs space-y-1">
                   <p className="text-xs text-gray-500 flex items-center gap-1 font-medium">
-                    <TrendingUp className="w-3.5 h-3.5 text-blue-500" /> Total Becha Gaya Maal
+                    <TrendingUp className="w-3.5 h-3.5 text-blue-500" /> Total Sold (کل بکا مال)
                   </p>
                   <p className="text-xl font-bold font-mono text-blue-700">{rs(activeSummary.soldAmount)}</p>
                   <p className="text-[11px] text-gray-400">
@@ -1871,7 +1871,7 @@ export const CommissionPage: React.FC = () => {
 
                 <div className="card p-4 border-l-4 border-l-green-600 bg-white rounded-xl shadow-xs space-y-1">
                   <p className="text-xs text-gray-500 flex items-center gap-1 font-medium">
-                    <Percent className="w-3.5 h-3.5 text-green-600" /> Total Commission Earned
+                    <Percent className="w-3.5 h-3.5 text-green-600" /> Commission Earned (کل کمیشن)
                   </p>
                   <p className="text-xl font-bold font-mono text-green-700">{rs(activeSummary.commissionEarned)}</p>
                   <p className="text-[11px] text-gray-400">
@@ -1881,7 +1881,7 @@ export const CommissionPage: React.FC = () => {
 
                 <div className="card p-4 border-l-4 border-l-red-500 bg-white rounded-xl shadow-xs space-y-1">
                   <p className="text-xs text-gray-500 flex items-center gap-1 font-medium">
-                    <Receipt className="w-3.5 h-3.5 text-red-500" /> Kharche (Minus)
+                    <Receipt className="w-3.5 h-3.5 text-red-500" /> Expenses (اخراجات)
                   </p>
                   <p className="text-xl font-bold font-mono text-red-600">{rs(activeSummary.expenses)}</p>
                   <p className="text-[11px] text-gray-400">
@@ -1891,7 +1891,7 @@ export const CommissionPage: React.FC = () => {
 
                 <div className="card p-4 border-l-4 border-l-purple-500 bg-white rounded-xl shadow-xs space-y-1">
                   <p className="text-xs text-gray-500 flex items-center gap-1 font-medium">
-                    <DollarSign className="w-3.5 h-3.5 text-purple-500" /> Supplier Ko Baqi Dena
+                    <DollarSign className="w-3.5 h-3.5 text-purple-500" /> Supplier Payable (باقی دینا)
                   </p>
                   <p className="text-xl font-bold font-mono text-purple-700">{rs(activeSummary.pendingPayable)}</p>
                   <p className="text-[11px] text-gray-400">
@@ -2041,16 +2041,16 @@ export const CommissionPage: React.FC = () => {
                   <table className="table-base w-full text-left text-sm">
                     <thead className="bg-gray-100 text-xs font-semibold text-gray-700 border-b border-gray-200">
                       <tr>
-                        <th className="p-3">Supplier</th>
-                        <th className="p-3 text-right">Maal Aaya</th>
-                        <th className="p-3 text-right">Maal Bika</th>
-                        <th className="p-3 text-right">Baqi Maal</th>
-                        <th className="p-3 text-right">Total Sale</th>
-                        <th className="p-3 text-right">Commission Earned</th>
-                        <th className="p-3 text-right">Supplier Payable</th>
-                        <th className="p-3 text-right">Diya Gaya</th>
-                        <th className="p-3 text-right">Baqi Dena</th>
-                        <th className="p-3 text-center">Status</th>
+                        <th className="p-3">Supplier (سپلائر)</th>
+                        <th className="p-3 text-right">Received (آیا)</th>
+                        <th className="p-3 text-right">Sold (بکا)</th>
+                        <th className="p-3 text-right">Remaining (باقی)</th>
+                        <th className="p-3 text-right">Total Sale (کل فروخت)</th>
+                        <th className="p-3 text-right">Commission (کمیشن)</th>
+                        <th className="p-3 text-right">Payable (حق)</th>
+                        <th className="p-3 text-right">Settled (ادا شدہ)</th>
+                        <th className="p-3 text-right">Balance (باقی دینا)</th>
+                        <th className="p-3 text-center">Status (حالت)</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100">

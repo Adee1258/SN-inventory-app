@@ -125,10 +125,10 @@ const blankLine = (): SaleLine => ({
 type PaymentMethod = 'CREDIT' | 'CASH' | 'BANK' | 'PARTIAL';
 
 const PAYMENT_META: Record<PaymentMethod, { label: string; icon: React.ReactNode; badge: string }> = {
-  CREDIT: { label: 'Credit Sale (Udhar)', icon: <CreditCard className="w-3.5 h-3.5" />, badge: 'badge-blue' },
-  CASH: { label: 'Cash Sale (Naqad)', icon: <Banknote className="w-3.5 h-3.5" />, badge: 'badge-green' },
-  BANK: { label: 'Bank Transfer', icon: <ArrowLeftRight className="w-3.5 h-3.5" />, badge: 'badge-gray' },
-  PARTIAL: { label: 'Partial Payment', icon: <Layers className="w-3.5 h-3.5" />, badge: 'badge-amber' },
+  CREDIT: { label: 'Credit Sale (ادھار فروخت)', icon: <CreditCard className="w-3.5 h-3.5" />, badge: 'badge-blue' },
+  CASH: { label: 'Cash Sale (نقد فروخت)', icon: <Banknote className="w-3.5 h-3.5" />, badge: 'badge-green' },
+  BANK: { label: 'Bank Transfer (بینک ٹرانسفر)', icon: <ArrowLeftRight className="w-3.5 h-3.5" />, badge: 'badge-gray' },
+  PARTIAL: { label: 'Partial Payment (جزوی ادائیگی)', icon: <Layers className="w-3.5 h-3.5" />, badge: 'badge-amber' },
 };
 
 /* ══════════════════════════════════════════
@@ -465,9 +465,9 @@ export const SalePage: React.FC = () => {
   const handleDeleteSale = (id: number, invoiceNum: string) => {
     setConfirmDialog({
       isOpen: true,
-      title: 'Cancel & Delete Sale Invoice',
+      title: 'Cancel & Delete Sale Invoice (فروخت بل منسوخ اور حذف کریں)',
       message: `Cancel and delete sale invoice "${invoiceNum}"?\n\nThis will restore all deducted stock and reverse the customer receivable.`,
-      confirmLabel: 'Yes, Delete Sale',
+      confirmLabel: 'Yes, Delete Sale (جی ہاں، حذف کریں)',
       isDestructive: true,
       onConfirm: async () => {
         // Optimistic UI update: instantly remove from table
@@ -520,23 +520,23 @@ export const SalePage: React.FC = () => {
         <div>
           <h1 className="page-title">
             <Receipt className="w-5 h-5 text-brand-400" />
-            Sale Counter
+            Sale Counter (فروخت کاؤنٹر)
           </h1>
-          <p className="page-subtitle">Post sale invoices with FIFO stock allocation • Own Stock &amp; Commission</p>
+          <p className="page-subtitle">Post sale invoices with FIFO stock allocation • Own Stock &amp; Commission (فروخت کا بل • اپنا مال اور کمیشن)</p>
         </div>
         <div className="flex items-center gap-2">
           <button onClick={() => loadData()} className="btn-secondary" type="button">
-            <RefreshCw className="w-3.5 h-3.5" />Refresh
+            <RefreshCw className="w-3.5 h-3.5" />Refresh (ریفریش)
           </button>
           <button type="button" onClick={() => setShowHistory((v) => !v)} className="btn-secondary">
             <History className="w-3.5 h-3.5" />
-            History ({recentSales.length})
+            History (ریکارڈ) ({recentSales.length})
             {showHistory ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
           </button>
           {statusMsg?.invoiceNumber && (
             <button onClick={() => window.print()} className="btn-secondary" type="button">
               <Printer className="w-3.5 h-3.5 text-brand-400" />
-              Print #{statusMsg.invoiceNumber}
+              Print (پرنٹ) #{statusMsg.invoiceNumber}
             </button>
           )}
         </div>
@@ -563,9 +563,9 @@ export const SalePage: React.FC = () => {
           <div className="card-header flex-wrap gap-2">
             <div className="flex items-center gap-2">
               <History className="w-4 h-4 text-brand-400" />
-              <h3 className="section-title">Sales History</h3>
+              <h3 className="section-title">Sales History (فروخت کا ریکارڈ)</h3>
               <span className="text-xs text-gray-400 font-medium">
-                ({filteredSales.length}{filteredSales.length !== recentSales.length ? ` of ${recentSales.length}` : ''} records)
+                ({filteredSales.length}{filteredSales.length !== recentSales.length ? ` of ${recentSales.length}` : ''} records / ریکارڈ)
               </span>
             </div>
 
@@ -577,7 +577,7 @@ export const SalePage: React.FC = () => {
                   type="text"
                   value={historySearch}
                   onChange={(e) => setHistorySearch(e.target.value)}
-                  placeholder="Search invoice #, customer, item, phone..."
+                  placeholder="Search invoice #, customer, item, phone... (تلاش کریں)"
                   className="form-input pl-8 pr-7 py-1 text-xs w-64 focus:ring-1 focus:ring-brand-500"
                 />
                 {historySearch && (
@@ -585,7 +585,7 @@ export const SalePage: React.FC = () => {
                     type="button"
                     onClick={() => setHistorySearch('')}
                     className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 p-0.5 rounded cursor-pointer"
-                    title="Clear search"
+                    title="Clear search (تلاش صاف کریں)"
                   >
                     <X className="w-3 h-3" />
                   </button>
@@ -595,7 +595,7 @@ export const SalePage: React.FC = () => {
           </div>
 
           {recentSales.length === 0 ? (
-            <p className="text-sm text-gray-400 italic py-10 text-center">No sales posted yet.</p>
+            <p className="text-sm text-gray-400 italic py-10 text-center">No sales posted yet. (ابھی کوئی فروخت درج نہیں ہوئی)</p>
           ) : filteredSales.length === 0 ? (
             <div className="py-12 text-center text-gray-400 text-xs italic">
               Koi sale invoice "{historySearch}" se match nahi hui.
@@ -606,14 +606,14 @@ export const SalePage: React.FC = () => {
                 <thead className="table-head sticky top-0 z-10 bg-gray-50 shadow-xs">
                   <tr>
                     <th className="table-th w-8"></th>
-                    <th className="table-th">Invoice #</th>
-                    <th className="table-th">Customer</th>
-                    <th className="table-th">Date</th>
-                    <th className="table-th">Type</th>
-                    <th className="table-th text-right">Net Amount</th>
-                    <th className="table-th text-right">Paid</th>
-                    <th className="table-th text-right">Balance</th>
-                    <th className="table-th text-center w-20">Actions</th>
+                    <th className="table-th">Invoice # (بل نمبر)</th>
+                    <th className="table-th">Customer (گاہک)</th>
+                    <th className="table-th">Date (تاریخ)</th>
+                    <th className="table-th">Type (قسم)</th>
+                    <th className="table-th text-right">Net Amount (کل رقم)</th>
+                    <th className="table-th text-right">Paid (وصول)</th>
+                    <th className="table-th text-right">Balance (بقایا)</th>
+                    <th className="table-th text-center w-20">Actions (عمل)</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -685,13 +685,13 @@ export const SalePage: React.FC = () => {
                                 <thead className="bg-gray-100 text-gray-500 font-semibold border-b border-gray-200">
                                   <tr>
                                     <th className="px-3 py-2">#</th>
-                                    <th className="px-3 py-2">Item</th>
-                                    <th className="px-3 py-2">Type</th>
-                                    <th className="px-3 py-2 text-right">Qty</th>
-                                    <th className="px-3 py-2">Unit</th>
-                                    <th className="px-3 py-2 text-right">Rate</th>
-                                    <th className="px-3 py-2 text-right">Discount</th>
-                                    <th className="px-3 py-2 text-right">Net</th>
+                                    <th className="px-3 py-2">Item (جنس)</th>
+                                    <th className="px-3 py-2">Type (قسم)</th>
+                                    <th className="px-3 py-2 text-right">Qty (مقدار)</th>
+                                    <th className="px-3 py-2">Unit (اکائی)</th>
+                                    <th className="px-3 py-2 text-right">Rate (ریٹ)</th>
+                                    <th className="px-3 py-2 text-right">Discount (رعایت)</th>
+                                    <th className="px-3 py-2 text-right">Net (صافی رقم)</th>
                                   </tr>
                                 </thead>
                                 <tbody className="divide-y divide-gray-100">
@@ -701,7 +701,7 @@ export const SalePage: React.FC = () => {
                                       <td className="px-3 py-2 font-semibold text-gray-800">{it.item?.name ?? '—'}</td>
                                       <td className="px-3 py-2">
                                         <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${it.ownershipType === 'CONSIGNMENT' ? 'bg-amber-100 text-amber-700' : 'bg-blue-100 text-blue-700'}`}>
-                                          {it.ownershipType === 'CONSIGNMENT' ? 'Commission' : 'Own Stock'}
+                                          {it.ownershipType === 'CONSIGNMENT' ? 'Commission (کمیشن)' : 'Own Stock (اپنا مال)'}
                                         </span>
                                       </td>
                                       <td className="px-3 py-2 text-right font-mono">{it.enteredQuantity}</td>
@@ -765,9 +765,9 @@ export const SalePage: React.FC = () => {
         {/* form header */}
         <div className="flex items-center gap-2 pb-3 border-b border-gray-200">
           <Receipt className="w-4 h-4 text-brand-400" />
-          <h3 className="section-title">New Sale Invoice</h3>
+          <h3 className="section-title">New Sale Invoice (نیا فروخت بل)</h3>
           <div className="ml-auto flex items-center gap-3">
-            <span className="text-xs text-gray-400">Grand Total:</span>
+            <span className="text-xs text-gray-400">Grand Total (میزان):</span>
             <span className="font-mono font-bold text-brand-400 text-sm bg-brand-600/10 border border-brand-600/20 px-3 py-1 rounded-lg">
               Rs. {grandTotal.toFixed(2)}
             </span>
@@ -778,15 +778,15 @@ export const SalePage: React.FC = () => {
         <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-3">
           <div className="flex items-center gap-3">
             <User className="w-4 h-4 text-brand-400" />
-            <span className="text-xs font-bold text-gray-700 uppercase tracking-wider">Customer</span>
+            <span className="text-xs font-bold text-gray-700 uppercase tracking-wider">Customer (گاہک)</span>
             <div className="ml-auto flex items-center gap-1 bg-gray-200 rounded-lg p-0.5">
               <button type="button" onClick={() => setCustomerMode('existing')}
                 className={`px-3 py-1 rounded-md text-xs font-semibold transition ${customerMode === 'existing' ? 'bg-white text-brand-600 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>
-                Existing Customer
+                Existing Customer (پرانا گاہک)
               </button>
               <button type="button" onClick={() => setCustomerMode('new')}
                 className={`px-3 py-1 rounded-md text-xs font-semibold transition flex items-center gap-1 ${customerMode === 'new' ? 'bg-white text-brand-600 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>
-                <UserPlus className="w-3 h-3" />New Customer
+                <UserPlus className="w-3 h-3" />New Customer (نیا گاہک)
               </button>
             </div>
           </div>
@@ -794,15 +794,15 @@ export const SalePage: React.FC = () => {
           {customerMode === 'existing' ? (
             <div className="flex items-end gap-4">
               <div className="flex-1 max-w-xs">
-                <label className="form-label">Select Customer</label>
+                <label className="form-label">Select Customer (گاہک منتخب کریں)</label>
                 <select required value={customerId} onChange={(e) => setCustomerId(Number(e.target.value))} className="form-select">
-                  <option value={0} disabled>— Select Customer —</option>
+                  <option value={0} disabled>— Select Customer (گاہک منتخب کریں) —</option>
                   {customers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
               </div>
               {selectedCustomer && (
                 <div className="flex flex-col text-xs pb-1">
-                  <span className="text-gray-400">Outstanding Balance</span>
+                  <span className="text-gray-400">Outstanding Balance (بقایا کھاتہ)</span>
                   <span className={`font-mono font-bold text-sm ${parseFloat(selectedCustomer.currentBalance) > 0 ? 'text-rose-500' : 'text-green-600'}`}>
                     Rs. {parseFloat(selectedCustomer.currentBalance).toFixed(2)}
                   </span>
@@ -814,25 +814,25 @@ export const SalePage: React.FC = () => {
             <div className="space-y-3">
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                 <div>
-                  <label className="form-label">Full Name *</label>
-                  <input type="text" value={newCustName} onChange={(e) => setNewCustName(e.target.value)} placeholder="Customer name" className="form-input" />
+                  <label className="form-label">Full Name * (پورا نام *)</label>
+                  <input type="text" value={newCustName} onChange={(e) => setNewCustName(e.target.value)} placeholder="Customer name (گاہک کا نام)" className="form-input" />
                 </div>
                 <div>
-                  <label className="form-label">Phone</label>
+                  <label className="form-label">Phone (فون نمبر)</label>
                   <input type="text" value={newCustPhone} onChange={(e) => setNewCustPhone(e.target.value)} placeholder="03xx-xxxxxxx" className="form-input" />
                 </div>
                 <div>
-                  <label className="form-label">Address</label>
-                  <input type="text" value={newCustAddress} onChange={(e) => setNewCustAddress(e.target.value)} placeholder="City / area" className="form-input" />
+                  <label className="form-label">Address (پتہ)</label>
+                  <input type="text" value={newCustAddress} onChange={(e) => setNewCustAddress(e.target.value)} placeholder="City / area (شہر / علاقہ)" className="form-input" />
                 </div>
                 <div>
-                  <label className="form-label">Opening Balance (Rs.)</label>
+                  <label className="form-label">Opening Balance (سابقہ بقایا Rs.)</label>
                   <input type="number" step="any" value={newCustBalance} onChange={(e) => setNewCustBalance(e.target.value)} className="form-input font-mono" />
                 </div>
               </div>
               <button type="button" onClick={handleCreateCustomer} disabled={!newCustName.trim() || creatingCust} className="btn-primary">
                 <UserPlus className="w-3.5 h-3.5" />
-                {creatingCust ? 'Creating…' : 'Create & Select Customer'}
+                {creatingCust ? 'Creating… (بن رہا ہے…)' : 'Create & Select Customer (نیا گاہک بنائیں)'}
               </button>
             </div>
           )}
@@ -841,27 +841,27 @@ export const SalePage: React.FC = () => {
         {/* ── Invoice Header ── */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <div>
-            <label className="form-label">Sale Date</label>
+            <label className="form-label">Sale Date (تاریخ فروخت)</label>
             <input type="date" required value={invoiceDate} onChange={(e) => setInvoiceDate(e.target.value)} className="form-input" />
           </div>
           <div>
-            <label className="form-label">Sale Type</label>
+            <label className="form-label">Sale Type (ادائیگی کی قسم)</label>
             <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)} className="form-select">
-              <option value="CREDIT">Credit Sale (Udhar — Receive Later)</option>
-              <option value="CASH">Cash Sale (Naqad — Pay Now)</option>
-              <option value="BANK">Bank Transfer</option>
-              <option value="PARTIAL">Partial Payment (Down + Udhar)</option>
+              <option value="CREDIT">Credit Sale (ادھار — بعد میں وصولی)</option>
+              <option value="CASH">Cash Sale (نقد — فوری وصولی)</option>
+              <option value="BANK">Bank Transfer (بینک ٹرانسفر)</option>
+              <option value="PARTIAL">Partial Payment (جزوی نقد + ادھار)</option>
             </select>
           </div>
           {paymentMethod === 'PARTIAL' && (
             <div>
-              <label className="form-label">Down Payment Received (Rs.)</label>
+              <label className="form-label">Down Payment Received (وصول شدہ رقم Rs.)</label>
               <input type="number" step="any" value={paidAmount} onChange={(e) => setPaidAmount(e.target.value)} className="form-input font-mono" placeholder="0.00" />
             </div>
           )}
           <div>
-            <label className="form-label">Notes (Optional)</label>
-            <input type="text" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Remarks…" className="form-input" />
+            <label className="form-label">Notes (تفصیل / نوٹ — اختیاری)</label>
+            <input type="text" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Remarks… (ریمارکس…)" className="form-input" />
           </div>
         </div>
 
@@ -869,8 +869,8 @@ export const SalePage: React.FC = () => {
         <div className="flex items-start gap-2 p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-700">
           <Package className="w-4 h-4 flex-shrink-0 mt-0.5" />
           <span>
-            <strong>Own Stock:</strong> Select any available item. &nbsp;|&nbsp;
-            <strong>Commission:</strong> First select the supplier — only items that supplier has deposited with us will appear in the list.
+            <strong>Own Stock (اپنا مال):</strong> Select any available item. &nbsp;|&nbsp;
+            <strong>Commission (کمیشن):</strong> First select the supplier — only items that supplier has deposited with us will appear in the list.
           </span>
         </div>
 
@@ -928,7 +928,7 @@ export const SalePage: React.FC = () => {
                 {/* ─ row header ─ */}
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-[10px] font-bold text-gray-400 uppercase bg-gray-200 rounded px-1.5 py-0.5">
-                    Item {idx + 1}
+                    Item (جنس) {idx + 1}
                   </span>
 
                   {/* Ownership type toggle */}
@@ -936,12 +936,12 @@ export const SalePage: React.FC = () => {
                     <button type="button"
                       onClick={() => handleOwnershipChange(idx, 'OWN')}
                       className={`px-2.5 py-1 rounded-md text-xs font-bold transition ${!isCommission ? 'bg-white text-brand-600 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>
-                      Own Stock
+                      Own Stock (اپنا مال)
                     </button>
                     <button type="button"
                       onClick={() => handleOwnershipChange(idx, 'CONSIGNMENT')}
                       className={`px-2.5 py-1 rounded-md text-xs font-bold transition ${isCommission ? 'bg-amber-500 text-white shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>
-                      Commission
+                      Commission (کمیشن)
                     </button>
                   </div>
 
@@ -954,11 +954,11 @@ export const SalePage: React.FC = () => {
                         className="form-select w-44 py-1 text-xs"
                         required={isCommission}
                       >
-                        <option value="">— Select Supplier —</option>
+                        <option value="">— Select Supplier (سپلائر منتخب کریں) —</option>
                         {suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                       </select>
                       {poolLoading && (
-                        <span className="text-[10px] text-amber-600 animate-pulse">Loading stock…</span>
+                        <span className="text-[10px] text-amber-600 animate-pulse">Loading stock… (لوڈ ہو رہا ہے…)</span>
                       )}
                     </div>
                   )}
@@ -967,7 +967,7 @@ export const SalePage: React.FC = () => {
                   {noStockWarning && (
                     <span className="flex items-center gap-1 text-[10px] text-rose-500 font-semibold">
                       <AlertCircle className="w-3 h-3" />
-                      No commission stock from this supplier
+                      No commission stock from this supplier (اس سپلائر کا کمیشن اسٹاک موجود نہیں)
                     </span>
                   )}
 
@@ -1376,7 +1376,7 @@ export const SalePage: React.FC = () => {
             className="btn-primary px-6 py-2.5"
           >
             <Receipt className="w-4 h-4" />
-            {loading ? 'Posting Invoice…' : 'Post Sale Invoice'}
+            {loading ? 'Posting Invoice… (بل محفوظ ہو رہا ہے…)' : 'Post Sale Invoice (بل محفوظ کریں)'}
           </button>
         </div>
       </form>
