@@ -21,9 +21,10 @@ import {
   Receipt,
   AlertTriangle,
   Search,
+  FileText,
 } from 'lucide-react';
 import { api } from '../api/client.js';
-import { exportToCsv, printDocument } from '../utils/exportUtils.js';
+import { exportToCsv, downloadPdfDocument, printFormattedReport, type PrintableReportOptions } from '../utils/exportUtils.js';
 
 // ─── Report Meta ───────────────────────────────────────────────────────────────
 interface ReportMeta {
@@ -488,8 +489,10 @@ export const ReportsPage: React.FC = () => {
     return reportData.filter((row) => JSON.stringify(row).toLowerCase().includes(q));
   }, [reportData, searchFilter]);
 
-  // ─── CSV Export ───────────────────────────────────────────────────────────────
-  const handleDownloadCsv = () => {
+  const activeMeta = REPORTS.find((r) => r.id === selectedReport);
+
+  // ─── Export / PDF / Print Data Builder ────────────────────────────────────────
+  const getReportExportData = (): { filename: string; options: PrintableReportOptions } => {
     const filename = `${selectedReport}_${dateRange.start}_to_${dateRange.end}`;
     const headers = TABLE_HEADERS[selectedReport] || [];
     let rows: (string | number)[][] = [];
@@ -542,10 +545,32 @@ export const ReportsPage: React.FC = () => {
       rows = filteredData.map((r) => [r.employee, fmtDate(r.date), r.type, fmt(r.amount), r.note]);
     }
 
-    exportToCsv(filename, headers, rows);
+    return {
+      filename,
+      options: {
+        title: activeMeta ? `${activeMeta.title} (${activeMeta.urduTitle})` : 'Business Report (رپورٹ)',
+        subtitle: activeMeta?.category ? `Category: ${activeMeta.category}` : undefined,
+        dateRange: `${dateRange.start} to ${dateRange.end}`,
+        headers,
+        rows,
+      },
+    };
   };
 
-  const activeMeta = REPORTS.find((r) => r.id === selectedReport);
+  const handleDownloadCsv = () => {
+    const { filename, options } = getReportExportData();
+    exportToCsv(filename, options.headers, options.rows);
+  };
+
+  const handleDownloadPdf = async () => {
+    const { filename, options } = getReportExportData();
+    await downloadPdfDocument(filename, options);
+  };
+
+  const handlePrintReport = async () => {
+    const { options } = getReportExportData();
+    await printFormattedReport(options);
+  };
 
   // ─── Table Row Renderer ───────────────────────────────────────────────────────
   const renderRows = () => {
@@ -984,12 +1009,15 @@ export const ReportsPage: React.FC = () => {
             Real-time reports: Stock • Sales • Purchases • Customer &amp; Supplier Ledgers • Commission (مکمل کاروباری رپورٹس)
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <button onClick={handleDownloadCsv} className="btn-secondary">
             <Download className="w-3.5 h-3.5" /> Export CSV (ایکسسل ڈاؤنلوڈ)
           </button>
-          <button onClick={printDocument} className="btn-primary">
-            <Printer className="w-3.5 h-3.5" /> Print / PDF (پرنٹ)
+          <button onClick={handleDownloadPdf} className="btn-secondary">
+            <FileText className="w-3.5 h-3.5" /> Download PDF (پی ڈی ایف ڈاؤنلوڈ)
+          </button>
+          <button onClick={handlePrintReport} className="btn-primary">
+            <Printer className="w-3.5 h-3.5" /> Print (پرنٹ)
           </button>
         </div>
       </div>

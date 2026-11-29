@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron';
 import path from 'node:path';
 import fs from 'node:fs';
 import { spawn, type ChildProcess } from 'node:child_process';
@@ -155,8 +155,6 @@ app.on('window-all-closed', () => {
 // IPC Handler for Printing / System info
 ipcMain.handle('print-invoice', async (_event, _options) => {
   if (!mainWindow) return false;
-  // In Electron, let the renderer handle it via printWindow approach (window.open)
-  // This IPC is kept for compatibility but renderer uses window.open popup
   return new Promise((resolve) => {
     mainWindow!.webContents.print(
       { silent: false, printBackground: true, pageSize: 'A4', margins: { marginType: 'custom', top: 0.5, bottom: 0.5, left: 0.5, right: 0.5 } },
@@ -166,4 +164,75 @@ ipcMain.handle('print-invoice', async (_event, _options) => {
       }
     );
   });
+});
+
+// IPC Handler to print clean formatted HTML (reports, ledgers, invoices)
+ipcMain.handle('print-html', async (_event, html: string) => {
+  const printWin = new BrowserWindow({
+    show: false,
+    webPreferences: {
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+    },
+  });
+  try {
+    await printWin.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+    return await new Promise<boolean>((resolve) => {
+      printWin.webContents.print(
+        { silent: false, printBackground: true, pageSize: 'A4', margins: { marginType: 'custom', top: 0.4, bottom: 0.4, left: 0.4, right: 0.4 } },
+        (success, failureReason) => {
+          if (!success) console.error('Print HTML failed:', failureReason);
+          printWin.close();
+          resolve(success);
+        }
+      );
+    });
+  } catch (err) {
+    console.error('print-html error:', err);
+    if (!printWin.isDestroyed()) printWin.close();
+    return false;
+  }
+});
+
+// IPC Handler to save clean formatted HTML directly as a PDF file
+ipcMain.handle('save-pdf', async (_event, payload: { html: string; defaultFilename: string }) => {
+  if (!mainWindow) return { saved: false, canceled: true };
+  const safeName = (payload.defaultFilename || 'document.pdf').replace(/[<>:"/\\|?*]+/g, '_');
+  const finalName = safeName.toLowerCase().endsWith('.pdf') ? safeName : `${safeName}.pdf`;
+
+  const { canceled, filePath } = await dialog.showSaveDialog(mainWindow, {
+    title: 'Save PDF / پی ڈی ایف محفوظ کریں',
+    defaultPath: path.join(app.getPath('downloads'), finalName),
+    filters: [{ name: 'PDF Document', extensions: ['pdf'] }],
+  });
+
+  if (canceled || !filePath) {
+    return { saved: false, canceled: true };
+  }
+
+  const pdfWin = new BrowserWindow({
+    show: false,
+    webPreferences: {
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+    },
+  });
+
+  try {
+    await pdfWin.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(payload.html)}`);
+    const pdfBuffer = await pdfWin.webContents.printToPDF({
+      printBackground: true,
+      pageSize: 'A4',
+      margins: { top: 0.4, bottom: 0.4, left: 0.4, right: 0.4 },
+    });
+    fs.writeFileSync(filePath, pdfBuffer);
+    return { saved: true, filePath };
+  } catch (err) {
+    console.error('save-pdf error:', err);
+    return { saved: false, canceled: false };
+  } finally {
+    if (!pdfWin.isDestroyed()) pdfWin.close();
+  }
 });

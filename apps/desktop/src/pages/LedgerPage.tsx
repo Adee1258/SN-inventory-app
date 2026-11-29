@@ -11,9 +11,10 @@ import {
   Boxes,
   UserCheck,
   Percent,
+  FileText,
 } from 'lucide-react';
 import { api } from '../api/client.js';
-import { exportToCsv, printDocument } from '../utils/exportUtils.js';
+import { exportToCsv, downloadPdfDocument, printFormattedReport, type PrintableReportOptions } from '../utils/exportUtils.js';
 
 type LedgerType =
   | 'CUSTOMER'
@@ -1063,44 +1064,119 @@ export const LedgerPage: React.FC = () => {
     };
   }, [activeTab, selectedEntityId, employees, payments, dateRange, tableSearch]);
 
-  // ─── Export CSV ───────────────────────────────────────────────────────────────
-  const handleExportCsv = () => {
+  // ─── Export / PDF / Print Data Builder ────────────────────────────────────────
+  const getLedgerExportData = (): { filename: string; options: PrintableReportOptions } => {
     let headers: string[] = [];
     let rows: (string | number)[][] = [];
     let filename = `Ledger_${activeTab}_${dateRange.start}_to_${dateRange.end}`;
+    let title = 'Ledger Statement (کھاتہ)';
+    let subtitle = '';
+    let summaryCards: { label: string; value: string }[] = [];
 
     if (activeTab === 'CUSTOMER') {
       const c = customers.find((x) => String(x.id) === String(selectedEntityId));
       filename = `Customer_Ledger_${c?.name || 'Customer'}`;
+      title = 'Customer Ledger (گاہک کھاتہ)';
+      subtitle = c ? `Customer: ${c.name}${c.phone ? ` • ${c.phone}` : ''}` : 'All Customers';
       headers = ['Date', 'Type', 'Voucher / Bill #', 'Description', 'Payment Method', 'Debit (Bill Rs.)', 'Credit (Wasool Rs.)', 'Running Balance (Rs.)'];
       rows = customerLedger.rows.map((r) => [fmtDate(r.date), r.type, r.refNo, r.description, r.paymentMethod || '—', fmt(r.debit), fmt(r.credit), fmt(r.balance)]);
+      summaryCards = [
+        { label: 'Opening (ابتدائی)', value: `Rs. ${fmt(customerLedger.opening)}` },
+        { label: 'Total Sales (کل فروخت)', value: `Rs. ${fmt(customerLedger.totalDebit)}` },
+        { label: 'Total Receipts (کل وصولی)', value: `Rs. ${fmt(customerLedger.totalCredit)}` },
+        { label: 'Closing Balance (باقی لینا)', value: `Rs. ${fmt(customerLedger.closing)}` },
+      ];
     } else if (activeTab === 'TRADE_SUPPLIER') {
       const s = suppliers.find((x) => String(x.id) === String(selectedEntityId));
       filename = `Trade_Supplier_Ledger_${s?.name || 'Supplier'}`;
+      title = 'Trade Supplier Ledger (دکان سپلائر کھاتہ)';
+      subtitle = s ? `Supplier: ${s.name}${s.phone ? ` • ${s.phone}` : ''}` : 'Supplier';
       headers = ['Date', 'Type', 'Bill / Voucher #', 'Description', 'Debit (Adaigi Rs.)', 'Credit (Khareed Rs.)', 'Running Balance (Rs.)'];
       rows = tradeSupplierLedger.rows.map((r) => [fmtDate(r.date), r.type, r.refNo, r.description, fmt(r.debit), fmt(r.credit), fmt(r.balance)]);
+      summaryCards = [
+        { label: 'Opening (ابتدائی)', value: `Rs. ${fmt(tradeSupplierLedger.opening)}` },
+        { label: 'Total Purchases (کل خریداری)', value: `Rs. ${fmt(tradeSupplierLedger.totalCredit)}` },
+        { label: 'Total Paid (کل ادائیگی)', value: `Rs. ${fmt(tradeSupplierLedger.totalDebit)}` },
+        { label: 'Closing Payable (باقی دینا)', value: `Rs. ${fmt(tradeSupplierLedger.closing)}` },
+      ];
     } else if (activeTab === 'COMMISSION_SUPPLIER') {
       const s = suppliers.find((x) => String(x.id) === String(selectedEntityId));
       filename = `Commission_Supplier_Ledger_${s?.name || 'Commission_Supplier'}`;
+      title = 'Commission Supplier Ledger (کمیشن / امانت مال کھاتہ)';
+      subtitle = s ? `Commission Supplier: ${s.name}${s.phone ? ` • ${s.phone}` : ''}` : 'Commission Supplier';
       headers = ['Date', 'Type', 'Ref #', 'Description', 'Qty Impact', 'Debit (Minus)', 'Credit (Net Proceeds)', 'Running Balance (Rs.)'];
       rows = commissionSupplierLedger.rows.map((r) => [fmtDate(r.date), r.type, r.refNo, r.description, r.qtyImpact || '—', fmt(r.debit), fmt(r.credit), fmt(r.balance)]);
+      summaryCards = [
+        { label: 'Gross Sales (کل فروخت)', value: `Rs. ${fmt(commissionSupplierLedger.totalSalesValue)}` },
+        { label: 'Commission (کمیشن)', value: `Rs. ${fmt(commissionSupplierLedger.totalCommission)}` },
+        { label: 'Expenses (اخراجات)', value: `Rs. ${fmt(commissionSupplierLedger.totalExpenses)}` },
+        { label: 'Remaining Payable (باقی دینا)', value: `Rs. ${fmt(commissionSupplierLedger.remainingPayable)}` },
+      ];
     } else if (activeTab === 'PRODUCT') {
       const p = products.find((x) => String(x.id) === String(selectedEntityId));
       filename = `Product_Ledger_${p?.name || 'Product'}`;
+      title = 'Product Ledger (ہر جنس کا کھاتہ)';
+      subtitle = p ? `Item: ${p.name} (${p.code || ''})` : 'Product';
       headers = ['Date', 'Bill #', 'Customer', 'Ownership Type', 'Quantity', 'Rate (Rs.)', 'Total (Rs.)', 'Cum. Qty', 'Cum. Sales (Rs.)'];
       rows = productLedger.rows.map((r) => [fmtDate(r.date), r.invoiceNumber, r.customerName, r.ownershipType, `${r.quantity} ${r.unitName}`, fmt(r.unitPrice), fmt(r.lineTotal), r.cumulativeQty, fmt(r.cumulativeTotal)]);
+      summaryCards = [
+        { label: 'Total Qty Sold (کل مقدار)', value: `${productLedger.totalQty}` },
+        { label: 'Total Sales (کل فروخت)', value: `Rs. ${fmt(productLedger.totalAmount)}` },
+        { label: 'Avg Rate (اوسط ریٹ)', value: `Rs. ${fmt(productLedger.avgPrice)}` },
+        { label: 'Stock Remaining (باقی سٹاک)', value: `${productLedger.stockRemaining}` },
+      ];
     } else if (activeTab === 'RAW_MATERIAL') {
       filename = 'Raw_Material_Ledger';
+      title = 'Raw Material Ledger (خام مال اندراج کھاتہ)';
+      subtitle = 'Raw Material / Opening Stock Entries';
       headers = ['Date', 'Entry #', 'Material / Item', 'Supplier', 'Khareed Rate', 'Entered Qty', 'Sold Qty', 'Remaining Qty', 'Extra Charges', 'Total Cost', 'Status'];
       rows = rawMaterialLedger.rows.map((r) => [fmtDate(r.date), r.entryNumber, r.itemName, r.supplierName, fmt(r.unitCost), `${r.enteredQuantity} ${r.unitName}`, r.soldQuantity, `${r.remainingQuantity} ${r.unitName}`, r.extraCharges > 0 ? fmt(r.extraCharges) : '0.00', fmt(r.totalCost), r.status]);
+      summaryCards = [
+        { label: 'Total Qty In (کل آمد)', value: `${rawMaterialLedger.totalQtyIn}` },
+        { label: 'Remaining Qty (باقی)', value: `${rawMaterialLedger.totalRemaining}` },
+        { label: 'Total Cost (کل لاگت)', value: `Rs. ${fmt(rawMaterialLedger.totalCost)}` },
+      ];
     } else if (activeTab === 'EMPLOYEE') {
       const e = employees.find((x) => String(x.id) === String(selectedEntityId));
       filename = `Employee_Ledger_${e?.name || 'Staff'}`;
+      title = 'Employee Advance & Salary Ledger (ملازم ایڈوانس کھاتہ)';
+      subtitle = e ? `Employee: ${e.name}${e.phone ? ` • ${e.phone}` : ''}` : 'Employee';
       headers = ['Date', 'Type', 'Description', 'Advance Diya (+ Debit)', 'Advance Kata / Wapis (- Credit)', 'Running Advance (Rs.)', 'Salary Paid (Rs.)'];
       rows = employeeLedger.rows.map((r) => [fmtDate(r.date), r.type, r.description, fmt(r.debit), fmt(r.credit), fmt(r.balance), r.type === 'SALARY_PAID' ? fmt(r.salaryAmount || 0) : '—']);
+      summaryCards = [
+        { label: 'Opening (ابتدائی)', value: `Rs. ${fmt(employeeLedger.opening)}` },
+        { label: 'Advance Given (ایڈوانس دیا)', value: `Rs. ${fmt(employeeLedger.totalGiven)}` },
+        { label: 'Deducted / Returned (کٹوتی)', value: `Rs. ${fmt(employeeLedger.totalDeducted)}` },
+        { label: 'Net Advance (باقی ایڈوانس)', value: `Rs. ${fmt(employeeLedger.netAdvance)}` },
+      ];
     }
 
-    exportToCsv(filename, headers, rows);
+    return {
+      filename,
+      options: {
+        title,
+        subtitle,
+        dateRange: `${dateRange.start || 'Start'} to ${dateRange.end || 'Present'}`,
+        summaryCards,
+        headers,
+        rows,
+      },
+    };
+  };
+
+  const handleExportCsv = () => {
+    const { filename, options } = getLedgerExportData();
+    exportToCsv(filename, options.headers, options.rows);
+  };
+
+  const handleDownloadPdf = async () => {
+    const { filename, options } = getLedgerExportData();
+    await downloadPdfDocument(filename, options);
+  };
+
+  const handlePrintLedger = async () => {
+    const { options } = getLedgerExportData();
+    await printFormattedReport(options);
   };
 
   // Active entity details
@@ -1127,12 +1203,15 @@ export const LedgerPage: React.FC = () => {
             Customer, Dukan Supplier, Commission Supplier, Employee aur Har Product ka tafseeli khata (تمام کھاتے)
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <button onClick={handleExportCsv} className="btn-secondary">
             <Download className="w-3.5 h-3.5" /> Export CSV (ایکسسل)
           </button>
-          <button onClick={printDocument} className="btn-primary">
-            <Printer className="w-3.5 h-3.5" /> Print / PDF (پرنٹ)
+          <button onClick={handleDownloadPdf} className="btn-secondary">
+            <FileText className="w-3.5 h-3.5" /> Download PDF (پی ڈی ایف)
+          </button>
+          <button onClick={handlePrintLedger} className="btn-primary">
+            <Printer className="w-3.5 h-3.5" /> Print (پرنٹ)
           </button>
           <button onClick={loadAllData} className="btn-secondary" title="Refresh Live Data (تازہ کریں)">
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
