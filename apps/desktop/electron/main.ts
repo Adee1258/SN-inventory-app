@@ -153,12 +153,17 @@ app.on('window-all-closed', () => {
 });
 
 // IPC Handler for Printing / System info
-ipcMain.handle('print-invoice', async (_event, options) => {
+ipcMain.handle('print-invoice', async (_event, _options) => {
   if (!mainWindow) return false;
+  // In Electron, let the renderer handle it via printWindow approach (window.open)
+  // This IPC is kept for compatibility but renderer uses window.open popup
   return new Promise((resolve) => {
-    mainWindow!.webContents.print({ silent: false, printBackground: true, ...options }, (success, failureReason) => {
-      if (!success) console.error('Print failed:', failureReason);
-      resolve(success);
-    });
+    mainWindow!.webContents.print(
+      { silent: false, printBackground: true, pageSize: 'A4', margins: { marginType: 'custom', top: 0.5, bottom: 0.5, left: 0.5, right: 0.5 } },
+      (success, failureReason) => {
+        if (!success) console.error('Print failed:', failureReason);
+        resolve(success);
+      }
+    );
   });
 });

@@ -9,6 +9,7 @@
 
 import { Router, type Request, type Response } from 'express';
 import { prisma } from '../../database/prisma.js';
+import { processOutboxBatch } from '../../sync/sync-worker.js';
 
 const router = Router();
 
@@ -102,6 +103,22 @@ router.get('/status', async (_req: Request, res: Response) => {
       failedCount,
       lastSyncAt: lastLog?.createdAt ?? null,
       lastSyncStatus: lastLog?.status ?? null,
+    },
+  });
+});
+
+// ─────────────────────────────────────────────────────────────
+// POST /sync/trigger — Local server se pending outbox turant cloud pe push karo
+// ─────────────────────────────────────────────────────────────
+router.post('/trigger', async (_req: Request, res: Response) => {
+  const pushedCount = await processOutboxBatch();
+  const pendingCount = await prisma.syncOutbox.count({ where: { status: 'PENDING' } });
+
+  return res.json({
+    success: true,
+    data: {
+      pushedCount,
+      pendingCount,
     },
   });
 });

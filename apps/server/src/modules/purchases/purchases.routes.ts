@@ -22,6 +22,22 @@ router.get('/', async (_req: Request, res: Response) => {
 
 // Create Own-Stock Purchase Invoice
 router.post('/', requireOwnerAuth, async (req: Request, res: Response) => {
+  // --- Idempotency: prevent duplicate purchase when Push is clicked multiple times ---
+  const queueId = req.headers['x-offline-queue-id'] as string | undefined;
+  if (queueId) {
+    const existing = await prisma.appSettings.findUnique({ where: { settingKey: `iq:purchase:${queueId}` } });
+    if (existing) {
+      const existingInvoice = await prisma.purchaseInvoice.findUnique({
+        where: { id: BigInt(existing.settingValue) },
+        include: { supplier: true, items: { include: { item: true } } },
+      });
+      if (existingInvoice) {
+        return res.status(200).json({ success: true, data: existingInvoice });
+      }
+    }
+  }
+  // ---------------------------------------------------------------------------
+
   const validated = PurchaseCreateSchema.parse(req.body);
 
   const result = await dbTx(async (tx) => {
@@ -267,7 +283,15 @@ router.post('/', requireOwnerAuth, async (req: Request, res: Response) => {
       lines: journalLines,
     });
 
-    return invoice;
+    return tx.purchaseInvoice.findUniqueOrThrow({
+      where: { id: invoice.id },
+      include: {
+        supplier: true,
+        items: {
+          include: { item: true },
+        },
+      },
+    });
   });
 
   // Outbox: UUID-enriched payload for cloud sync (non-blocking)
@@ -278,6 +302,15 @@ router.post('/', requireOwnerAuth, async (req: Request, res: Response) => {
       _createdAt: result.invoiceDate,
     })
   ).catch(() => {/* non-critical */});
+
+  // Save idempotency key so retry returns the same invoice
+  if (queueId) {
+    await prisma.appSettings.upsert({
+      where: { settingKey: `iq:purchase:${queueId}` },
+      create: { settingKey: `iq:purchase:${queueId}`, settingValue: result.id.toString() },
+      update: { settingValue: result.id.toString() },
+    });
+  }
 
   return res.status(201).json({ success: true, data: result });
 });

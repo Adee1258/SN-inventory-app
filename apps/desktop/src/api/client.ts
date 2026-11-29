@@ -1,4 +1,18 @@
 // API Client for Wholesale ERP Local / Cloud Node Server
+import {
+  enqueueOfflineMutation,
+  getCachedResponse,
+  getOfflinePendingCount,
+  getOfflineQueue,
+  loadTempIdMap,
+  markOfflineQueueItemFailed,
+  removeOfflineQueueItem,
+  resolveTempIdsInBody,
+  saveCachedResponse,
+  saveTempIdMapping,
+} from './offlineStore.js';
+
+export { getOfflinePendingCount };
 
 export const CLOUD_API_URL =
   (import.meta.env.VITE_API_URL as string) || 'https://sn-inventory-app-sh3v.vercel.app/api/v1';
@@ -74,10 +88,10 @@ export function setApiBaseUrl(url: string): void {
 async function fetchWithTimeout(
   url: string,
   options: RequestInit = {},
-  timeoutMs = 8000
+  timeoutMs = 12000
 ): Promise<Response> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const timer = setTimeout(() => controller.abort(new Error('Request timed out')), timeoutMs);
   try {
     return await fetch(url, { ...options, signal: controller.signal });
   } finally {
@@ -91,7 +105,7 @@ async function probeHealth(baseUrl: string, timeoutMs: number): Promise<boolean>
     const res = await fetchWithTimeout(`${cleanBase}/health`, {}, timeoutMs);
     if (!res.ok) return false;
     const data = await res.json();
-    return Boolean(data.databaseConnected || data.status === 'OK');
+    return data.databaseConnected === true;
   } catch {
     return false;
   }
@@ -167,9 +181,21 @@ async function executeFetch<T>(
         window.dispatchEvent(new CustomEvent('erp_auth_expired'));
       }
     }
+    const errMsg = json.message || `Request to ${endpoint} failed with status ${res.status}`;
+    // If local server is running without MySQL installed, treat DB connection errors as offline
+    const isLocalDbDown =
+      baseUrl === LOCAL_API_URL &&
+      res.status >= 500 &&
+      (errMsg.includes("Can't reach database server") ||
+        errMsg.includes('127.0.0.1:3306') ||
+        errMsg.includes('ECONNREFUSED') ||
+        errMsg.includes('P1001'));
+    if (isLocalDbDown) {
+      throw new Error(errMsg);
+    }
     throw new ApiError(
       json.error || 'API_REQUEST_FAILED',
-      json.message || `Request to ${endpoint} failed with status ${res.status}`,
+      errMsg,
       json.issues
     );
   }
@@ -181,10 +207,19 @@ export async function request<T>(endpoint: string, options: RequestInit = {}): P
   const mode = getApiMode();
   const baseUrl = getApiBaseUrl();
   const isCloud = baseUrl === CLOUD_API_URL;
-  const timeoutMs = isCloud ? 5000 : 12000;
+  const timeoutMs = isCloud ? 12000 : 12000;
+  const method = ((options.method || 'GET').toUpperCase()) as 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+
+  const handleSuccess = (data: T): T => {
+    if (method === 'GET' && !endpoint.startsWith('http')) {
+      void saveCachedResponse(endpoint, data);
+    }
+    return data;
+  };
 
   try {
-    return await executeFetch<T>(baseUrl, endpoint, options, timeoutMs);
+    const data = await executeFetch<T>(baseUrl, endpoint, options, timeoutMs);
+    return handleSuccess(data);
   } catch (err: unknown) {
     if (err instanceof ApiError) throw err;
 
@@ -192,16 +227,118 @@ export async function request<T>(endpoint: string, options: RequestInit = {}): P
     if (mode === 'auto' && isCloud && !endpoint.startsWith('http')) {
       setActiveBackend('local');
       try {
-        return await executeFetch<T>(LOCAL_API_URL, endpoint, options, 12000);
+        const localData = await executeFetch<T>(LOCAL_API_URL, endpoint, options, 4000);
+        return handleSuccess(localData);
       } catch (localErr: unknown) {
         if (localErr instanceof ApiError) throw localErr;
-        const localMsg = localErr instanceof Error ? localErr.message : 'Network request failed';
-        throw new ApiError('NETWORK_ERROR', `Server connection error (${LOCAL_API_URL}): ${localMsg}`);
+      }
+    }
+
+    // Both Cloud & Local Server unreachable -> Zero-SQL Client Offline Fallback
+    if (!endpoint.startsWith('http')) {
+      if (method === 'GET') {
+        const cached = await getCachedResponse<T>(endpoint);
+        if (cached !== null) {
+          return cached;
+        }
+      } else if (
+        (method === 'POST' || method === 'PUT' || method === 'PATCH' || method === 'DELETE') &&
+        !endpoint.startsWith('/auth/')
+      ) {
+        const bodyStr = typeof options.body === 'string' ? options.body : undefined;
+        const { optimisticResponse } = await enqueueOfflineMutation(endpoint, method, bodyStr);
+        return optimisticResponse as T;
       }
     }
 
     const msg = err instanceof Error ? err.message : 'Network request failed';
     throw new ApiError('NETWORK_ERROR', `Server connection error (${baseUrl}): ${msg}`);
+  }
+}
+
+let isFlushingOfflineQueue = false;
+
+/**
+ * Flushes all queued offline mutations (client-side IndexedDB outbox)
+ * to Cloud (or Local Server if Cloud is unavailable) in strict FIFO order.
+ */
+export async function flushOfflineQueue(): Promise<{
+  pushed: number;
+  remaining: number;
+  failed: number;
+}> {
+  if (isFlushingOfflineQueue) {
+    const remaining = await getOfflinePendingCount();
+    return { pushed: 0, remaining, failed: 0 };
+  }
+
+  isFlushingOfflineQueue = true;
+  let pushed = 0;
+  let failed = 0;
+
+  try {
+    const queue = await getOfflineQueue();
+    const pending = queue.filter((q) => q.status === 'PENDING');
+    if (pending.length === 0) {
+      return { pushed: 0, remaining: 0, failed: 0 };
+    }
+
+    // Prefer Cloud when flushing client offline queue; fallback to Local Server if Cloud unreachable
+    const mode = getApiMode();
+    let targetBase: string | null = null;
+    if (mode !== 'offline' && (await probeHealth(CLOUD_API_URL, 5000))) {
+      targetBase = CLOUD_API_URL;
+      setActiveBackend('cloud');
+    } else if (mode !== 'online' && (await probeHealth(LOCAL_API_URL, 2500))) {
+      targetBase = LOCAL_API_URL;
+      setActiveBackend('local');
+    }
+
+    if (!targetBase) {
+      return { pushed: 0, remaining: pending.length, failed: 0 };
+    }
+
+    for (const item of pending) {
+      const idMap = loadTempIdMap();
+      const resolvedBody = resolveTempIdsInBody(item.body, idMap);
+
+      try {
+        const resData = await executeFetch<Record<string, unknown>>(
+          targetBase,
+          item.endpoint,
+          {
+            method: item.method,
+            body: resolvedBody,
+            headers: { 'X-Offline-Queue-Id': item.id, 'Content-Type': 'application/json' },
+          },
+          12000
+        );
+
+        if (item.tempId !== undefined && resData && (typeof resData.id === 'number' || typeof resData.id === 'string')) {
+          const realId = Number(resData.id);
+          if (!Number.isNaN(realId) && realId > 0) {
+            saveTempIdMapping(item.tempId, realId);
+          }
+        }
+
+        await removeOfflineQueueItem(item.id);
+        pushed += 1;
+      } catch (err: unknown) {
+        if (err instanceof ApiError) {
+          // Validation / business-rule rejection from server: mark failed so it doesn't block later items
+          await markOfflineQueueItemFailed(item.id, err.message);
+          failed += 1;
+        } else {
+          // Network dropped mid-flush: stop and retry later
+          break;
+        }
+      }
+    }
+
+    const remaining = await getOfflinePendingCount();
+    return { pushed, remaining, failed };
+  } finally {
+    isFlushingOfflineQueue = false;
   }
 }
 

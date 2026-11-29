@@ -16,8 +16,10 @@ import { EmployeesPage } from './pages/EmployeesPage.js';
 import { ReportsPage } from './pages/ReportsPage.js';
 import { SettingsPage } from './pages/SettingsPage.js';
 import {
+  flushOfflineQueue,
   getActiveBackend,
   getApiMode,
+  getOfflinePendingCount,
   resolveBackendHealth,
   setApiMode,
   type ActiveBackend,
@@ -32,11 +34,32 @@ export function App() {
   const [apiMode, setApiModeState] = useState<ApiMode>(getApiMode);
   const [activeBackend, setActiveBackendState] = useState<ActiveBackend>(getActiveBackend);
   const [syncPending, setSyncPending] = useState<number>(0);
+  const [clientPending, setClientPending] = useState<number>(0);
+  const [localServerUp, setLocalServerUp] = useState<boolean>(false);
+  const [isSyncing, setIsSyncing] = useState<boolean>(false);
+
+  const refreshClientPending = async () => {
+    const count = await getOfflinePendingCount();
+    setClientPending(count);
+    return count;
+  };
 
   const checkHealth = async () => {
     const result = await resolveBackendHealth();
     setIsDbConnected(result.connected);
     setActiveBackendState(result.backend);
+    if (result.connected) {
+      const pending = await getOfflinePendingCount();
+      if (pending > 0) {
+        setIsSyncing(true);
+        try {
+          const flushed = await flushOfflineQueue();
+          setClientPending(flushed.remaining);
+        } finally {
+          setIsSyncing(false);
+        }
+      }
+    }
   };
 
   const handleCycleApiMode = () => {
@@ -56,15 +79,38 @@ export function App() {
       try {
         const res = await fetch('http://127.0.0.1:4000/api/v1/sync/status');
         if (res.ok) {
-          const data = await res.json();
-          setSyncPending(data.pendingCount ?? 0);
+          const json = await res.json();
+          setLocalServerUp(true);
+          setSyncPending(json.data?.pendingCount ?? json.pendingCount ?? 0);
+        } else {
+          setLocalServerUp(false);
         }
       } catch {
         // local server not running — ignore
+        setLocalServerUp(false);
       }
     };
     checkSyncStatus();
-    const syncInterval = setInterval(checkSyncStatus, 30000);
+    void refreshClientPending();
+    const syncInterval = setInterval(() => {
+      void checkSyncStatus();
+      void refreshClientPending();
+    }, 15000);
+
+    const onOfflineQueueChanged = (e: Event) => {
+      const customEvent = e as CustomEvent<number>;
+      if (typeof customEvent.detail === 'number') {
+        setClientPending(customEvent.detail);
+      } else {
+        void refreshClientPending();
+      }
+    };
+    window.addEventListener('erp_offline_queue_changed', onOfflineQueueChanged);
+
+    const onBrowserOnline = () => {
+      void checkHealth();
+    };
+    window.addEventListener('online', onBrowserOnline);
 
     const onBackendChanged = (e: Event) => {
       const customEvent = e as CustomEvent<ActiveBackend>;
@@ -100,6 +146,8 @@ export function App() {
       window.removeEventListener('erp_api_mode_changed', onModeChanged);
       window.removeEventListener('erp_auth_expired', onAuthExpired);
       window.removeEventListener('erp_user_updated', onUserUpdated);
+      window.removeEventListener('erp_offline_queue_changed', onOfflineQueueChanged);
+      window.removeEventListener('online', onBrowserOnline);
     };
   }, []);
 
@@ -112,6 +160,29 @@ export function App() {
   const handleLoginSuccess = (token: string, user: string) => {
     setAuthToken(token);
     setUsername(user);
+  };
+
+  const handleSyncNow = async () => {
+    if (isSyncing) return;
+    setIsSyncing(true);
+    try {
+      const flushed = await flushOfflineQueue();
+      setClientPending(flushed.remaining);
+      if (localServerUp) {
+        const res = await fetch('http://127.0.0.1:4000/api/v1/sync/trigger', {
+          method: 'POST',
+        });
+        if (res.ok) {
+          const json = await res.json();
+          setSyncPending(json.data?.pendingCount ?? 0);
+        }
+      }
+      await checkHealth();
+    } catch {
+      // local server not reachable
+    } finally {
+      setIsSyncing(false);
+    }
   };
 
   const getModuleTitle = () => {
@@ -151,8 +222,8 @@ export function App() {
 
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-gray-100 text-gray-800 font-sans">
-      {/* Owner Login Modal when unauthenticated */}
-      {!authToken && <LoginModal onSuccess={handleLoginSuccess} />}
+      {/* Owner Login Modal temporarily disabled on home */}
+      {/* {!authToken && <LoginModal onSuccess={handleLoginSuccess} />} */}
 
       {/* Professional Sidebar */}
       <Sidebar
@@ -171,8 +242,10 @@ export function App() {
           apiMode={apiMode}
           onCycleApiMode={handleCycleApiMode}
           username={username}
-          onLogout={handleLogout}
-          syncPending={syncPending}
+          syncPending={syncPending + clientPending}
+          localServerUp={localServerUp}
+          isSyncing={isSyncing}
+          onSyncNow={handleSyncNow}
         />
 
         <main className="flex-1 overflow-hidden flex flex-col bg-gray-100">

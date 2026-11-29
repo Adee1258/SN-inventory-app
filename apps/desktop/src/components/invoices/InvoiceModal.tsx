@@ -24,6 +24,8 @@ export interface InvoiceModalProps {
       id: number;
       enteredQuantity: string;
       enteredUnitName?: string;
+      baseQuantity?: string;
+      baseUnitName?: string;
       ratePerEnteredUnit?: string;
       grossAmount?: string;
       discountAmount?: string;
@@ -64,12 +66,12 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, typ
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-gray-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-      <div className="w-full max-w-3xl bg-white border border-gray-200 rounded-2xl shadow-2xl overflow-hidden my-6">
+    <div className="fixed inset-0 z-50 bg-gray-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto print:static print:bg-white print:p-0 print:overflow-visible">
+      <div className="w-full max-w-3xl bg-white border border-gray-200 rounded-2xl shadow-2xl overflow-hidden my-6 print:shadow-none print:border-none print:rounded-none print:my-0 print:max-w-full">
         {/* Top Control Bar (Hidden on print) */}
         <div className="p-4 bg-gray-50 border-b border-gray-200 flex items-center justify-between print:hidden">
           <div className="flex items-center gap-2">
-            <span className="font-mono text-xs font-bold text-emerald-400 bg-emerald-950/50 border border-emerald-800 px-2 py-0.5 rounded">
+            <span className="font-mono text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">
               {invoice.invoiceNumber}
             </span>
             <span className="text-xs text-gray-500 font-medium">
@@ -80,10 +82,10 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, typ
           <div className="flex items-center gap-2">
             <button
               onClick={handleDownloadCsv}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-gray-800 text-xs font-medium border border-slate-700 transition"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-gray-100 text-gray-800 text-xs font-medium border border-gray-300 transition"
               title="Download as Excel CSV"
             >
-              <Download className="w-3.5 h-3.5 text-emerald-400" />
+              <Download className="w-3.5 h-3.5 text-emerald-600" />
               <span>Download Excel/CSV</span>
             </button>
 
@@ -98,7 +100,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, typ
 
             <button
               onClick={onClose}
-              className="p-1.5 rounded-lg text-gray-500 hover:text-gray-900 hover:bg-slate-800 transition"
+              className="p-1.5 rounded-lg text-gray-500 hover:text-gray-900 hover:bg-gray-200 transition"
             >
               <X className="w-4 h-4" />
             </button>
@@ -106,13 +108,14 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, typ
         </div>
 
         {/* Printable Invoice Container */}
-        <div className="p-8 bg-white text-slate-900 text-xs font-sans print:p-0 print:m-0">
+        <div id="invoice-print-area" className="p-8 bg-white text-slate-900 text-xs font-sans print:p-2 print:m-0">
           {/* Header */}
           <div className="border-b-2 border-slate-900 pb-4 mb-4 flex items-start justify-between">
             <div>
               <h1 className="text-xl font-black text-slate-900 tracking-tight">SN INVENTORY & COMMODITY ERP</h1>
               <p className="text-xs text-slate-600 font-medium">Wholesale Ghalla Mandi • Red Chilli, Turmeric, Coriander & Spices</p>
-              <p className="text-[11px] text-gray-400">Main Mandi Bazaar, Shop # 14 • Phone: +92 300 1234567</p>
+              <p className="text-[11px] text-slate-600 mt-0.5">Shop No. 24-B, Khwab-e-Bahar Block, New Gulshan Mandi, Multan.</p>
+              <p className="text-[11px] text-slate-700 font-semibold">Phone: 0333-6124693 | 0316-2222776</p>
             </div>
             <div className="text-right">
               <span className="inline-block px-3 py-1 bg-slate-900 text-white font-bold text-xs uppercase tracking-wider rounded">
@@ -166,7 +169,14 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, typ
                     )}
                   </td>
                   <td className="py-2 px-2 text-center text-slate-600">{it.enteredUnitName || 'KG'}</td>
-                  <td className="py-2 px-2 text-right font-mono font-medium">{it.enteredQuantity}</td>
+                  <td className="py-2 px-2 text-right font-mono font-medium">
+                    <div>{parseFloat(it.enteredQuantity || '0').toFixed(2)}</div>
+                    {it.baseQuantity && it.enteredUnitName && it.baseUnitName && it.enteredUnitName !== it.baseUnitName && (
+                      <div className="text-[10px] text-slate-500">
+                        ({parseFloat(it.baseQuantity).toFixed(2)} {it.baseUnitName})
+                      </div>
+                    )}
+                  </td>
                   <td className="py-2 px-2 text-right font-mono font-medium">{it.ratePerEnteredUnit || '0.00'}</td>
                   <td className="py-2 px-2 text-right font-mono text-gray-400">{it.discountAmount || '0.00'}</td>
                   <td className="py-2 px-2 text-right font-mono font-bold text-slate-900">
@@ -179,13 +189,46 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, typ
 
           {/* Totals Summary */}
           <div className="flex justify-end mb-8">
-            <div className="w-64 space-y-1.5 border-t-2 border-slate-900 pt-2 text-xs">
-              {invoice.grossAmount && (
-                <div className="flex justify-between text-slate-600">
-                  <span>Gross Total:</span>
-                  <span className="font-mono">Rs. {invoice.grossAmount}</span>
-                </div>
-              )}
+            <div className="w-72 space-y-1.5 border-t-2 border-slate-900 pt-2 text-xs">
+              {(() => {
+                const itemsSum = (invoice.items || []).reduce(
+                  (acc, it) => acc + (parseFloat(it.netAmount || it.landedCost || '0') || 0),
+                  0
+                );
+                const expenseMatches = invoice.notes
+                  ? Array.from(
+                      invoice.notes.matchAll(
+                        /(Bardana|Commission|Tulai|Rerhi Kiraya|Loading|Other Expense|Extra Charges|Extra)(?:\s*\(([^)]+)\))?:\s*Rs\.([\d.]+)/g
+                      )
+                    )
+                  : [];
+                const hasExpenses = expenseMatches.length > 0;
+                return (
+                  <>
+                    {hasExpenses && (
+                      <div className="flex justify-between text-slate-600">
+                        <span>Items Subtotal:</span>
+                        <span className="font-mono">Rs. {itemsSum.toFixed(2)}</span>
+                      </div>
+                    )}
+                    {expenseMatches.map((m, i) => {
+                      const label = m[1] === 'Extra' && m[2] ? m[2] : `${m[1]}${m[2] ? ` (${m[2]})` : ''}`;
+                      return (
+                        <div key={i} className="flex justify-between text-slate-600">
+                          <span>+ {label}:</span>
+                          <span className="font-mono">Rs. {parseFloat(m[3]).toFixed(2)}</span>
+                        </div>
+                      );
+                    })}
+                    {!hasExpenses && invoice.grossAmount && (
+                      <div className="flex justify-between text-slate-600">
+                        <span>Gross Total:</span>
+                        <span className="font-mono">Rs. {invoice.grossAmount}</span>
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
               {invoice.discountAmount && parseFloat(invoice.discountAmount) > 0 && (
                 <div className="flex justify-between text-rose-600">
                   <span>Discount:</span>
@@ -193,7 +236,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, typ
                 </div>
               )}
               <div className="flex justify-between text-sm font-black text-slate-900 border-t border-slate-300 pt-1">
-                <span>Net Payable:</span>
+                <span>Net Payable (میزان):</span>
                 <span className="font-mono">Rs. {netTotal || '0.00'}</span>
               </div>
               <div className="flex justify-between text-slate-600">

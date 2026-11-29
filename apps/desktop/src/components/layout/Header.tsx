@@ -1,5 +1,5 @@
 import React from 'react';
-import { Server, Wifi, WifiOff, LogOut, Upload, CheckCircle2 } from 'lucide-react';
+import { Server, Wifi, WifiOff, LogOut, Upload, CheckCircle2, RefreshCw } from 'lucide-react';
 
 import type { ApiMode } from '../../api/client.js';
 
@@ -10,8 +10,11 @@ interface HeaderProps {
   apiMode?: ApiMode;
   onCycleApiMode?: () => void;
   username?: string;
-  onLogout: () => void;
+  onLogout?: () => void;
   syncPending?: number;
+  localServerUp?: boolean;
+  isSyncing?: boolean;
+  onSyncNow?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -23,6 +26,9 @@ export const Header: React.FC<HeaderProps> = ({
   username = 'Admin',
   onLogout,
   syncPending = 0,
+  localServerUp = false,
+  isSyncing = false,
+  onSyncNow,
 }) => {
   const modeLabel =
     apiMode === 'auto'
@@ -77,29 +83,41 @@ export const Header: React.FC<HeaderProps> = ({
           <span>{modeLabel}</span>
         </button>
 
-        {/* Sync Badge — only show when on local backend */}
-        {!cloudSyncEnabled && (
-          <div
-            title={syncPending > 0 ? `${syncPending} record(s) pending upload to cloud` : 'All data synced to cloud'}
-            className={`flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-semibold border ${
-              syncPending > 0
-                ? 'bg-amber-50 border-amber-300 text-amber-700'
-                : 'bg-emerald-50 border-emerald-200 text-emerald-700'
-            }`}
-          >
-            {syncPending > 0 ? (
-              <>
-                <Upload className="w-3 h-3" />
-                <span>{syncPending} pending</span>
-              </>
-            ) : (
-              <>
-                <CheckCircle2 className="w-3 h-3" />
-                <span>Synced</span>
-              </>
-            )}
-          </div>
-        )}
+        {/* Sync Badge / Push Button — always visible for both Local Server & Zero-SQL Client Offline Queue */}
+        <button
+          type="button"
+          onClick={onSyncNow}
+          disabled={isSyncing}
+          title={
+            syncPending > 0
+              ? `${syncPending} record(s) pending upload — click to push to cloud now`
+              : 'All data synced to cloud (click to sync now)'
+          }
+          className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-semibold border transition-colors ${
+            isSyncing
+              ? 'bg-sky-50 border-sky-200 text-sky-700'
+              : syncPending > 0
+                ? 'bg-amber-50 border-amber-300 text-amber-700 hover:bg-amber-100'
+                : 'bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100'
+          }`}
+        >
+          {isSyncing ? (
+            <>
+              <RefreshCw className="w-3 h-3 animate-spin" />
+              <span>Syncing…</span>
+            </>
+          ) : syncPending > 0 ? (
+            <>
+              <Upload className="w-3 h-3" />
+              <span>Push ({syncPending})</span>
+            </>
+          ) : (
+            <>
+              <CheckCircle2 className="w-3 h-3" />
+              <span>Synced</span>
+            </>
+          )}
+        </button>
 
         {/* Divider */}
         <div className="w-px h-5 bg-gray-200" />
@@ -118,13 +136,15 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
           </div>
 
-          <button
-            onClick={onLogout}
-            title="Lock / Logout"
-            className="p-1.5 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 border border-transparent hover:border-red-200 transition-all"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-          </button>
+          {onLogout && (
+            <button
+              onClick={onLogout}
+              title="Lock / Logout"
+              className="p-1.5 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 border border-transparent hover:border-red-200 transition-all"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
       </div>
     </header>

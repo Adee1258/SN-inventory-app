@@ -37,6 +37,22 @@ router.get('/', async (_req: Request, res: Response) => {
 
 // Post Common Sale Invoice (Own Stock + Consignment Stock)
 router.post('/', requireDeviceOrOwnerAuth, async (req: AuthenticatedRequest, res: Response) => {
+  // --- Idempotency: prevent duplicate sale when Push is clicked multiple times ---
+  const queueId = req.headers['x-offline-queue-id'] as string | undefined;
+  if (queueId) {
+    const existing = await prisma.appSettings.findUnique({ where: { settingKey: `iq:sale:${queueId}` } });
+    if (existing) {
+      const existingInvoice = await prisma.salesInvoice.findUnique({
+        where: { id: BigInt(existing.settingValue) },
+        include: { customer: true, items: { include: { item: true } } },
+      });
+      if (existingInvoice) {
+        return res.status(200).json({ success: true, data: existingInvoice });
+      }
+    }
+  }
+  // ---------------------------------------------------------------------------
+
   const validated = SaleCreateSchema.parse(req.body);
 
   const result = await dbTx(async (tx) => {
@@ -215,6 +231,13 @@ router.post('/', requireDeviceOrOwnerAuth, async (req: AuthenticatedRequest, res
         cogsAmount: lineCogs,
         allocations: allocationResult.allocations,
       });
+    }
+
+    const extraChargesDec = toMoney(validated.extraCharges || '0');
+    if (extraChargesDec.greaterThan(0)) {
+      invoiceGross = invoiceGross.plus(extraChargesDec);
+      invoiceNet = invoiceNet.plus(extraChargesDec);
+      totalOwnRevenue = totalOwnRevenue.plus(extraChargesDec);
     }
 
     const paidAmountDec = toMoney(validated.paidAmount);
@@ -473,7 +496,15 @@ router.post('/', requireDeviceOrOwnerAuth, async (req: AuthenticatedRequest, res
       });
     }
 
-    return invoice;
+    return tx.salesInvoice.findUniqueOrThrow({
+      where: { id: invoice.id },
+      include: {
+        customer: true,
+        items: {
+          include: { item: true },
+        },
+      },
+    });
   });
 
   // Outbox: UUID-enriched payload for cloud sync (non-blocking)
@@ -484,6 +515,15 @@ router.post('/', requireDeviceOrOwnerAuth, async (req: AuthenticatedRequest, res
       _createdAt: result.invoiceDate,
     })
   ).catch(() => {/* non-critical */});
+
+  // Save idempotency key so retry returns the same invoice
+  if (queueId) {
+    await prisma.appSettings.upsert({
+      where: { settingKey: `iq:sale:${queueId}` },
+      create: { settingKey: `iq:sale:${queueId}`, settingValue: result.id.toString() },
+      update: { settingValue: result.id.toString() },
+    });
+  }
 
   return res.status(201).json({ success: true, data: result });
 });

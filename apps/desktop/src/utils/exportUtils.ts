@@ -25,12 +25,66 @@ export function exportToCsv(filename: string, headers: string[], rows: (string |
 }
 
 /**
- * Triggers system print dialog (which allows saving as PDF or physical print)
+ * Triggers system print dialog — only prints the #invoice-print-area element.
+ * Works in Electron (via IPC) and in the browser (via window.print + scoped CSS).
  */
 export function printDocument(): void {
-  if (window.electronAPI) {
-    window.electronAPI.printInvoice();
-  } else {
-    window.print();
+  // Open a new blank window with just the invoice HTML and print it
+  const printArea = document.getElementById('invoice-print-area');
+  if (!printArea) {
+    // Fallback
+    if ((window as any).electronAPI) {
+      (window as any).electronAPI.printInvoice();
+    } else {
+      window.print();
+    }
+    return;
   }
+
+  const printWindow = window.open('', '_blank', 'width=900,height=700');
+  if (!printWindow) {
+    // Popup blocked — fallback to old method
+    if ((window as any).electronAPI) {
+      (window as any).electronAPI.printInvoice();
+    } else {
+      window.print();
+    }
+    return;
+  }
+
+  // Collect all stylesheets from the current document
+  const styleLinks = Array.from(document.querySelectorAll('link[rel="stylesheet"]'))
+    .map((l) => l.outerHTML)
+    .join('\n');
+
+  const inlineStyles = Array.from(document.querySelectorAll('style'))
+    .map((s) => s.outerHTML)
+    .join('\n');
+
+  printWindow.document.write(`<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>Invoice</title>
+  ${styleLinks}
+  ${inlineStyles}
+  <style>
+    @media print {
+      body { margin: 0; padding: 0; background: #fff; }
+      .print\\:hidden { display: none !important; }
+    }
+    body { background: #fff; color: #0f172a; font-family: sans-serif; }
+  </style>
+</head>
+<body>
+  ${printArea.innerHTML}
+  <script>
+    window.onload = function() {
+      window.print();
+      setTimeout(function() { window.close(); }, 500);
+    };
+  <\/script>
+</body>
+</html>`);
+  printWindow.document.close();
 }

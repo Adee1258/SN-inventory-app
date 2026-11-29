@@ -34544,6 +34544,7 @@ var PurchaseCreateSchema = external_exports.object({
   invoiceDate: external_exports.string().datetime().or(external_exports.string().regex(/^\d{4}-\d{2}-\d{2}$/)),
   paymentMethod: external_exports.enum(["CASH", "BANK", "CREDIT", "PARTIAL"]),
   paidAmount: PositiveDecimalStringSchema.default("0.0000"),
+  extraCharges: PositiveDecimalStringSchema.default("0.0000"),
   cashBankAccountId: external_exports.number().int().positive().optional().nullable(),
   items: external_exports.array(PurchaseItemSchema).min(1, "At least one purchase item is required"),
   notes: external_exports.string().optional()
@@ -34582,6 +34583,7 @@ var SaleCreateSchema = external_exports.object({
   invoiceDate: external_exports.string().datetime().or(external_exports.string().regex(/^\d{4}-\d{2}-\d{2}$/)),
   paymentMethod: external_exports.enum(["CASH", "BANK", "CREDIT", "PARTIAL"]),
   paidAmount: PositiveDecimalStringSchema.default("0.0000"),
+  extraCharges: PositiveDecimalStringSchema.default("0.0000"),
   cashBankAccountId: external_exports.number().int().positive().optional().nullable(),
   items: external_exports.array(SaleItemSchema).min(1, "At least one sale item is required"),
   notes: external_exports.string().optional()
@@ -39140,6 +39142,19 @@ router6.get("/", async (_req, res) => {
   return res.json({ success: true, data: purchases });
 });
 router6.post("/", requireOwnerAuth, async (req, res) => {
+  const queueId = req.headers["x-offline-queue-id"];
+  if (queueId) {
+    const existing = await prisma.appSettings.findUnique({ where: { settingKey: `iq:purchase:${queueId}` } });
+    if (existing) {
+      const existingInvoice = await prisma.purchaseInvoice.findUnique({
+        where: { id: BigInt(existing.settingValue) },
+        include: { supplier: true, items: { include: { item: true } } }
+      });
+      if (existingInvoice) {
+        return res.status(200).json({ success: true, data: existingInvoice });
+      }
+    }
+  }
   const validated = PurchaseCreateSchema.parse(req.body);
   const result = await dbTx(async (tx) => {
     const supplier = await tx.supplier.findUnique({
@@ -39346,7 +39361,15 @@ router6.post("/", requireOwnerAuth, async (req, res) => {
       narration: `Purchase invoice from ${supplier.name}`,
       lines: journalLines
     });
-    return invoice;
+    return tx.purchaseInvoice.findUniqueOrThrow({
+      where: { id: invoice.id },
+      include: {
+        supplier: true,
+        items: {
+          include: { item: true }
+        }
+      }
+    });
   });
   enrichPurchasePayload(validated).then(
     (enriched) => writeOutbox("PURCHASE_INVOICE", result.id, "CREATED", {
@@ -39356,6 +39379,13 @@ router6.post("/", requireOwnerAuth, async (req, res) => {
     })
   ).catch(() => {
   });
+  if (queueId) {
+    await prisma.appSettings.upsert({
+      where: { settingKey: `iq:purchase:${queueId}` },
+      create: { settingKey: `iq:purchase:${queueId}`, settingValue: result.id.toString() },
+      update: { settingValue: result.id.toString() }
+    });
+  }
   return res.status(201).json({ success: true, data: result });
 });
 router6.get("/returns", async (_req, res) => {
@@ -41018,6 +41048,19 @@ router8.get("/", async (_req, res) => {
   return res.json({ success: true, data: sales });
 });
 router8.post("/", requireDeviceOrOwnerAuth, async (req, res) => {
+  const queueId = req.headers["x-offline-queue-id"];
+  if (queueId) {
+    const existing = await prisma.appSettings.findUnique({ where: { settingKey: `iq:sale:${queueId}` } });
+    if (existing) {
+      const existingInvoice = await prisma.salesInvoice.findUnique({
+        where: { id: BigInt(existing.settingValue) },
+        include: { customer: true, items: { include: { item: true } } }
+      });
+      if (existingInvoice) {
+        return res.status(200).json({ success: true, data: existingInvoice });
+      }
+    }
+  }
   const validated = SaleCreateSchema.parse(req.body);
   const result = await dbTx(async (tx) => {
     const customer = await tx.customer.findUnique({
@@ -41167,6 +41210,12 @@ router8.post("/", requireDeviceOrOwnerAuth, async (req, res) => {
         cogsAmount: lineCogs,
         allocations: allocationResult.allocations
       });
+    }
+    const extraChargesDec = toMoney(validated.extraCharges || "0");
+    if (extraChargesDec.greaterThan(0)) {
+      invoiceGross = invoiceGross.plus(extraChargesDec);
+      invoiceNet = invoiceNet.plus(extraChargesDec);
+      totalOwnRevenue = totalOwnRevenue.plus(extraChargesDec);
     }
     const paidAmountDec = toMoney(validated.paidAmount);
     const remainingBalanceDec = invoiceNet.minus(paidAmountDec);
@@ -41374,7 +41423,15 @@ router8.post("/", requireDeviceOrOwnerAuth, async (req, res) => {
         ]
       });
     }
-    return invoice;
+    return tx.salesInvoice.findUniqueOrThrow({
+      where: { id: invoice.id },
+      include: {
+        customer: true,
+        items: {
+          include: { item: true }
+        }
+      }
+    });
   });
   enrichSalePayload(validated).then(
     (enriched) => writeOutbox("SALE_INVOICE", result.id, "CREATED", {
@@ -41384,6 +41441,13 @@ router8.post("/", requireDeviceOrOwnerAuth, async (req, res) => {
     })
   ).catch(() => {
   });
+  if (queueId) {
+    await prisma.appSettings.upsert({
+      where: { settingKey: `iq:sale:${queueId}` },
+      create: { settingKey: `iq:sale:${queueId}`, settingValue: result.id.toString() },
+      update: { settingValue: result.id.toString() }
+    });
+  }
   return res.status(201).json({ success: true, data: result });
 });
 router8.get("/returns", async (_req, res) => {
@@ -43549,6 +43613,17 @@ router13.get("/status", async (_req, res) => {
       failedCount,
       lastSyncAt: lastLog?.createdAt ?? null,
       lastSyncStatus: lastLog?.status ?? null
+    }
+  });
+});
+router13.post("/trigger", async (_req, res) => {
+  const pushedCount = await processOutboxBatch();
+  const pendingCount = await prisma.syncOutbox.count({ where: { status: "PENDING" } });
+  return res.json({
+    success: true,
+    data: {
+      pushedCount,
+      pendingCount
     }
   });
 });
