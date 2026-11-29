@@ -90,6 +90,9 @@ interface PurchaseRecord {
 interface PurchaseLine {
   itemName: string;
   selectedItemId: number;
+  bags: string;
+  grossWeight: string;
+  tareWeight: string;
   enteredQuantity: string;
   unitId: number;
   unitName: string;
@@ -102,6 +105,9 @@ interface PurchaseLine {
 const blankLine = (defaultUnitId = 0, defaultUnitName = ''): PurchaseLine => ({
   itemName: '',
   selectedItemId: 0,
+  bags: '',
+  grossWeight: '',
+  tareWeight: '',
   enteredQuantity: '',
   unitId: defaultUnitId,
   unitName: defaultUnitName,
@@ -156,8 +162,12 @@ export const PurchasePage: React.FC = () => {
   const [invoiceDate, setInvoiceDate] = useState(new Date().toISOString().split('T')[0]);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('CREDIT');
   const [paidAmount, setPaidAmount] = useState('0.00');
-  const [extraCharges, setExtraCharges] = useState('');
-  const [extraChargesNote, setExtraChargesNote] = useState('');
+  const [expBardana, setExpBardana] = useState('');
+  const [expCommission, setExpCommission] = useState('');
+  const [expTulai, setExpTulai] = useState('');
+  const [expRerhi, setExpRerhi] = useState('');
+  const [expLoading, setExpLoading] = useState('');
+  const [customExpenses, setCustomExpenses] = useState<Array<{ label: string; amount: string }>>([]);
   const [notes, setNotes] = useState('');
 
   /* ── line items ── */
@@ -229,6 +239,40 @@ export const PurchasePage: React.FC = () => {
   const updateLine = (idx: number, patch: Partial<PurchaseLine>) =>
     setLines((prev) => prev.map((l, i) => (i === idx ? { ...l, ...patch } : l)));
 
+  /* Bags / Gross / Tare -> auto Net Weight (KG) */
+  const handleBagsChange = (idx: number, val: string) => {
+    const line = lines[idx];
+    const bagsNum = parseFloat(val) || 0;
+    const grossNum = parseFloat(line.grossWeight) || 0;
+    const patch: Partial<PurchaseLine> = { bags: val, tareWeight: val };
+    if (line.grossWeight !== '' && grossNum > 0) {
+      patch.enteredQuantity = Math.max(0, grossNum - bagsNum).toFixed(3).replace(/\.?0+$/, '');
+    }
+    updateLine(idx, patch);
+  };
+
+  const handleGrossChange = (idx: number, val: string) => {
+    const line = lines[idx];
+    const grossNum = parseFloat(val) || 0;
+    const tareNum = parseFloat(line.tareWeight) || 0;
+    const patch: Partial<PurchaseLine> = { grossWeight: val };
+    if (val !== '') {
+      patch.enteredQuantity = Math.max(0, grossNum - tareNum).toFixed(3).replace(/\.?0+$/, '');
+    }
+    updateLine(idx, patch);
+  };
+
+  const handleTareChange = (idx: number, val: string) => {
+    const line = lines[idx];
+    const grossNum = parseFloat(line.grossWeight) || 0;
+    const tareNum = parseFloat(val) || 0;
+    const patch: Partial<PurchaseLine> = { tareWeight: val };
+    if (line.grossWeight !== '' && grossNum > 0) {
+      patch.enteredQuantity = Math.max(0, grossNum - tareNum).toFixed(3).replace(/\.?0+$/, '');
+    }
+    updateLine(idx, patch);
+  };
+
   const selectItem = (idx: number, item: Item) => {
     updateLine(idx, {
       itemName: item.name,
@@ -256,16 +300,52 @@ export const PurchasePage: React.FC = () => {
     updateLine(idx, { unitId, unitName });
   };
 
+  /* unit multiplier helper (e.g. 40 for MANN, 50 for BAG, 1 for KG) */
+  const getLineUnitMultiplier = (line: PurchaseLine): number => {
+    if (!line.unitId) return 1;
+    if (line.selectedItemId > 0) {
+      const item = allItems.find((i) => i.id === line.selectedItemId);
+      if (item) {
+        if (line.unitId === item.baseUnit.id) return 1;
+        const conv = item.conversions?.find((c) => c.unitId === line.unitId);
+        if (conv) return parseFloat(conv.multiplierToBase) || 1;
+      }
+    }
+    const u = units.find((x) => x.id === line.unitId);
+    if (u) {
+      if (u.isBaseUnit) return 1;
+      const code = u.code.toUpperCase();
+      if (code === 'MANN') return 40;
+      if (code === 'BAG') return 50;
+    }
+    for (const it of allItems) {
+      const conv = it.conversions?.find((c) => c.unitId === line.unitId);
+      if (conv) return parseFloat(conv.multiplierToBase) || 1;
+    }
+    return 1;
+  };
+
   /* ─────────────────── totals ─────────────────── */
-  const subtotal = lines.reduce((acc, l) =>
-    acc +
-    (parseFloat(l.enteredQuantity) || 0) * (parseFloat(l.ratePerEnteredUnit) || 0) -
-    (parseFloat(l.discountAmount) || 0) +
-    (parseFloat(l.extraChargesAmount) || 0),
-    0
-  );
-  const extraChargesNum = parseFloat(extraCharges) || 0;
-  const grandTotal = subtotal + extraChargesNum;
+  const subtotal = lines.reduce((acc, l) => {
+    const mult = getLineUnitMultiplier(l);
+    const weightKg = parseFloat(l.enteredQuantity) || 0;
+    const unitQty = mult > 1 ? weightKg / mult : weightKg;
+    return (
+      acc +
+      unitQty * (parseFloat(l.ratePerEnteredUnit) || 0) -
+      (parseFloat(l.discountAmount) || 0) +
+      (parseFloat(l.extraChargesAmount) || 0)
+    );
+  }, 0);
+  const bardanaNum = parseFloat(expBardana) || 0;
+  const commissionExpNum = parseFloat(expCommission) || 0;
+  const tulaiNum = parseFloat(expTulai) || 0;
+  const rerhiNum = parseFloat(expRerhi) || 0;
+  const loadingExpNum = parseFloat(expLoading) || 0;
+  const customExpensesTotal = customExpenses.reduce((acc, e) => acc + (parseFloat(e.amount) || 0), 0);
+  const totalBillExpenses = bardanaNum + commissionExpNum + tulaiNum + rerhiNum + loadingExpNum + customExpensesTotal;
+  const totalBagsCount = lines.reduce((acc, l) => acc + (parseFloat(l.bags) || 0), 0);
+  const grandTotal = subtotal + totalBillExpenses;
 
   /* ── Resolve item (Existing vs New on-the-fly) ── */
   const resolveItem = async (l: PurchaseLine): Promise<{ itemId: number; unitId: number }> => {
@@ -411,46 +491,65 @@ export const PurchasePage: React.FC = () => {
 
       const notesArr: string[] = [];
       if (notes.trim()) notesArr.push(notes.trim());
-      // line-level extra charges descriptions
+      // line-level bags/tare & extra charges descriptions
       lines.forEach((l, i) => {
+        if ((parseFloat(l.bags) || 0) > 0 || (parseFloat(l.grossWeight) || 0) > 0) {
+          notesArr.push(
+            `${l.itemName || `Item ${i + 1}`}: ${l.bags || '0'} Bags | Gross ${l.grossWeight || l.enteredQuantity} KG - Tare ${l.tareWeight || '0'} KG = Net ${l.enteredQuantity} KG`
+          );
+        }
         const amt = parseFloat(l.extraChargesAmount) || 0;
         if (amt > 0) {
           const desc = l.extraChargesNote.trim() ? l.extraChargesNote.trim() : 'Extra Charges';
           notesArr.push(`Item ${i + 1} (${l.itemName}) – ${desc}: Rs.${amt.toFixed(2)}`);
         }
       });
-      if (extraChargesNum > 0)
-        notesArr.push(`Extra Charges: Rs.${extraChargesNum.toFixed(2)}${extraChargesNote.trim() ? ` (${extraChargesNote.trim()})` : ''}`);
+      if (bardanaNum > 0) notesArr.push(`Bardana: Rs.${bardanaNum.toFixed(2)}`);
+      if (commissionExpNum > 0) notesArr.push(`Commission: Rs.${commissionExpNum.toFixed(2)}`);
+      if (tulaiNum > 0) notesArr.push(`Tulai: Rs.${tulaiNum.toFixed(2)}`);
+      if (rerhiNum > 0) notesArr.push(`Rerhi Kiraya: Rs.${rerhiNum.toFixed(2)}`);
+      if (loadingExpNum > 0) notesArr.push(`Loading: Rs.${loadingExpNum.toFixed(2)}`);
+      customExpenses.forEach((ce) => {
+        const amt = parseFloat(ce.amount) || 0;
+        if (amt > 0) {
+          notesArr.push(`Extra (${ce.label.trim() || 'Other Expense'}): Rs.${amt.toFixed(2)}`);
+        }
+      });
       const finalNotes = notesArr.join(' | ') || undefined;
 
-      // Calculate total gross across lines to allocate header extra charges
+      // Calculate total gross across lines to allocate header expenses
       let totalGross = 0;
       lines.forEach((l) => {
-        const qty = parseFloat(l.enteredQuantity) || 0;
+        const mult = getLineUnitMultiplier(l);
+        const weightKg = parseFloat(l.enteredQuantity) || 0;
+        const unitQty = mult > 1 ? weightKg / mult : weightKg;
         const rate = parseFloat(l.ratePerEnteredUnit) || 0;
-        totalGross += qty * rate;
+        totalGross += unitQty * rate;
       });
 
       // Resolve items and prepare lines for backend
       const resolvedLines = await Promise.all(
         lines.map(async (l) => {
           const { itemId, unitId } = await resolveItem(l);
-          const lineGross = (parseFloat(l.enteredQuantity) || 0) * (parseFloat(l.ratePerEnteredUnit) || 0);
+          const mult = getLineUnitMultiplier(l);
+          const weightKg = parseFloat(l.enteredQuantity) || 0;
+          const unitQty = mult > 1 ? weightKg / mult : weightKg;
+          const lineGross = unitQty * (parseFloat(l.ratePerEnteredUnit) || 0);
           const lineExtra = parseFloat(l.extraChargesAmount) || 0;
 
-          // Proportional share of header extra charges if entered
+          // Proportional share of header expenses if entered
           let allocatedHeaderExtra = 0;
-          if (extraChargesNum > 0 && totalGross > 0) {
-            allocatedHeaderExtra = (lineGross / totalGross) * extraChargesNum;
-          } else if (extraChargesNum > 0 && lines.length > 0) {
-            allocatedHeaderExtra = extraChargesNum / lines.length;
+          if (totalBillExpenses > 0 && totalGross > 0) {
+            allocatedHeaderExtra = (lineGross / totalGross) * totalBillExpenses;
+          } else if (totalBillExpenses > 0 && lines.length > 0) {
+            allocatedHeaderExtra = totalBillExpenses / lines.length;
           }
 
           const totalLineFreight = lineExtra + allocatedHeaderExtra;
 
           return {
             itemId,
-            enteredQuantity: l.enteredQuantity,
+            enteredQuantity: unitQty.toFixed(6),
             unitId,
             ratePerEnteredUnit: l.ratePerEnteredUnit,
             discountAmount: l.discountAmount || '0.00',
@@ -484,7 +583,8 @@ export const PurchasePage: React.FC = () => {
       setIsInvoiceModalOpen(true);
       const baseUnit = units.find((u) => u.isBaseUnit) ?? units[0];
       setLines([blankLine(baseUnit?.id ?? 0, baseUnit?.name ?? 'KG')]);
-      setExtraCharges(''); setExtraChargesNote(''); setNotes('');
+      setExpBardana(''); setExpCommission(''); setExpTulai(''); setExpRerhi(''); setExpLoading('');
+      setCustomExpenses([]); setNotes('');
       setPaidAmount('0.00'); setPaymentMethod('CREDIT');
       setInvoiceNumber(`PUR-${Date.now().toString().slice(-6)}`);
       await loadData();
@@ -950,8 +1050,11 @@ export const PurchasePage: React.FC = () => {
               ? ownStockItems.find((i) => i.id === line.selectedItemId) ?? null
               : null;
 
+            const unitMultiplier = getLineUnitMultiplier(line);
+            const rawWeightKg = parseFloat(line.enteredQuantity) || 0;
+            const convertedUnitQty = unitMultiplier > 1 ? rawWeightKg / unitMultiplier : rawWeightKg;
             const lineTotal =
-              (parseFloat(line.enteredQuantity) || 0) * (parseFloat(line.ratePerEnteredUnit) || 0) -
+              convertedUnitQty * (parseFloat(line.ratePerEnteredUnit) || 0) -
               (parseFloat(line.discountAmount) || 0) +
               (parseFloat(line.extraChargesAmount) || 0);
 
@@ -989,10 +1092,10 @@ export const PurchasePage: React.FC = () => {
                 </div>
 
                 {/* ─ main fields ─ */}
-                <div className="grid grid-cols-2 md:grid-cols-5 gap-3 items-end">
+                <div className="grid grid-cols-2 md:grid-cols-6 gap-3 items-end">
 
                   {/* Item search with autocomplete */}
-                  <div className="md:col-span-2 relative">
+                  <div className="col-span-2 relative">
                     <label className="form-label">Item / Commodity Name *</label>
                     <input
                       type="text"
@@ -1106,9 +1209,43 @@ export const PurchasePage: React.FC = () => {
                     )}
                   </div>
 
-                  {/* Quantity */}
+                  {/* Bags (Tadad) */}
                   <div>
-                    <label className="form-label">Quantity *</label>
+                    <label className="form-label">Bags (تعداد)</label>
+                    <input type="number" step="any" min="0"
+                      value={line.bags}
+                      onChange={(e) => handleBagsChange(idx, e.target.value)}
+                      className="form-input font-mono" placeholder="0" />
+                  </div>
+
+                  {/* Gross Weight (KG) */}
+                  <div>
+                    <label className="form-label">Gross Wt ({selectedItem?.baseUnit.name || 'KG'})</label>
+                    <input type="number" step="any" min="0"
+                      value={line.grossWeight}
+                      onChange={(e) => handleGrossChange(idx, e.target.value)}
+                      className="form-input font-mono" placeholder="0.00" />
+                  </div>
+
+                  {/* Tare / Kaat (KG) */}
+                  <div>
+                    <label className="form-label">Tare / Kaat (KG)</label>
+                    <input type="number" step="any" min="0"
+                      value={line.tareWeight}
+                      onChange={(e) => handleTareChange(idx, e.target.value)}
+                      className="form-input font-mono text-rose-600" placeholder="0" />
+                  </div>
+                </div>
+
+                {/* ─ Net Weight, Rate, Discount, Line Extra ─ */}
+                <div className="grid grid-cols-2 md:grid-cols-6 gap-3 items-end">
+                  {/* Net Weight (KG) */}
+                  <div className="col-span-2 md:col-span-1">
+                    <label className="form-label text-brand-700 font-bold">
+                      {unitMultiplier > 1
+                        ? `Net Weight (${selectedItem?.baseUnit.name || 'KG'}) *`
+                        : `Net Qty (${selectedItem?.baseUnit.name || 'KG'}) *`}
+                    </label>
                     <input
                       type="number"
                       step="any"
@@ -1116,15 +1253,15 @@ export const PurchasePage: React.FC = () => {
                       min="0.001"
                       value={line.enteredQuantity}
                       onChange={(e) => updateLine(idx, { enteredQuantity: e.target.value })}
-                      className="form-input font-mono"
-                      placeholder="0"
+                      className="form-input font-mono font-bold border-brand-300 bg-white"
+                      placeholder="0.000"
                     />
                   </div>
 
                   {/* Rate */}
                   <div>
                     <label className="form-label">
-                      Purchase Rate (Rs. / {line.unitName || units.find((u) => u.id === line.unitId)?.symbol || 'unit'}) *
+                      Rate (Rs. / {line.unitName || units.find((u) => u.id === line.unitId)?.symbol || 'unit'}) *
                     </label>
                     <input
                       type="number"
@@ -1133,15 +1270,13 @@ export const PurchasePage: React.FC = () => {
                       min="0.0001"
                       value={line.ratePerEnteredUnit}
                       onChange={(e) => updateLine(idx, { ratePerEnteredUnit: e.target.value })}
-                      className="form-input font-mono"
+                      className="form-input font-mono font-bold"
                       placeholder="0.00"
                     />
                   </div>
-                </div>
 
-                {/* ─ second row: discount + extra charges ─ */}
-                <div className="flex items-end gap-4 flex-wrap">
-                  <div className="w-36">
+                  {/* Discount */}
+                  <div>
                     <label className="form-label">Discount (Rs.)</label>
                     <input
                       type="number"
@@ -1153,8 +1288,10 @@ export const PurchasePage: React.FC = () => {
                       placeholder="0.00"
                     />
                   </div>
-                  <div className="w-36">
-                    <label className="form-label">Extra Charges (Rs.)</label>
+
+                  {/* Line Extra */}
+                  <div>
+                    <label className="form-label">Line Extra (Rs.)</label>
                     <input
                       type="number"
                       step="any"
@@ -1165,19 +1302,32 @@ export const PurchasePage: React.FC = () => {
                       placeholder="0.00"
                     />
                   </div>
-                  <div className="flex-1 min-w-[160px] max-w-xs">
-                    <label className="form-label">Extra Charges Description</label>
+
+                  {/* Line Extra Note */}
+                  <div className="col-span-2">
+                    <label className="form-label">Line Extra Note</label>
                     <input
                       type="text"
                       value={line.extraChargesNote}
                       onChange={(e) => updateLine(idx, { extraChargesNote: e.target.value })}
                       className="form-input text-sm"
-                      placeholder="Freight, loading, etc."
+                      placeholder="Optional item note…"
                     />
                   </div>
-                  <div className="pb-2.5 text-xs text-gray-400">
-                    Line Total = Qty × Rate − Disc + Extra =&nbsp;
-                    <span className="font-mono font-bold text-gray-700">Rs. {lineTotal.toFixed(2)}</span>
+                </div>
+
+                {/* Live conversion & line calculation hint */}
+                <div className="flex items-center justify-between text-xs text-gray-500 pt-0.5 flex-wrap gap-2">
+                  <div>
+                    {unitMultiplier > 1 && rawWeightKg > 0 && (
+                      <span className="font-semibold text-brand-600">
+                        = {convertedUnitQty.toFixed(4)} {line.unitName} ({rawWeightKg} {selectedItem?.baseUnit.name || 'KG'} ÷ {unitMultiplier})
+                      </span>
+                    )}
+                  </div>
+                  <div>
+                    Line Total = {unitMultiplier > 1 ? `${convertedUnitQty.toFixed(4)} ${line.unitName}` : 'Qty'} × Rate − Disc + Extra =&nbsp;
+                    <span className="font-mono font-bold text-gray-800">Rs. {lineTotal.toFixed(2)}</span>
                   </div>
                 </div>
               </div>
@@ -1194,38 +1344,155 @@ export const PurchasePage: React.FC = () => {
           </button>
         </div>
 
-        {/* ── Extra Charges ── */}
-        <div className="bg-gray-50 border border-gray-200 rounded-xl p-4">
-          <p className="text-xs font-bold text-gray-600 uppercase tracking-wider mb-3">Extra Charges (Optional)</p>
-          <div className="flex items-end gap-4">
-            <div className="w-44">
-              <label className="form-label">Amount (Rs.)</label>
-              <input type="number" step="any" min="0" value={extraCharges}
-                onChange={(e) => setExtraCharges(e.target.value)} className="form-input font-mono" placeholder="0.00" />
-            </div>
-            <div className="flex-1 max-w-sm">
-              <label className="form-label">Note (e.g. Customs, Misc)</label>
-              <input type="text" value={extraChargesNote} onChange={(e) => setExtraChargesNote(e.target.value)}
-                className="form-input" placeholder="Customs duty, misc charges, etc." />
+        {/* ── Bill Expenses (Mandi Standard + Manual) ── */}
+        <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-3">
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <p className="text-xs font-bold text-gray-700 uppercase tracking-wider">
+              Bill Expenses / Extra Charges (اخراجات)
+            </p>
+            <div className="flex items-center gap-2">
+              {totalBillExpenses > 0 && (
+                <span className="text-xs font-mono font-bold text-amber-600 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-md">
+                  Total Expenses: + Rs. {totalBillExpenses.toFixed(2)}
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() => setCustomExpenses((prev) => [...prev, { label: '', amount: '' }])}
+                className="btn-secondary py-1 px-2.5 text-xs"
+              >
+                <Plus className="w-3 h-3" /> Add Other Expense
+              </button>
             </div>
           </div>
+
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+            <div>
+              <label className="form-label">Bardana (باردانہ)</label>
+              <input type="number" step="any" min="0" value={expBardana}
+                onChange={(e) => setExpBardana(e.target.value)} className="form-input font-mono" placeholder="0" />
+            </div>
+            <div>
+              <label className="form-label">Commission (کمیشن)</label>
+              <input type="number" step="any" min="0" value={expCommission}
+                onChange={(e) => setExpCommission(e.target.value)} className="form-input font-mono" placeholder="0" />
+            </div>
+            <div>
+              <label className="form-label">Tulai (تلائی)</label>
+              <input type="number" step="any" min="0" value={expTulai}
+                onChange={(e) => setExpTulai(e.target.value)} className="form-input font-mono" placeholder="0" />
+            </div>
+            <div>
+              <label className="form-label">Rerhi Kiraya (کرایہ)</label>
+              <input type="number" step="any" min="0" value={expRerhi}
+                onChange={(e) => setExpRerhi(e.target.value)} className="form-input font-mono" placeholder="0" />
+            </div>
+            <div>
+              <label className="form-label">Loading (لوڈنگ)</label>
+              <input type="number" step="any" min="0" value={expLoading}
+                onChange={(e) => setExpLoading(e.target.value)} className="form-input font-mono" placeholder="0" />
+            </div>
+          </div>
+
+          {/* Custom / Manual Expenses */}
+          {customExpenses.length > 0 && (
+            <div className="space-y-2 pt-2 border-t border-gray-200">
+              <p className="text-[11px] font-semibold text-gray-500 uppercase">Manual / Other Expenses</p>
+              {customExpenses.map((ce, cIdx) => (
+                <div key={cIdx} className="flex items-center gap-2 max-w-lg">
+                  <input
+                    type="text"
+                    value={ce.label}
+                    onChange={(e) =>
+                      setCustomExpenses((prev) =>
+                        prev.map((item, i) => (i === cIdx ? { ...item, label: e.target.value } : item))
+                      )
+                    }
+                    className="form-input text-xs flex-1"
+                    placeholder="Expense name (e.g. Munshiana, Mazdoori, Sadaqa…)"
+                  />
+                  <input
+                    type="number"
+                    step="any"
+                    min="0"
+                    value={ce.amount}
+                    onChange={(e) =>
+                      setCustomExpenses((prev) =>
+                        prev.map((item, i) => (i === cIdx ? { ...item, amount: e.target.value } : item))
+                      )
+                    }
+                    className="form-input font-mono text-xs w-36"
+                    placeholder="Amount (Rs.)"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setCustomExpenses((prev) => prev.filter((_, i) => i !== cIdx))}
+                    className="p-1.5 rounded hover:bg-rose-500/10 text-gray-400 hover:text-rose-500 transition"
+                    title="Remove expense"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* ── Totals Summary ── */}
         <div className="flex justify-end">
-          <div className="w-72 space-y-2 text-sm border-t-2 border-gray-200 pt-3">
+          <div className="w-80 space-y-1.5 text-sm border-t-2 border-gray-200 pt-3">
+            {totalBagsCount > 0 && (
+              <div className="flex justify-between text-gray-500 text-xs">
+                <span>Total Bags (تعداد):</span>
+                <span className="font-mono font-bold">{totalBagsCount}</span>
+              </div>
+            )}
             <div className="flex justify-between text-gray-600">
               <span>Subtotal ({lines.length} Items):</span>
               <span className="font-mono">Rs. {subtotal.toFixed(2)}</span>
             </div>
-            {extraChargesNum > 0 && (
-              <div className="flex justify-between text-amber-600">
-                <span>+ Extra{extraChargesNote ? ` (${extraChargesNote})` : ''}:</span>
-                <span className="font-mono">Rs. {extraChargesNum.toFixed(2)}</span>
+            {bardanaNum > 0 && (
+              <div className="flex justify-between text-amber-600 text-xs">
+                <span>+ Bardana (باردانہ):</span>
+                <span className="font-mono">Rs. {bardanaNum.toFixed(2)}</span>
               </div>
             )}
+            {commissionExpNum > 0 && (
+              <div className="flex justify-between text-amber-600 text-xs">
+                <span>+ Commission (کمیشن):</span>
+                <span className="font-mono">Rs. {commissionExpNum.toFixed(2)}</span>
+              </div>
+            )}
+            {tulaiNum > 0 && (
+              <div className="flex justify-between text-amber-600 text-xs">
+                <span>+ Tulai (تلائی):</span>
+                <span className="font-mono">Rs. {tulaiNum.toFixed(2)}</span>
+              </div>
+            )}
+            {rerhiNum > 0 && (
+              <div className="flex justify-between text-amber-600 text-xs">
+                <span>+ Rerhi Kiraya (کرایہ):</span>
+                <span className="font-mono">Rs. {rerhiNum.toFixed(2)}</span>
+              </div>
+            )}
+            {loadingExpNum > 0 && (
+              <div className="flex justify-between text-amber-600 text-xs">
+                <span>+ Loading (لوڈنگ):</span>
+                <span className="font-mono">Rs. {loadingExpNum.toFixed(2)}</span>
+              </div>
+            )}
+            {customExpenses.map((ce, cIdx) => {
+              const amt = parseFloat(ce.amount) || 0;
+              if (amt <= 0) return null;
+              return (
+                <div key={cIdx} className="flex justify-between text-amber-600 text-xs">
+                  <span>+ {ce.label.trim() || 'Other Expense'}:</span>
+                  <span className="font-mono">Rs. {amt.toFixed(2)}</span>
+                </div>
+              );
+            })}
             <div className="flex justify-between font-black text-gray-900 border-t border-gray-300 pt-2 text-base">
-              <span>Grand Total:</span>
+              <span>Grand Total (میزان):</span>
               <span className="font-mono text-sky-500">Rs. {grandTotal.toFixed(2)}</span>
             </div>
             {paymentMethod === 'PARTIAL' && (
