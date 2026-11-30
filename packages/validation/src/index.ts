@@ -56,7 +56,7 @@ export const ItemCreateSchema = z.object({
 export const CustomerCreateSchema = z.object({
   code: z.string().min(1).max(30).toUpperCase(),
   name: z.string().min(1).max(100),
-  phone: z.string().min(5).max(30),
+  phone: z.string().min(1).max(30).default('0000-0000000'),
   address: z.string().optional(),
   openingBalance: DecimalStringSchema.default('0.0000'),
   creditLimit: PositiveDecimalStringSchema.optional(),
@@ -66,7 +66,7 @@ export const CustomerCreateSchema = z.object({
 export const SupplierCreateSchema = z.object({
   code: z.string().min(1).max(30).toUpperCase(),
   name: z.string().min(1).max(100),
-  phone: z.string().min(5).max(30),
+  phone: z.string().min(1).max(30).default('0000-0000000'),
   address: z.string().optional(),
   openingBalanceOwn: DecimalStringSchema.default('0.0000'),
   openingBalanceConsignment: DecimalStringSchema.default('0.0000'),
