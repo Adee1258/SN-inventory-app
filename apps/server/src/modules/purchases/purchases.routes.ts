@@ -199,8 +199,8 @@ router.post('/', requireOwnerAuth, async (req: Request, res: Response) => {
       });
     }
 
-    // Update Supplier Balance (AP for own purchases)
-    if (remainingBalanceDec.greaterThan(0)) {
+    // Update Supplier Balance (AP for own purchases; increments payable or deducts from / adds to advance)
+    if (!remainingBalanceDec.isZero()) {
       await tx.supplier.update({
         where: { id: supplier.id },
         data: {
@@ -512,7 +512,7 @@ router.delete('/:id', requireOwnerAuth, async (req: Request, res: Response) => {
     }
 
     // 1. Revert Supplier Payable Balance
-    if (new Decimal(invoice.remainingBalance).greaterThan(0)) {
+    if (!new Decimal(invoice.remainingBalance).isZero()) {
       await tx.supplier.update({
         where: { id: invoice.supplierId },
         data: {

@@ -8,9 +8,51 @@ import { writeOutbox } from '../../sync/outbox-writer.js';
 
 const router = Router();
 
-// List Cash & Bank Accounts
+// List Cash & Bank Accounts (auto-ensure default Cash & Bank registers exist and rename legacy Habib Bank)
 router.get('/accounts', async (_req: Request, res: Response) => {
-  const accounts = await prisma.cashBankAccount.findMany({
+  let accounts = await prisma.cashBankAccount.findMany({
+    orderBy: { accountName: 'asc' },
+  });
+
+  // Rename any legacy Habib Bank entries to "Bank"
+  for (const acc of accounts) {
+    if (
+      acc.accountName.toLowerCase().includes('habib') ||
+      (acc.bankName && acc.bankName.toLowerCase().includes('habib'))
+    ) {
+      await prisma.cashBankAccount.update({
+        where: { id: acc.id },
+        data: { accountName: 'Bank', bankName: 'Bank' },
+      });
+    }
+  }
+
+  const hasCash = accounts.some((a) => a.accountType === 'CASH');
+  const hasBank = accounts.some((a) => a.accountType === 'BANK');
+
+  if (!hasCash) {
+    const cashGl = await prisma.chartOfAccounts.upsert({
+      where: { accountCode: '1010' },
+      update: {},
+      create: { accountCode: '1010', accountName: 'Cash in Shop Till', category: 'ASSET', isSystem: true },
+    });
+    await prisma.cashBankAccount.create({
+      data: { accountName: 'Shop Cash Drawer', accountType: 'CASH', glAccountId: cashGl.id },
+    });
+  }
+
+  if (!hasBank) {
+    const bankGl = await prisma.chartOfAccounts.upsert({
+      where: { accountCode: '1011' },
+      update: {},
+      create: { accountCode: '1011', accountName: 'Main Bank Current Account', category: 'ASSET', isSystem: true },
+    });
+    await prisma.cashBankAccount.create({
+      data: { accountName: 'Bank', accountType: 'BANK', bankName: 'Bank', glAccountId: bankGl.id },
+    });
+  }
+
+  accounts = await prisma.cashBankAccount.findMany({
     orderBy: { accountName: 'asc' },
   });
   return res.json({ success: true, data: accounts });

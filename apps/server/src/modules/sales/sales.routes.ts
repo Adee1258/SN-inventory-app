@@ -326,8 +326,8 @@ router.post('/', requireDeviceOrOwnerAuth, async (req: AuthenticatedRequest, res
       }
     }
 
-    // Update Customer Balance
-    if (remainingBalanceDec.greaterThan(0)) {
+    // Update Customer Balance (increments receivable or deducts from / adds to advance)
+    if (!remainingBalanceDec.isZero()) {
       await tx.customer.update({
         where: { id: customer.id },
         data: {

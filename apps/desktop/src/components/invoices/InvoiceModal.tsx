@@ -115,7 +115,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, typ
               <h1 className="text-xl font-black text-slate-900 tracking-tight">SN INVENTORY & COMMODITY ERP</h1>
               <p className="text-xs text-slate-600 font-medium">Wholesale Ghalla Mandi • Red Chilli, Turmeric, Coriander & Spices</p>
               <p className="text-[11px] text-slate-600 mt-0.5">Shop No. 24-B, Khwab-e-Bahar Block, New Gulshan Mandi, Multan.</p>
-              <p className="text-[11px] text-slate-700 font-semibold">Phone: 0333-6124693 | 0316-2222776</p>
+              <p className="text-[11px] text-slate-700 font-semibold">Phone: 03336124693 Shahid Nawab | 03045014860 Abbas Shahid</p>
             </div>
             <div className="text-right">
               <span className="inline-block px-3 py-1 bg-slate-900 text-white font-bold text-xs uppercase tracking-wider rounded">

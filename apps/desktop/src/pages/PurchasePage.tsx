@@ -938,15 +938,31 @@ export const PurchasePage: React.FC = () => {
                   {suppliers.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.code})</option>)}
                 </select>
               </div>
-              {selectedSupplier && (
-                <div className="flex flex-col text-xs pb-1">
-                  <span className="text-gray-400">Outstanding Payable (AP)</span>
-                  <span className={`font-mono font-bold text-sm ${parseFloat(selectedSupplier.currentBalanceOwn || '0') > 0 ? 'text-rose-500' : 'text-green-600'}`}>
-                    Rs. {parseFloat(selectedSupplier.currentBalanceOwn || '0').toFixed(2)}
-                  </span>
-                  {selectedSupplier.phone && <span className="text-gray-400 text-[10px]">{selectedSupplier.phone}</span>}
-                </div>
-              )}
+              {selectedSupplier && (() => {
+                const balOwn = parseFloat(selectedSupplier.currentBalanceOwn || '0');
+                const advance = Math.max(0, -balOwn);
+                const payable = Math.max(0, balOwn);
+                return (
+                  <div className="flex flex-col text-xs pb-1">
+                    {advance > 0 ? (
+                      <>
+                        <span className="text-emerald-700 font-semibold">Advance with Supplier (بیوپاری کے پاس ایڈوانس)</span>
+                        <span className="font-mono font-bold text-sm text-emerald-600">
+                          Rs. {advance.toFixed(2)}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="text-gray-400">Outstanding Payable (AP)</span>
+                        <span className={`font-mono font-bold text-sm ${payable > 0 ? 'text-rose-500' : 'text-green-600'}`}>
+                          Rs. {payable.toFixed(2)}
+                        </span>
+                      </>
+                    )}
+                    {selectedSupplier.phone && <span className="text-gray-400 text-[10px]">{selectedSupplier.phone}</span>}
+                  </div>
+                );
+              })()}
             </div>
           ) : (
             <div className="space-y-3">

@@ -243,8 +243,14 @@ export const PartiesPage: React.FC<{ type: 'customers' | 'suppliers' }> = ({ typ
             </div>
             <div className="card p-4">
               <span className="text-[10px] text-gray-400 uppercase font-semibold tracking-wide">Total Receivables (کل قابلِ وصول)</span>
-              <div className="text-lg font-bold font-mono text-rose-400 mt-1">
-                Rs. {customers.reduce((a, c) => a + parseFloat(c.currentBalance || '0'), 0).toFixed(2)}
+              <div className="text-lg font-bold font-mono text-rose-500 mt-1">
+                Rs. {customers.reduce((a, c) => a + Math.max(0, parseFloat(c.currentBalance || '0')), 0).toFixed(2)}
+              </div>
+            </div>
+            <div className="card p-4">
+              <span className="text-[10px] text-gray-400 uppercase font-semibold tracking-wide">Customer Advance (کل ایڈوانس)</span>
+              <div className="text-lg font-bold font-mono text-emerald-600 mt-1">
+                Rs. {customers.reduce((a, c) => a + Math.max(0, -parseFloat(c.currentBalance || '0')), 0).toFixed(2)}
               </div>
             </div>
           </>
@@ -257,13 +263,19 @@ export const PartiesPage: React.FC<{ type: 'customers' | 'suppliers' }> = ({ typ
             <div className="card p-4">
               <span className="text-[10px] text-gray-400 uppercase font-semibold tracking-wide">Own Stock AP (ذاتی مال بقایا)</span>
               <div className="text-lg font-bold font-mono text-sky-400 mt-1">
-                Rs. {suppliers.reduce((a, s) => a + parseFloat(s.currentBalanceOwn || '0'), 0).toFixed(2)}
+                Rs. {suppliers.reduce((a, s) => a + Math.max(0, parseFloat(s.currentBalanceOwn || '0')), 0).toFixed(2)}
               </div>
             </div>
             <div className="card p-4">
               <span className="text-[10px] text-gray-400 uppercase font-semibold tracking-wide">Consignment Payable (امانت بقایا)</span>
               <div className="text-lg font-bold font-mono text-amber-400 mt-1">
-                Rs. {suppliers.reduce((a, s) => a + parseFloat(s.currentBalanceConsignment || '0'), 0).toFixed(2)}
+                Rs. {suppliers.reduce((a, s) => a + Math.max(0, parseFloat(s.currentBalanceConsignment || '0')), 0).toFixed(2)}
+              </div>
+            </div>
+            <div className="card p-4">
+              <span className="text-[10px] text-gray-400 uppercase font-semibold tracking-wide">Supplier Advance (بیوپاری ایڈوانس)</span>
+              <div className="text-lg font-bold font-mono text-emerald-600 mt-1">
+                Rs. {suppliers.reduce((a, s) => a + Math.max(0, -parseFloat(s.currentBalanceOwn || '0')) + Math.max(0, -parseFloat(s.currentBalanceConsignment || '0')), 0).toFixed(2)}
               </div>
             </div>
           </>
@@ -311,11 +323,15 @@ export const PartiesPage: React.FC<{ type: 'customers' | 'suppliers' }> = ({ typ
                 <th className="table-th">Contact (فون)</th>
                 <th className="table-th">Address (پتہ)</th>
                 {isCustomer ? (
-                  <th className="table-th text-right">Receivable (موجودہ بقایا)</th>
+                  <>
+                    <th className="table-th text-right">Receivable (موجودہ بقایا)</th>
+                    <th className="table-th text-right text-emerald-700">Advance (ایڈوانس)</th>
+                  </>
                 ) : (
                   <>
                     <th className="table-th text-right text-sky-400">Own Stock AP (ذاتی مال)</th>
                     <th className="table-th text-right text-amber-400">Consignment (امانت بقایا)</th>
+                    <th className="table-th text-right text-emerald-700">Advance (ایڈوانس)</th>
                   </>
                 )}
                 <th className="table-th text-center w-24">Actions (عمل)</th>
@@ -324,18 +340,22 @@ export const PartiesPage: React.FC<{ type: 'customers' | 'suppliers' }> = ({ typ
             <tbody>
               {data.length === 0 ? (
                 <tr>
-                  <td colSpan={isCustomer ? 6 : 7} className="table-td text-center text-gray-400 italic py-10">
+                  <td colSpan={isCustomer ? 7 : 8} className="table-td text-center text-gray-400 italic py-10">
                     No {isCustomer ? 'customers' : 'suppliers'} registered yet. Click &quot;Register&quot; to add one. (ابھی کوئی پارٹی درج نہیں۔)
                   </td>
                 </tr>
               ) : filteredData.length === 0 ? (
                 <tr>
-                  <td colSpan={isCustomer ? 6 : 7} className="table-td text-center text-gray-400 italic py-10">
+                  <td colSpan={isCustomer ? 7 : 8} className="table-td text-center text-gray-400 italic py-10">
                     No party matched &quot;{searchQuery}&quot;. (کوئی پارٹی &quot;{searchQuery}&quot; سے نہیں ملی۔)
                   </td>
                 </tr>
               ) : isCustomer ? (
-                (filteredData as Customer[]).map((c) => (
+                (filteredData as Customer[]).map((c) => {
+                  const bal = parseFloat(c.currentBalance || '0');
+                  const receivable = Math.max(0, bal);
+                  const advance = Math.max(0, -bal);
+                  return (
                   <tr key={c.id} className="table-row">
                     <td className="table-td font-mono font-bold text-brand-400 text-[11px]">{c.code}</td>
                     <td className="table-td font-medium text-gray-900">{c.name}</td>
@@ -346,8 +366,17 @@ export const PartiesPage: React.FC<{ type: 'customers' | 'suppliers' }> = ({ typ
                       </div>
                     </td>
                     <td className="table-td text-gray-400 text-[11px]">{c.address || '—'}</td>
-                    <td className="table-td text-right font-mono font-bold text-gray-900">
-                      Rs. {parseFloat(c.currentBalance || '0').toFixed(2)}
+                    <td className={`table-td text-right font-mono font-bold ${receivable > 0 ? 'text-rose-600' : 'text-gray-900'}`}>
+                      Rs. {receivable.toFixed(2)}
+                    </td>
+                    <td className="table-td text-right font-mono font-bold">
+                      {advance > 0 ? (
+                        <span className="inline-block px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          Rs. {advance.toFixed(2)}
+                        </span>
+                      ) : (
+                        <span className="text-gray-400">Rs. 0.00</span>
+                      )}
                     </td>
                     <td className="table-td text-center">
                       <div className="flex items-center justify-center gap-1">
@@ -360,9 +389,16 @@ export const PartiesPage: React.FC<{ type: 'customers' | 'suppliers' }> = ({ typ
                       </div>
                     </td>
                   </tr>
-                ))
+                  );
+                })
               ) : (
-                (filteredData as Supplier[]).map((s) => (
+                (filteredData as Supplier[]).map((s) => {
+                  const balOwn = parseFloat(s.currentBalanceOwn || '0');
+                  const balCons = parseFloat(s.currentBalanceConsignment || '0');
+                  const payableOwn = Math.max(0, balOwn);
+                  const payableCons = Math.max(0, balCons);
+                  const advance = Math.max(0, -balOwn) + Math.max(0, -balCons);
+                  return (
                   <tr key={s.id} className="table-row">
                     <td className="table-td font-mono font-bold text-sky-400 text-[11px]">{s.code}</td>
                     <td className="table-td font-medium text-gray-900">{s.name}</td>
@@ -373,8 +409,17 @@ export const PartiesPage: React.FC<{ type: 'customers' | 'suppliers' }> = ({ typ
                       </div>
                     </td>
                     <td className="table-td text-gray-400 text-[11px]">{s.address || '—'}</td>
-                    <td className="table-td text-right font-mono font-bold text-sky-400">Rs. {parseFloat(s.currentBalanceOwn || '0').toFixed(2)}</td>
-                    <td className="table-td text-right font-mono font-bold text-amber-400">Rs. {parseFloat(s.currentBalanceConsignment || '0').toFixed(2)}</td>
+                    <td className="table-td text-right font-mono font-bold text-sky-400">Rs. {payableOwn.toFixed(2)}</td>
+                    <td className="table-td text-right font-mono font-bold text-amber-400">Rs. {payableCons.toFixed(2)}</td>
+                    <td className="table-td text-right font-mono font-bold">
+                      {advance > 0 ? (
+                        <span className="inline-block px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          Rs. {advance.toFixed(2)}
+                        </span>
+                      ) : (
+                        <span className="text-gray-400">Rs. 0.00</span>
+                      )}
+                    </td>
                     <td className="table-td text-center">
                       <div className="flex items-center justify-center gap-1">
                         <button onClick={() => handleEdit(s)} className="btn-ghost" title="Edit">
@@ -386,7 +431,8 @@ export const PartiesPage: React.FC<{ type: 'customers' | 'suppliers' }> = ({ typ
                       </div>
                     </td>
                   </tr>
-                ))
+                  );
+                })
               )}
             </tbody>
           </table>

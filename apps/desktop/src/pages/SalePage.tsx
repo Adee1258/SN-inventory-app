@@ -800,15 +800,31 @@ export const SalePage: React.FC = () => {
                   {customers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
               </div>
-              {selectedCustomer && (
-                <div className="flex flex-col text-xs pb-1">
-                  <span className="text-gray-400">Outstanding Balance (بقایا کھاتہ)</span>
-                  <span className={`font-mono font-bold text-sm ${parseFloat(selectedCustomer.currentBalance) > 0 ? 'text-rose-500' : 'text-green-600'}`}>
-                    Rs. {parseFloat(selectedCustomer.currentBalance).toFixed(2)}
-                  </span>
-                  {selectedCustomer.phone && <span className="text-gray-400 text-[10px]">{selectedCustomer.phone}</span>}
-                </div>
-              )}
+              {selectedCustomer && (() => {
+                const bal = parseFloat(selectedCustomer.currentBalance || '0');
+                const advance = Math.max(0, -bal);
+                const receivable = Math.max(0, bal);
+                return (
+                  <div className="flex flex-col text-xs pb-1">
+                    {advance > 0 ? (
+                      <>
+                        <span className="text-emerald-700 font-semibold">Advance Available (ایڈوانس موجود)</span>
+                        <span className="font-mono font-bold text-sm text-emerald-600">
+                          Rs. {advance.toFixed(2)}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="text-gray-400">Outstanding Balance (بقایا کھاتہ)</span>
+                        <span className={`font-mono font-bold text-sm ${receivable > 0 ? 'text-rose-500' : 'text-green-600'}`}>
+                          Rs. {receivable.toFixed(2)}
+                        </span>
+                      </>
+                    )}
+                    {selectedCustomer.phone && <span className="text-gray-400 text-[10px]">{selectedCustomer.phone}</span>}
+                  </div>
+                );
+              })()}
             </div>
           ) : (
             <div className="space-y-3">
@@ -1361,6 +1377,32 @@ export const SalePage: React.FC = () => {
                 <span className="font-mono">Rs. {grandTotal.toFixed(2)}</span>
               </div>
             )}
+            {selectedCustomer && parseFloat(selectedCustomer.currentBalance || '0') < 0 && (paymentMethod === 'CREDIT' || paymentMethod === 'PARTIAL') && (() => {
+              const adv = Math.abs(parseFloat(selectedCustomer.currentBalance || '0'));
+              const billDue = paymentMethod === 'CREDIT' ? grandTotal : Math.max(0, grandTotal - (parseFloat(paidAmount) || 0));
+              const cut = Math.min(adv, billDue);
+              const netAfter = billDue - cut;
+              const remAdv = adv - cut;
+              return (
+                <div className="mt-1 pt-1.5 border-t border-emerald-200 space-y-1 text-xs">
+                  <div className="flex justify-between text-emerald-700 font-semibold">
+                    <span>Advance Auto-Adjusted (ایڈوانس کٹوتی):</span>
+                    <span className="font-mono">- Rs. {cut.toFixed(2)}</span>
+                  </div>
+                  {netAfter > 0 ? (
+                    <div className="flex justify-between text-rose-600 font-bold">
+                      <span>Net Receivable (باقی بقایا):</span>
+                      <span className="font-mono">Rs. {netAfter.toFixed(2)}</span>
+                    </div>
+                  ) : (
+                    <div className="flex justify-between text-emerald-600 font-bold">
+                      <span>Remaining Advance (باقی ایڈوانس):</span>
+                      <span className="font-mono">Rs. {remAdv.toFixed(2)}</span>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </div>
         </div>
 

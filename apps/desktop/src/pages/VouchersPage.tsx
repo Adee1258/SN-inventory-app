@@ -453,10 +453,10 @@ export const VouchersPage: React.FC = () => {
                     >
                       <option value="">— Select Customer (گاہک منتخب کریں) —</option>
                       {customers.map((c) => {
-                        const bal = (c as any).currentBalance ?? c.currentBalanceOwn ?? '0.00';
+                        const bal = parseFloat((c as any).currentBalance ?? c.currentBalanceOwn ?? '0.00');
                         return (
                           <option key={c.id} value={c.id}>
-                            {c.name} ({c.code}) — Balance (بقایا): Rs. {bal}
+                            {c.name} ({c.code}) — {bal < 0 ? `Advance (ایڈوانس): Rs. ${Math.abs(bal).toFixed(2)}` : `Balance (بقایا): Rs. ${bal.toFixed(2)}`}
                           </option>
                         );
                       })}
@@ -726,11 +726,14 @@ export const VouchersPage: React.FC = () => {
                       className="form-select mt-1"
                     >
                       <option value="">— Select Customer (گاہک منتخب کریں) —</option>
-                      {customers.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name} ({c.code}) — Balance (بقایا): Rs. {c.currentBalanceOwn || (c as any).currentBalance || '0.00'}
-                        </option>
-                      ))}
+                      {customers.map((c) => {
+                        const bal = parseFloat(c.currentBalanceOwn || (c as any).currentBalance || '0.00');
+                        return (
+                          <option key={c.id} value={c.id}>
+                            {c.name} ({c.code}) — {bal < 0 ? `Advance (ایڈوانس): Rs. ${Math.abs(bal).toFixed(2)}` : `Balance (بقایا): Rs. ${bal.toFixed(2)}`}
+                          </option>
+                        );
+                      })}
                     </select>
 
                     {/* Customer Balance Preview Card */}
@@ -738,11 +741,14 @@ export const VouchersPage: React.FC = () => {
                       const selectedCust = customers.find((c) => c.id === Number(paymentPartyId));
                       if (!selectedCust) return null;
                       const balVal = (selectedCust as any).currentBalance || selectedCust.currentBalanceOwn || '0.00';
+                      const balNum = parseFloat(balVal);
                       return (
                         <div className="mt-2 p-2.5 rounded-xl border border-purple-200 bg-purple-50 flex items-center justify-between text-xs">
                           <div>
-                            <span className="text-purple-800 font-semibold">Customer Receivable (گاہک کا بقایا کھاتہ): </span>
-                            <span className="font-mono font-bold text-sm ml-1 text-purple-900">Rs. {balVal}</span>
+                            <span className="text-purple-800 font-semibold">
+                              {balNum < 0 ? 'Customer Advance (گاہک کا ایڈوانس): ' : 'Customer Receivable (گاہک کا بقایا کھاتہ): '}
+                            </span>
+                            <span className="font-mono font-bold text-sm ml-1 text-purple-900">Rs. {Math.abs(balNum).toFixed(2)}</span>
                           </div>
                           {parseFloat(balVal) !== 0 && (
                             <button
@@ -867,12 +873,14 @@ export const VouchersPage: React.FC = () => {
                           ? (commSups.length > 0 ? commSups : suppliers)
                           : suppliers;
                         return listSups.map((s) => {
-                          const bal = paymentMode === 'COMMISSION_SUPPLIER'
-                            ? (s.currentBalanceConsignment || '0.00')
-                            : (s.currentBalanceOwn || '0.00');
+                          const bal = parseFloat(
+                            paymentMode === 'COMMISSION_SUPPLIER'
+                              ? (s.currentBalanceConsignment || '0.00')
+                              : (s.currentBalanceOwn || '0.00')
+                          );
                           return (
                             <option key={s.id} value={s.id}>
-                              {s.name} ({s.code}) — Balance (بقایا): Rs. {bal}
+                              {s.name} ({s.code}) — {bal < 0 ? `Advance (ایڈوانس): Rs. ${Math.abs(bal).toFixed(2)}` : `Balance (بقایا): Rs. ${bal.toFixed(2)}`}
                             </option>
                           );
                         });
@@ -886,6 +894,7 @@ export const VouchersPage: React.FC = () => {
                       const balVal = paymentMode === 'COMMISSION_SUPPLIER'
                         ? selectedSup.currentBalanceConsignment || '0.00'
                         : selectedSup.currentBalanceOwn || '0.00';
+                      const balNum = parseFloat(balVal);
                       const isComm = paymentMode === 'COMMISSION_SUPPLIER';
 
                       return (
@@ -894,10 +903,12 @@ export const VouchersPage: React.FC = () => {
                         }`}>
                           <div>
                             <span className={isComm ? 'text-green-800 font-semibold' : 'text-blue-800 font-semibold'}>
-                              {isComm ? 'Consignment Payable (امانت مال واجب الادا): ' : 'Trade Payable (دکان واجب الادا): '}
+                              {balNum < 0
+                                ? (isComm ? 'Consignment Advance (امانت ایڈوانس): ' : 'Supplier Advance (بیوپاری ایڈوانس): ')
+                                : (isComm ? 'Consignment Payable (امانت مال واجب الادا): ' : 'Trade Payable (دکان واجب الادا): ')}
                             </span>
                             <span className={`font-mono font-bold text-sm ml-1 ${isComm ? 'text-green-900' : 'text-blue-900'}`}>
-                              Rs. {balVal}
+                              Rs. {Math.abs(balNum).toFixed(2)}
                             </span>
                           </div>
                           {parseFloat(balVal) > 0 && (

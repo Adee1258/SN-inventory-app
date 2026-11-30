@@ -205,12 +205,16 @@ async function main() {
     if (!existingBank) {
       await prisma.cashBankAccount.create({
         data: {
-          accountName: 'Habib Bank Mandi Branch',
+          accountName: 'Bank',
           accountType: 'BANK',
-          bankName: 'Habib Bank Limited',
-          accountNumber: 'PK12HABB00012345678901',
+          bankName: 'Bank',
           glAccountId: bankGl.id,
         },
+      });
+    } else if (existingBank.accountName.toLowerCase().includes('habib')) {
+      await prisma.cashBankAccount.update({
+        where: { id: existingBank.id },
+        data: { accountName: 'Bank', bankName: 'Bank' },
       });
     }
   }
