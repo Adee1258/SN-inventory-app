@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import {
   Settings,
   Scale,
@@ -99,10 +99,10 @@ export const SettingsPage: React.FC = () => {
         default_commission_pct: defaultCommissionPct,
       });
 
-      setSavedMsg('Settings aur tamam items ke Mann/Bora conversion weights kamyabi se save ho gaye!');
+      setSavedMsg('ترتیبات اور تمام اجناس کے من/بوری وزن کامیابی سے محفوظ ہو گئے!');
       setTimeout(() => setSavedMsg(null), 5000);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Settings save karne mein masla pesh aya';
+      const msg = err instanceof Error ? err.message : 'ترتیبات محفوظ کرنے میں خرابی پیش آئی';
       setErrorMsg(msg);
     } finally {
       setSaving(false);
@@ -116,22 +116,22 @@ export const SettingsPage: React.FC = () => {
     setCredErrorMsg(null);
 
     if (!currentPassword) {
-      setCredErrorMsg('Tasdeeq ke liye apna mojooda (current) password likhein.');
+      setCredErrorMsg('تصدیق کے لیے اپنا موجودہ پاس ورڈ لکھیں۔');
       return;
     }
 
     if (newPassword && newPassword !== confirmPassword) {
-      setCredErrorMsg('Naya password aur confirm password aapas mein match nahi kar rahe.');
+      setCredErrorMsg('نیا پاس ورڈ اور تصدیقی پاس ورڈ ایک جیسے نہیں ہیں۔');
       return;
     }
 
     if (newPassword && newPassword.length < 4) {
-      setCredErrorMsg('Naya password kam az kam 4 characters ka hona chahiye.');
+      setCredErrorMsg('نیا پاس ورڈ کم از کم 4 حروف کا ہونا چاہیے۔');
       return;
     }
 
     if (!newUsername.trim() && !newPassword) {
-      setCredErrorMsg('Naya username ya naya password likhein.');
+      setCredErrorMsg('نیا یوزر نیم یا نیا پاس ورڈ لکھیں۔');
       return;
     }
 
@@ -153,13 +153,13 @@ export const SettingsPage: React.FC = () => {
         window.dispatchEvent(new CustomEvent('erp_user_updated', { detail: res.data.username }));
       }
 
-      setCredSuccessMsg(res.message || 'Username aur password kamyabi se tabdeel ho gaye!');
+      setCredSuccessMsg(res.message || 'یوزر نیم aur password kamyabi se tabdeel ho gaye!');
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
       setTimeout(() => setCredSuccessMsg(null), 6000);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Credentials change karne mein masla pesh aya';
+      const msg = err instanceof Error ? err.message : 'لاگ ان معلومات تبدیل کرنے میں خرابی پیش آئی';
       setCredErrorMsg(msg);
     } finally {
       setCredSaving(false);
@@ -169,8 +169,8 @@ export const SettingsPage: React.FC = () => {
   return (
     <div className="page-wrapper">
       <div>
-        <h1 className="page-title"><Settings className="w-5 h-5 text-brand-400" /> Application &amp; Mandi Configuration (سیٹنگز اور منڈی ترتیبات)</h1>
-        <p className="page-subtitle">Configure unit standards, commission defaults, login security (وزن، کمیشن اور سیکیورٹی کی ترتیبات)</p>
+        <h1 className="page-title"><Settings className="w-5 h-5 text-brand-400" /> ترتیبات و منڈی کنفیگریشن</h1>
+        <p className="page-subtitle">وزن، کمیشن اور لاگ ان سیکیورٹی کی ترتیبات</p>
       </div>
 
       {savedMsg && (
@@ -190,7 +190,7 @@ export const SettingsPage: React.FC = () => {
       {loading ? (
         <div className="flex items-center justify-center p-12 text-gray-400 gap-2">
           <RefreshCw className="w-5 h-5 animate-spin text-brand-500" />
-          <span>Settings load ho rahi hain...</span>
+          <span>ترتیبات لوڈ ہو رہی ہیں…</span>
         </div>
       ) : (
         <div className="space-y-6 max-w-4xl">
@@ -198,31 +198,31 @@ export const SettingsPage: React.FC = () => {
           <form onSubmit={handleSave} className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {/* Business Identity */}
             <div className="card p-5 space-y-4">
-              <h3 className="section-title"><Building2 className="w-4 h-4 text-brand-400" /> Business Identity (کاروبار کی تفصیل)</h3>
+              <h3 className="section-title"><Building2 className="w-4 h-4 text-brand-400" /> کاروبار کی شناخت</h3>
               <div>
-                <label className="form-label">Business Name (کاروبار کا نام)</label>
+                <label className="form-label">کاروبار کا نام</label>
                 <input type="text" value={businessName} onChange={(e) => setBusinessName(e.target.value)} className="form-input" required />
               </div>
               <div>
-                <label className="form-label">Owner / Administrator Name (مالک کا نام)</label>
+                <label className="form-label">مالک / ایڈمن کا نام</label>
                 <input type="text" value={ownerName} onChange={(e) => setOwnerName(e.target.value)} className="form-input" required />
               </div>
               <div>
-                <label className="form-label">Mandi Yard Location (منڈی کا پتہ)</label>
+                <label className="form-label">منڈی کا پتہ</label>
                 <input type="text" value={mandiLocation} onChange={(e) => setMandiLocation(e.target.value)} className="form-input" required />
               </div>
             </div>
 
             {/* Unit Standards */}
             <div className="card p-5 space-y-4">
-              <h3 className="section-title"><Scale className="w-4 h-4 text-amber-400" /> Unit Standards &amp; Weights (وزن اور اکائی)</h3>
+              <h3 className="section-title"><Scale className="w-4 h-4 text-amber-400" /> اکائی اور وزن کے معیار</h3>
               <div>
-                <label className="form-label">Internal Base Unit (بنیادی اکائی)</label>
+                <label className="form-label">بنیادی اکائی</label>
                 <input type="text" disabled value={baseUnit} className="form-input opacity-50 cursor-not-allowed font-mono" />
-                <p className="text-[10px] text-gray-400 mt-1">Standard base unit across the entire ERP database is Kilogram (KG).</p>
+                <p className="text-[10px] text-gray-400 mt-1">پورے نظام میں بنیادی اکائی کلوگرام (KG) ہے۔</p>
               </div>
               <div>
-                <label className="form-label">Standard Mann in KG (ایک من میں کلو)</label>
+                <label className="form-label">ایک من میں کلوگرام</label>
                 <input
                   type="number"
                   step="any"
@@ -232,12 +232,12 @@ export const SettingsPage: React.FC = () => {
                   onChange={(e) => setDefaultMannWeight(e.target.value)}
                   className="form-input font-mono font-bold text-gray-900"
                 />
-                <p className="text-[10px] text-gray-500 mt-1">Default Maund weight (jaise 40 ya 50 KG). App mein Mann chunne par 1 Mann = itne KG hisaab hoga.</p>
+                <p className="text-[10px] text-gray-500 mt-1">ایک من کا وزن (مثلاً 40 یا 50 کلو)۔ من منتخب کرنے پر یہ وزن استعمال ہوگا۔</p>
               </div>
               <div>
                 <label className="form-label flex items-center gap-1.5">
                   <Package className="w-3.5 h-3.5 text-brand-500" />
-                  Standard Bag / Bora in KG (ایک بوری میں کلو)
+                  ایک بوری میں کلوگرام
                 </label>
                 <input
                   type="number"
@@ -248,10 +248,10 @@ export const SettingsPage: React.FC = () => {
                   onChange={(e) => setDefaultBagWeight(e.target.value)}
                   className="form-input font-mono font-bold text-gray-900"
                 />
-                <p className="text-[10px] text-gray-500 mt-1">Har item ke Bora/Bag ka standard weight (jaise 20 ya 50 KG). App mein Bora chunne par 1 Bora = itne KG hisaab hoga.</p>
+                <p className="text-[10px] text-gray-500 mt-1">ہر جنس کی بوری کا وزن (مثلاً 20 یا 50 کلو)۔ بوری منتخب کرنے پر یہ وزن استعمال ہوگا۔</p>
               </div>
               <div>
-                <label className="form-label">Default Commission % (کمیشن فیصد)</label>
+                <label className="form-label">کمیشن کی ڈیفالٹ شرح (%)</label>
                 <input
                   type="number"
                   step="any"
@@ -273,12 +273,12 @@ export const SettingsPage: React.FC = () => {
                 {saving ? (
                   <>
                     <RefreshCw className="w-4 h-4 animate-spin" />
-                    <span>Saving… (محفوظ ہو رہا ہے…)</span>
+                    <span>محفوظ ہو رہا ہے…</span>
                   </>
                 ) : (
                   <>
                     <CheckCircle className="w-4 h-4" />
-                    <span>Save Configuration (ترتیبات محفوظ کریں)</span>
+                    <span>ترتیبات محفوظ کریں</span>
                   </>
                 )}
               </button>
@@ -291,15 +291,15 @@ export const SettingsPage: React.FC = () => {
               <div>
                 <h3 className="section-title flex items-center gap-2">
                   <ShieldCheck className="w-5 h-5 text-brand-500" />
-                  Admin Credentials (Username &amp; Password)
+                  ایڈمن لاگ ان معلومات
                 </h3>
                 <p className="text-xs text-gray-500 mt-0.5">
-                  App mein login karne ke liye apna username aur password yahan se tabdeel karein.
+                  ایپ میں لاگ ان کے لیے اپنا یوزر نیم اور پاس ورڈ یہاں سے تبدیل کریں۔
                 </p>
               </div>
               <span className="badge-green flex items-center gap-1.5 text-xs">
                 <User className="w-3.5 h-3.5" />
-                Active User: <strong className="font-mono">{currentUsername}</strong>
+                فعال یوزر: <strong className="font-mono">{currentUsername}</strong>
               </span>
             </div>
 
@@ -319,11 +319,11 @@ export const SettingsPage: React.FC = () => {
 
             <form onSubmit={handleUpdateCredentials} className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/* Username */}
+                {/* یوزر نیم */}
                 <div>
                   <label className="form-label flex items-center gap-1.5">
                     <User className="w-3.5 h-3.5 text-gray-400" />
-                    Username
+                    یوزر نیم
                   </label>
                   <input
                     type="text"
@@ -333,14 +333,14 @@ export const SettingsPage: React.FC = () => {
                     className="form-input font-medium"
                     placeholder="admin"
                   />
-                  <p className="text-[10px] text-gray-400 mt-1">Kam az kam 3 characters ka username.</p>
+                  <p className="text-[10px] text-gray-400 mt-1">کم از کم 3 حروف کا یوزر نیم ہونا چاہیے۔</p>
                 </div>
 
                 {/* Current Password */}
                 <div>
                   <label className="form-label flex items-center gap-1.5">
                     <KeyRound className="w-3.5 h-3.5 text-amber-500" />
-                    Mojooda (Current) Password *
+                    موجودہ پاس ورڈ *
                   </label>
                   <div className="relative">
                     <input
@@ -349,7 +349,7 @@ export const SettingsPage: React.FC = () => {
                       value={currentPassword}
                       onChange={(e) => setCurrentPassword(e.target.value)}
                       className="form-input pr-10"
-                      placeholder="Purana password likhein"
+                      placeholder="پرانا پاس ورڈ لکھیں"
                     />
                     <button
                       type="button"
@@ -359,14 +359,14 @@ export const SettingsPage: React.FC = () => {
                       {showPasswords ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
                   </div>
-                  <p className="text-[10px] text-gray-400 mt-1">Tasdeeq ke liye mojooda password likhna zaroori hai.</p>
+                  <p className="text-[10px] text-gray-400 mt-1">تبدیلی کے لیے موجودہ پاس ورڈ لازمی ہے۔</p>
                 </div>
 
                 {/* New Password */}
                 <div>
                   <label className="form-label flex items-center gap-1.5">
                     <Lock className="w-3.5 h-3.5 text-brand-500" />
-                    Naya Password (Optional)
+                    نیا پاس ورڈ (اختیاری)
                   </label>
                   <div className="relative">
                     <input
@@ -374,7 +374,7 @@ export const SettingsPage: React.FC = () => {
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
                       className="form-input pr-10"
-                      placeholder="Naya password likhein"
+                      placeholder="نیا پاس ورڈ لکھیں"
                     />
                     <button
                       type="button"
@@ -384,14 +384,14 @@ export const SettingsPage: React.FC = () => {
                       {showPasswords ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
                   </div>
-                  <p className="text-[10px] text-gray-400 mt-1">Agar password change nahi karna to khali chhor dein.</p>
+                  <p className="text-[10px] text-gray-400 mt-1">اگر پاس ورڈ تبدیل نہیں کرنا تو خالی چھوڑ دیں۔</p>
                 </div>
 
                 {/* Confirm New Password */}
                 <div>
                   <label className="form-label flex items-center gap-1.5">
                     <Lock className="w-3.5 h-3.5 text-brand-500" />
-                    Confirm Naya Password
+                    نیا پاس ورڈ تصدیق کریں
                   </label>
                   <div className="relative">
                     <input
@@ -399,7 +399,7 @@ export const SettingsPage: React.FC = () => {
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       className="form-input pr-10"
-                      placeholder="Dobara naya password likhein"
+                      placeholder="نیا پاس ورڈ دوبارہ لکھیں"
                     />
                     <button
                       type="button"
@@ -409,7 +409,7 @@ export const SettingsPage: React.FC = () => {
                       {showPasswords ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
                   </div>
-                  <p className="text-[10px] text-gray-400 mt-1">Naye password ki dobara tasdeeq.</p>
+                  <p className="text-[10px] text-gray-400 mt-1">نئے پاس ورڈ کی دوبارہ تصدیق۔</p>
                 </div>
               </div>
 
@@ -422,12 +422,12 @@ export const SettingsPage: React.FC = () => {
                   {credSaving ? (
                     <>
                       <RefreshCw className="w-4 h-4 animate-spin" />
-                      <span>Updating Credentials...</span>
+                      <span>تبدیل ہو رہا ہے…</span>
                     </>
                   ) : (
                     <>
                       <KeyRound className="w-4 h-4" />
-                      <span>Update Username &amp; Password</span>
+                      <span>Update یوزر نیم &amp; Password</span>
                     </>
                   )}
                 </button>
@@ -437,14 +437,14 @@ export const SettingsPage: React.FC = () => {
 
           {/* Network Setup */}
           <div className="card p-5 space-y-4">
-            <h3 className="section-title"><Server className="w-4 h-4 text-sky-400" /> LAN Workstation &amp; Network Setup</h3>
+            <h3 className="section-title"><Server className="w-4 h-4 text-sky-400" /> LAN نیٹ ورک سیٹ اپ</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="p-4 rounded-xl bg-gray-50 border border-gray-200 space-y-2">
                 <div className="flex items-center gap-2 text-sm font-semibold text-gray-800">
                   <Smartphone className="w-4 h-4 text-brand-400" />
-                  Shop LAN Workstation Pairing
+                  دکان LAN ورک سٹیشن
                 </div>
-                <p className="text-[11px] text-gray-500">LAN client terminals connect to this main PC via local IP address.</p>
+                <p className="text-[11px] text-gray-500">LAN کلائنٹ ٹرمینلز اس PC سے لوکل IP ایڈریس کے ذریعے جڑتے ہیں۔</p>
                 <div className="text-[11px] font-mono text-brand-400 bg-gray-100 px-3 py-2 rounded-lg border border-gray-200">
                   Local API: http://localhost:4000/api/v1
                 </div>
@@ -452,15 +452,15 @@ export const SettingsPage: React.FC = () => {
               <div className="p-4 rounded-xl bg-gray-50 border border-gray-200 space-y-2">
                 <div className="flex items-center gap-2 text-sm font-semibold text-gray-800">
                   <Globe className="w-4 h-4 text-sky-400" />
-                  Server Status
+                  سرور حالت
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-brand-400 animate-pulse" />
-                  <span className="text-xs text-gray-500">Local server running on port 4000</span>
+                  <span className="text-xs text-gray-500">لوکل سرور پورٹ 4000 پر چل رہا ہے</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-sky-400" />
-                  <span className="text-xs text-gray-500">Database connected (PostgreSQL)</span>
+                  <span className="text-xs text-gray-500">ڈیٹا بیس منسلک ہے (PostgreSQL)</span>
                 </div>
               </div>
             </div>
@@ -470,3 +470,5 @@ export const SettingsPage: React.FC = () => {
     </div>
   );
 };
+
+

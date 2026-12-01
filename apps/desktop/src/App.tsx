@@ -188,40 +188,40 @@ export function App() {
   const getModuleTitle = () => {
     switch (activeModule) {
       case 'dashboard':
-        return 'Overview Dashboard';
+        return 'مرکزی ڈیش بورڈ';
       case 'raw_material':
-        return 'Raw Material / Opening Inventory';
+        return 'خام مال اور ابتدائی اسٹاک';
       case 'purchase':
-        return 'Purchase Management (Own Stock)';
+        return 'خریداری کاؤنٹر (اپنا مال)';
       case 'sale':
-        return 'Sale Counter (Common Wholesale)';
+        return 'فروخت کاؤنٹر (ہول سیل)';
       case 'inventory':
-        return 'Central Inventory & FIFO Batches';
+        return 'مرکزی اسٹاک اور بیچز';
       case 'customers':
-        return 'Customer Master & Statements';
+        return 'گاہکوں کا ریکارڈ اور کھاتہ';
       case 'suppliers':
-        return 'Supplier Master & Payables';
+        return 'سپلائرز کا ریکارڈ اور واجبات';
       case 'commission':
-        return 'Commission & Consignment Management';
+        return 'کمیشن اور امانت مال سیکشن';
       case 'accounts':
-        return 'General Ledger & Statements';
+        return 'اکاؤنٹس اور مالیاتی کھاتے';
       case 'vouchers':
-        return 'Receipts & Payments';
+        return 'وصولی اور ادائیگی واؤچرز';
       case 'ledger':
-        return 'General & Product Ledger (Khaata Book)';
+        return 'روزنامچہ اور جنرل کھاتہ';
       case 'employees':
-        return 'Employees Registry';
+        return 'ملازمین کا ریکارڈ';
       case 'reports':
-        return 'Reports Center';
+        return 'مالیاتی و کاروباری رپورٹس';
       case 'settings':
-        return 'System & Unit Settings';
+        return 'سسٹم اور یونٹ ترتیبات';
       default:
-        return 'Wholesale ERP';
+        return 'ایس این انوینٹری سسٹم';
     }
   };
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-gray-100 text-gray-800 font-sans">
+    <div dir="rtl" className="flex h-screen w-screen overflow-hidden bg-gray-100 text-gray-800 font-sans">
       {/* Owner Login Modal temporarily disabled on home */}
       {/* {!authToken && <LoginModal onSuccess={handleLoginSuccess} />} */}
 
@@ -229,7 +229,7 @@ export function App() {
       <Sidebar
         activeModule={activeModule}
         onSelectModule={setActiveModule}
-        businessName="SN Inventory ERP"
+        businessName="ایس این انوینٹری"
         ownerName={username}
       />
 

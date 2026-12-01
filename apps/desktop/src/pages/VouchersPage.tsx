@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react';
+﻿import React, { useEffect, useState, useMemo } from 'react';
 import {
   CreditCard,
   CheckCircle,
@@ -139,9 +139,9 @@ export const VouchersPage: React.FC = () => {
   const handleDelete = (id: number, voucherNum: string, type: 'receipt' | 'payment') => {
     setConfirmDialog({
       isOpen: true,
-      title: 'Delete Voucher (واؤچر حذف کریں)',
+      title: 'واؤچر حذف کریں',
       message: `Delete and reverse voucher "${voucherNum}"? (واؤچر "${voucherNum}" حذف اور ریورس کریں؟)\n\nCash balance and GL entries will be reversed.`,
-      confirmLabel: 'Yes, Delete (جی ہاں، حذف کریں)',
+      confirmLabel: 'جی ہاں، حذف کریں',
       isDestructive: true,
       onConfirm: async () => {
         // Optimistic UI update: instantly remove from the respective list
@@ -155,7 +155,7 @@ export const VouchersPage: React.FC = () => {
           setStatusMsg({ type: 'success', text: `Voucher ${voucherNum} reversed and deleted.` });
           loadData();
         } catch (err: unknown) {
-          setStatusMsg({ type: 'error', text: err instanceof Error ? err.message : 'Delete failed' });
+          setStatusMsg({ type: 'error', text: err instanceof Error ? err.message : 'حذف کرنے میں ناکامی' });
           loadData();
         }
       },
@@ -169,12 +169,12 @@ export const VouchersPage: React.FC = () => {
     setStatusMsg(null);
 
     // narration is required (min 1) by server schema — ensure non-empty
-    const finalNarration = narration.trim() || (activeTab === 'receipt' ? 'Cash receipt voucher' : 'Cash payment voucher');
+    const finalNarration = narration.trim() || (activeTab === 'receipt' ? 'وصولی واؤچر' : 'ادائیگی واؤچر');
 
     try {
       if (activeTab === 'receipt') {
         if (!creditAccountId) {
-          setStatusMsg({ type: 'error', text: 'Please select a Credit GL Account.' });
+          setStatusMsg({ type: 'error', text: 'کریڈٹ کھاتہ منتخب کریں۔' });
           return;
         }
         await api.post('/vouchers/receipts', {
@@ -187,10 +187,10 @@ export const VouchersPage: React.FC = () => {
           creditAccountId: Number(creditAccountId),
           narration: finalNarration,
         });
-        setStatusMsg({ type: 'success', text: 'Receipt voucher posted! Cash updated and journal created.' });
+        setStatusMsg({ type: 'success', text: 'وصولی واؤچر محفوظ! نقد اور کھاتے اپڈیٹ ہو گئے۔' });
       } else {
         if (!debitAccountId) {
-          setStatusMsg({ type: 'error', text: 'Please select a Debit GL Account.' });
+          setStatusMsg({ type: 'error', text: 'ڈیبٹ کھاتہ منتخب کریں۔' });
           return;
         }
         await api.post('/vouchers/payments', {
@@ -202,7 +202,7 @@ export const VouchersPage: React.FC = () => {
           debitAccountId: Number(debitAccountId),
           narration: finalNarration,
         });
-        setStatusMsg({ type: 'success', text: 'Payment voucher posted! Cash deducted and journal created.' });
+        setStatusMsg({ type: 'success', text: 'ادائیگی واؤچر محفوظ! نقد کم اور کھاتے اپڈیٹ ہو گئے۔' });
       }
 
       // reset amount & narration, keep date & account
@@ -242,10 +242,10 @@ export const VouchersPage: React.FC = () => {
       <div>
         <h1 className="page-title">
           <CreditCard className="w-5 h-5 text-brand-600" />
-          Cash &amp; Bank Vouchers (کیش اور بینک واؤچرز)
+          نقد اور بینک واؤچرز
         </h1>
         <p className="page-subtitle">
-          Official cash inflows and outflows • Double-entry journal auto-posted (نقدی کی آمد و خرچ • خودکار کھاتہ اندراج)
+          نقدی کی آمد و خرچ • خودکار دہرا اندراج کھاتہ
         </p>
       </div>
 
@@ -269,7 +269,7 @@ export const VouchersPage: React.FC = () => {
               </div>
               <div>
                 <span className="text-[10px] text-gray-500 uppercase font-semibold tracking-wide">
-                  {acc.accountType} Register ({acc.accountType === 'BANK' ? 'بینک کھاتہ' : 'نقد کھاتہ'})
+                  {acc.accountType === 'BANK' ? 'بینک' : 'نقد'} رجسٹر
                 </span>
                 <div className="text-sm font-bold text-gray-800">{acc.accountName}</div>
               </div>
@@ -296,7 +296,7 @@ export const VouchersPage: React.FC = () => {
               className={`tab-btn flex items-center gap-1.5 ${activeTab === 'receipt' ? 'tab-btn-active' : 'tab-btn-inactive'}`}
             >
               <ArrowDownLeft className="w-3.5 h-3.5" />
-              Receipt (وصولی)
+              وصولی
             </button>
             <button
               type="button"
@@ -304,7 +304,7 @@ export const VouchersPage: React.FC = () => {
               className={`tab-btn flex items-center gap-1.5 ${activeTab === 'payment' ? 'bg-rose-600 text-white shadow-sm' : 'tab-btn-inactive'}`}
             >
               <ArrowUpRight className="w-3.5 h-3.5" />
-              Payment (ادائیگی)
+              ادائیگی
             </button>
           </div>
 
@@ -312,7 +312,7 @@ export const VouchersPage: React.FC = () => {
 
             {/* Date */}
             <div>
-              <label className="form-label">Date (تاریخ)</label>
+              <label className="form-label">تاریخ</label>
               <input
                 type="date"
                 required
@@ -324,17 +324,17 @@ export const VouchersPage: React.FC = () => {
 
             {/* Cash/Bank Register */}
             <div>
-              <label className="form-label">Cash / Bank Register (کیش / بینک کھاتہ)</label>
+              <label className="form-label">نقد / بینک رجسٹر</label>
               <select
                 required
                 value={cashBankAccountId}
                 onChange={(e) => setCashBankAccountId(e.target.value)}
                 className="form-select"
               >
-                <option value="">— Select Register (کھاتہ منتخب کریں) —</option>
+                <option value="">— کھاتہ منتخب کریں —</option>
                 {accounts.map((a) => (
                   <option key={a.id} value={a.id}>
-                    {a.accountName} ({a.accountType}) — Rs. {a.currentBalance}
+                    {a.accountName} ({a.accountType === 'BANK' ? 'بینک' : 'نقد'}) — Rs. {a.currentBalance}
                   </option>
                 ))}
               </select>
@@ -344,7 +344,7 @@ export const VouchersPage: React.FC = () => {
             {activeTab === 'receipt' && (
               <>
                 <div>
-                  <label className="form-label text-xs font-bold text-gray-700">Received From (وصولی کس سے؟)</label>
+                  <label className="form-label text-xs font-bold text-gray-700">وصولی کس سے؟</label>
                   <div className="grid grid-cols-2 md:grid-cols-5 gap-1 bg-gray-100 p-1 rounded-xl border border-gray-200 mt-1 text-xs">
                     <button
                       type="button"
@@ -355,13 +355,12 @@ export const VouchersPage: React.FC = () => {
                         const gl1020 = glAccounts.find((a) => a.accountCode === '1020');
                         if (gl1020) setCreditAccountId(String(gl1020.id));
                       }}
-                      className={`py-1.5 px-2 rounded-lg font-bold transition-all cursor-pointer text-center ${
-                        receiptMode === 'CUSTOMER'
-                          ? 'bg-brand-600 text-white shadow-xs'
-                          : 'text-gray-600 hover:text-gray-900'
-                      }`}
+                      className={`py-1.5 px-2 rounded-lg font-bold transition-all cursor-pointer text-center ${receiptMode === 'CUSTOMER'
+                        ? 'bg-brand-600 text-white shadow-xs'
+                        : 'text-gray-600 hover:text-gray-900'
+                        }`}
                     >
-                      Customer (گاہک)
+                      گاہک
                     </button>
 
                     <button
@@ -373,13 +372,12 @@ export const VouchersPage: React.FC = () => {
                         const gl1030 = glAccounts.find((a) => a.accountCode === '1030');
                         if (gl1030) setCreditAccountId(String(gl1030.id));
                       }}
-                      className={`py-1.5 px-2 rounded-lg font-bold transition-all cursor-pointer text-center ${
-                        receiptMode === 'EMPLOYEE'
-                          ? 'bg-amber-600 text-white shadow-xs'
-                          : 'text-gray-600 hover:text-gray-900'
-                      }`}
+                      className={`py-1.5 px-2 rounded-lg font-bold transition-all cursor-pointer text-center ${receiptMode === 'EMPLOYEE'
+                        ? 'bg-amber-600 text-white shadow-xs'
+                        : 'text-gray-600 hover:text-gray-900'
+                        }`}
                     >
-                      Staff Return (ملازم واپسی)
+                      ملازم واپسی
                     </button>
 
                     <button
@@ -391,13 +389,12 @@ export const VouchersPage: React.FC = () => {
                         const gl2020 = glAccounts.find((a) => a.accountCode === '2020');
                         if (gl2020) setCreditAccountId(String(gl2020.id));
                       }}
-                      className={`py-1.5 px-2 rounded-lg font-bold transition-all cursor-pointer text-center ${
-                        receiptMode === 'COMMISSION_SUPPLIER'
-                          ? 'bg-green-600 text-white shadow-xs'
-                          : 'text-gray-600 hover:text-gray-900'
-                      }`}
+                      className={`py-1.5 px-2 rounded-lg font-bold transition-all cursor-pointer text-center ${receiptMode === 'COMMISSION_SUPPLIER'
+                        ? 'bg-green-600 text-white shadow-xs'
+                        : 'text-gray-600 hover:text-gray-900'
+                        }`}
                     >
-                      Commission Supplier (کمیشن بیوپاری)
+                      کمیشن بیوپاری
                     </button>
 
                     <button
@@ -409,13 +406,12 @@ export const VouchersPage: React.FC = () => {
                         const gl2010 = glAccounts.find((a) => a.accountCode === '2010');
                         if (gl2010) setCreditAccountId(String(gl2010.id));
                       }}
-                      className={`py-1.5 px-2 rounded-lg font-bold transition-all cursor-pointer text-center ${
-                        receiptMode === 'TRADE_SUPPLIER'
-                          ? 'bg-blue-600 text-white shadow-xs'
-                          : 'text-gray-600 hover:text-gray-900'
-                      }`}
+                      className={`py-1.5 px-2 rounded-lg font-bold transition-all cursor-pointer text-center ${receiptMode === 'TRADE_SUPPLIER'
+                        ? 'bg-blue-600 text-white shadow-xs'
+                        : 'text-gray-600 hover:text-gray-900'
+                        }`}
                     >
-                      Trade Supplier (دکان بیوپاری)
+                      دکان بیوپاری
                     </button>
 
                     <button
@@ -427,36 +423,35 @@ export const VouchersPage: React.FC = () => {
                         const gl4030 = glAccounts.find((a) => a.accountCode === '4030');
                         if (gl4030) setCreditAccountId(String(gl4030.id));
                       }}
-                      className={`py-1.5 px-2 rounded-lg font-bold transition-all cursor-pointer text-center ${
-                        receiptMode === 'OTHER'
-                          ? 'bg-gray-800 text-white shadow-xs'
-                          : 'text-gray-600 hover:text-gray-900'
-                      }`}
+                      className={`py-1.5 px-2 rounded-lg font-bold transition-all cursor-pointer text-center ${receiptMode === 'OTHER'
+                        ? 'bg-gray-800 text-white shadow-xs'
+                        : 'text-gray-600 hover:text-gray-900'
+                        }`}
                     >
-                      Other / Misc (متفرق)
+                      متفرق
                     </button>
                   </div>
                 </div>
 
                 {receiptMode === 'CUSTOMER' && (
                   <div>
-                    <label className="form-label text-xs font-semibold text-gray-700">Select Customer (گاہک منتخب کریں) *</label>
+                    <label className="form-label text-xs font-semibold text-gray-700">گاہک منتخب کریں *</label>
                     <select
                       value={receiptPartyId}
                       onChange={(e) => {
                         const cid = e.target.value;
                         setReceiptPartyId(cid);
                         const c = customers.find((x) => x.id === Number(cid));
-                        if (c) setNarration(`Payment received from customer ${c.name}`);
+                        if (c) setNarration(`گاہک سے وصولی: ${c.name}`);
                       }}
                       className="form-select mt-1"
                     >
-                      <option value="">— Select Customer (گاہک منتخب کریں) —</option>
+                      <option value="">— گاہک منتخب کریں —</option>
                       {customers.map((c) => {
                         const bal = parseFloat((c as any).currentBalance ?? c.currentBalanceOwn ?? '0.00');
                         return (
                           <option key={c.id} value={c.id}>
-                            {c.name} ({c.code}) — {bal < 0 ? `Advance (ایڈوانس): Rs. ${Math.abs(bal).toFixed(2)}` : `Balance (بقایا): Rs. ${bal.toFixed(2)}`}
+                            {c.name} ({c.code}) — {bal < 0 ? `ایڈوانس: Rs. ${Math.abs(bal).toFixed(2)}` : `بقایا: Rs. ${bal.toFixed(2)}`}
                           </option>
                         );
                       })}
@@ -467,8 +462,8 @@ export const VouchersPage: React.FC = () => {
                 {receiptMode === 'EMPLOYEE' && (
                   <div>
                     <div className="flex items-center justify-between">
-                      <label className="form-label text-xs font-semibold text-gray-700">Select Staff (ملازم منتخب کریں) *</label>
-                      <span className="text-[10px] text-amber-700 font-medium">✓ Advance Return (ایڈوانس واپسی)</span>
+                      <label className="form-label text-xs font-semibold text-gray-700">ملازم منتخب کریں *</label>
+                      <span className="text-[10px] text-amber-700 font-medium">✓ ایڈوانس واپسی</span>
                     </div>
                     <select
                       value={receiptPartyId}
@@ -476,14 +471,14 @@ export const VouchersPage: React.FC = () => {
                         const eid = e.target.value;
                         setReceiptPartyId(eid);
                         const emp = employees.find((x) => x.id === Number(eid));
-                        if (emp) setNarration(`Advance payment returned / deposited by employee ${emp.name}`);
+                        if (emp) setNarration(`ملازم نے ایڈوانس واپس کیا: ${emp.name}`);
                       }}
                       className="form-select mt-1"
                     >
-                      <option value="">— Select Staff (ملازم منتخب کریں) —</option>
+                      <option value="">— ملازم منتخب کریں —</option>
                       {employees.map((e) => (
                         <option key={e.id} value={e.id}>
-                          {e.name} {e.jobTitle ? `(${e.jobTitle})` : ''} — Advance (ایڈوانس): Rs. {e.currentAdvance || '0.00'}
+                          {e.name} {e.jobTitle ? `(${e.jobTitle})` : ''} — ایڈوانس: Rs. {e.currentAdvance || '0.00'}
                         </option>
                       ))}
                     </select>
@@ -495,7 +490,7 @@ export const VouchersPage: React.FC = () => {
                       return (
                         <div className="mt-2 p-2.5 rounded-xl border border-amber-200 bg-amber-50 flex items-center justify-between text-xs">
                           <div>
-                            <span className="text-amber-800 font-semibold">Pending Staff Advance (بقایا ایڈوانس): </span>
+                            <span className="text-amber-800 font-semibold">بقایا ایڈوانس: </span>
                             <span className="font-mono font-bold text-sm ml-1 text-amber-900">Rs. {advVal}</span>
                           </div>
                           {parseFloat(advVal) > 0 && (
@@ -504,7 +499,7 @@ export const VouchersPage: React.FC = () => {
                               onClick={() => setAmount(Math.abs(parseFloat(advVal)).toFixed(2))}
                               className="px-2.5 py-1 rounded-lg text-white font-bold text-[11px] shadow-xs cursor-pointer bg-amber-600 hover:bg-amber-700"
                             >
-                              Fill Full Advance (پورا ایڈوانس بھریں)
+                              پورا ایڈوانس بھریں
                             </button>
                           )}
                         </div>
@@ -516,8 +511,8 @@ export const VouchersPage: React.FC = () => {
                 {receiptMode === 'COMMISSION_SUPPLIER' && (
                   <div>
                     <div className="flex items-center justify-between">
-                      <label className="form-label text-xs font-semibold text-gray-700">Select Commission Supplier (کمیشن بیوپاری) *</label>
-                      <span className="text-[10px] text-green-700 font-medium">✓ Commission only (صرف کمیشن بیوپاری)</span>
+                      <label className="form-label text-xs font-semibold text-gray-700">Select کمیشن بیوپاری *</label>
+                      <span className="text-[10px] text-green-700 font-medium">✓ صرف کمیشن بیوپاری</span>
                     </div>
                     <select
                       value={receiptPartyId}
@@ -525,11 +520,11 @@ export const VouchersPage: React.FC = () => {
                         const sid = e.target.value;
                         setReceiptPartyId(sid);
                         const sup = suppliers.find((s) => s.id === Number(sid));
-                        if (sup) setNarration(`Received / Advance return from commission supplier ${sup.name}`);
+                        if (sup) setNarration(`کمیشن بیوپاری سے وصولی: ${sup.name}`);
                       }}
                       className="form-select mt-1"
                     >
-                      <option value="">— Select Commission Supplier (کمیشن بیوپاری) —</option>
+                      <option value="">— Select کمیشن بیوپاری —</option>
                       {(suppliers.filter(isCommSupplier).length > 0 ? suppliers.filter(isCommSupplier) : suppliers).map((s) => (
                         <option key={s.id} value={s.id}>
                           {s.name} ({s.code}) — Payable (واجب الادا): Rs. {s.currentBalanceConsignment || '0.00'}
@@ -544,7 +539,7 @@ export const VouchersPage: React.FC = () => {
                       return (
                         <div className="mt-2 p-2.5 rounded-xl border border-green-200 bg-green-50 flex items-center justify-between text-xs">
                           <div>
-                            <span className="text-green-800 font-semibold">Consignment Balance (امانت مال بقایا): </span>
+                            <span className="text-green-800 font-semibold">امانت مال بقایا: </span>
                             <span className="font-mono font-bold text-sm ml-1 text-green-900">Rs. {balVal}</span>
                           </div>
                           {parseFloat(balVal) !== 0 && (
@@ -553,7 +548,7 @@ export const VouchersPage: React.FC = () => {
                               onClick={() => setAmount(Math.abs(parseFloat(balVal)).toFixed(2))}
                               className="px-2.5 py-1 rounded-lg text-white font-bold text-[11px] shadow-xs cursor-pointer bg-green-600 hover:bg-green-700"
                             >
-                              Fill Full Amount (پوری رقم بھریں)
+                              پوری رقم بھریں
                             </button>
                           )}
                         </div>
@@ -564,21 +559,21 @@ export const VouchersPage: React.FC = () => {
 
                 {receiptMode === 'TRADE_SUPPLIER' && (
                   <div>
-                    <label className="form-label text-xs font-semibold text-gray-700">Select Trade Supplier (دکان بیوپاری) *</label>
+                    <label className="form-label text-xs font-semibold text-gray-700">Select دکان بیوپاری *</label>
                     <select
                       value={receiptPartyId}
                       onChange={(e) => {
                         const sid = e.target.value;
                         setReceiptPartyId(sid);
                         const sup = suppliers.find((s) => s.id === Number(sid));
-                        if (sup) setNarration(`Refund / payment received from trade supplier ${sup.name}`);
+                        if (sup) setNarration(`دکان بیوپاری سے وصولی: ${sup.name}`);
                       }}
                       className="form-select mt-1"
                     >
-                      <option value="">— Select Trade Supplier (دکان بیوپاری) —</option>
+                      <option value="">— Select دکان بیوپاری —</option>
                       {suppliers.map((s) => (
                         <option key={s.id} value={s.id}>
-                          {s.name} ({s.code}) — Balance (بقایا): Rs. {s.currentBalanceOwn || '0.00'}
+                          {s.name} ({s.code}) — بقایا: Rs. {s.currentBalanceOwn || '0.00'}
                         </option>
                       ))}
                     </select>
@@ -586,14 +581,14 @@ export const VouchersPage: React.FC = () => {
                 )}
 
                 <div>
-                  <label className="form-label text-xs font-semibold text-gray-700">Credit GL Account (کریڈٹ کھاتہ) *</label>
+                  <label className="form-label text-xs font-semibold text-gray-700">کریڈٹ کھاتہ *</label>
                   <select
                     required
                     value={creditAccountId}
                     onChange={(e) => setCreditAccountId(e.target.value)}
                     className="form-select mt-1"
                   >
-                    <option value="">— Select GL Account (کھاتہ منتخب کریں) —</option>
+                    <option value="">— کھاتہ منتخب کریں —</option>
                     {receiptGlAccounts.map((a) => (
                       <option key={a.id} value={a.id}>
                         [{a.accountCode}] {a.accountName} ({a.category})
@@ -602,14 +597,14 @@ export const VouchersPage: React.FC = () => {
                   </select>
                   <p className="text-[10px] text-gray-500 mt-1">
                     {receiptMode === 'CUSTOMER'
-                      ? '✓ Auto-selected [1020] Customer Accounts Receivable (گاہک وصولی کھاتہ)'
+                      ? '✓ خودکار [1020] گاہک وصولی کھاتہ'
                       : receiptMode === 'EMPLOYEE'
                         ? '✓ Auto-selected [1030] Staff Advances & Employee Loans (ملازم ایڈوانس واپسی)'
                         : receiptMode === 'COMMISSION_SUPPLIER'
-                          ? '✓ Auto-selected [2020] Commission Supplier Payable (کمیشن بیوپاری کھاتہ)'
+                          ? '✓ خودکار [2020] کمیشن بیوپاری کھاتہ'
                           : receiptMode === 'TRADE_SUPPLIER'
-                            ? '✓ Auto-selected [2010] Trade Accounts Payable (دکان بیوپاری کھاتہ)'
-                            : 'Credit general income or other account (عام آمدنی یا دیگر کھاتہ)'}
+                            ? '✓ خودکار [2010] دکان بیوپاری کھاتہ'
+                            : 'عام آمدنی یا دیگر کھاتہ'}
                   </p>
                 </div>
               </>
@@ -619,7 +614,7 @@ export const VouchersPage: React.FC = () => {
             {activeTab === 'payment' && (
               <>
                 <div>
-                  <label className="form-label text-xs font-bold text-gray-700">Pay To (ادائیگی کس کو کرنی ہے؟)</label>
+                  <label className="form-label text-xs font-bold text-gray-700">ادائیگی کس کو کرنی ہے؟</label>
                   <div className="grid grid-cols-2 sm:grid-cols-5 gap-1 bg-gray-100 p-1 rounded-xl border border-gray-200 mt-1 text-xs">
                     <button
                       type="button"
@@ -630,13 +625,12 @@ export const VouchersPage: React.FC = () => {
                         const gl1020 = glAccounts.find((a) => a.accountCode === '1020');
                         if (gl1020) setDebitAccountId(String(gl1020.id));
                       }}
-                      className={`py-1.5 px-2 rounded-lg font-bold transition-all cursor-pointer text-center ${
-                        paymentMode === 'CUSTOMER'
-                          ? 'bg-purple-600 text-white shadow-xs'
-                          : 'text-gray-600 hover:text-gray-900'
-                      }`}
+                      className={`py-1.5 px-2 rounded-lg font-bold transition-all cursor-pointer text-center ${paymentMode === 'CUSTOMER'
+                        ? 'bg-purple-600 text-white shadow-xs'
+                        : 'text-gray-600 hover:text-gray-900'
+                        }`}
                     >
-                      Customer (گاہک)
+                      گاہک
                     </button>
 
                     <button
@@ -648,13 +642,12 @@ export const VouchersPage: React.FC = () => {
                         const gl5050 = glAccounts.find((a) => a.accountCode === '5050');
                         if (gl5050) setDebitAccountId(String(gl5050.id));
                       }}
-                      className={`py-1.5 px-2 rounded-lg font-bold transition-all cursor-pointer text-center ${
-                        paymentMode === 'EMPLOYEE'
-                          ? 'bg-amber-600 text-white shadow-xs'
-                          : 'text-gray-600 hover:text-gray-900'
-                      }`}
+                      className={`py-1.5 px-2 rounded-lg font-bold transition-all cursor-pointer text-center ${paymentMode === 'EMPLOYEE'
+                        ? 'bg-amber-600 text-white shadow-xs'
+                        : 'text-gray-600 hover:text-gray-900'
+                        }`}
                     >
-                      Staff Salary (ملازم تنخواہ)
+                      ملازم تنخواہ
                     </button>
 
                     <button
@@ -666,13 +659,12 @@ export const VouchersPage: React.FC = () => {
                         const gl2010 = glAccounts.find((a) => a.accountCode === '2010');
                         if (gl2010) setDebitAccountId(String(gl2010.id));
                       }}
-                      className={`py-1.5 px-2 rounded-lg font-bold transition-all cursor-pointer text-center ${
-                        paymentMode === 'TRADE_SUPPLIER'
-                          ? 'bg-blue-600 text-white shadow-xs'
-                          : 'text-gray-600 hover:text-gray-900'
-                      }`}
+                      className={`py-1.5 px-2 rounded-lg font-bold transition-all cursor-pointer text-center ${paymentMode === 'TRADE_SUPPLIER'
+                        ? 'bg-blue-600 text-white shadow-xs'
+                        : 'text-gray-600 hover:text-gray-900'
+                        }`}
                     >
-                      Trade Supplier (دکان بیوپاری)
+                      دکان بیوپاری
                     </button>
 
                     <button
@@ -684,13 +676,12 @@ export const VouchersPage: React.FC = () => {
                         const gl2020 = glAccounts.find((a) => a.accountCode === '2020');
                         if (gl2020) setDebitAccountId(String(gl2020.id));
                       }}
-                      className={`py-1.5 px-2 rounded-lg font-bold transition-all cursor-pointer text-center ${
-                        paymentMode === 'COMMISSION_SUPPLIER'
-                          ? 'bg-green-600 text-white shadow-xs'
-                          : 'text-gray-600 hover:text-gray-900'
-                      }`}
+                      className={`py-1.5 px-2 rounded-lg font-bold transition-all cursor-pointer text-center ${paymentMode === 'COMMISSION_SUPPLIER'
+                        ? 'bg-green-600 text-white shadow-xs'
+                        : 'text-gray-600 hover:text-gray-900'
+                        }`}
                     >
-                      Commission Supplier (کمیشن بیوپاری)
+                      کمیشن بیوپاری
                     </button>
 
                     <button
@@ -701,36 +692,35 @@ export const VouchersPage: React.FC = () => {
                         setPaymentPartyId('');
                         setDebitAccountId('');
                       }}
-                      className={`py-1.5 px-2 rounded-lg font-bold transition-all cursor-pointer text-center ${
-                        paymentMode === 'OTHER'
-                          ? 'bg-gray-800 text-white shadow-xs'
-                          : 'text-gray-600 hover:text-gray-900'
-                      }`}
+                      className={`py-1.5 px-2 rounded-lg font-bold transition-all cursor-pointer text-center ${paymentMode === 'OTHER'
+                        ? 'bg-gray-800 text-white shadow-xs'
+                        : 'text-gray-600 hover:text-gray-900'
+                        }`}
                     >
-                      Other / Misc (متفرق)
+                      متفرق
                     </button>
                   </div>
                 </div>
 
                 {paymentPartyType === 'CUSTOMER' && (
                   <div>
-                    <label className="form-label text-xs font-semibold text-gray-700">Select Customer (گاہک منتخب کریں) *</label>
+                    <label className="form-label text-xs font-semibold text-gray-700">گاہک منتخب کریں *</label>
                     <select
                       value={paymentPartyId}
                       onChange={(e) => {
                         const cid = e.target.value;
                         setPaymentPartyId(cid);
                         const c = customers.find((x) => x.id === Number(cid));
-                        if (c) setNarration(`Payment / Refund to customer ${c.name}`);
+                        if (c) setNarration(`گاہک کو واپسی / ادائیگی: ${c.name}`);
                       }}
                       className="form-select mt-1"
                     >
-                      <option value="">— Select Customer (گاہک منتخب کریں) —</option>
+                      <option value="">— گاہک منتخب کریں —</option>
                       {customers.map((c) => {
                         const bal = parseFloat(c.currentBalanceOwn || (c as any).currentBalance || '0.00');
                         return (
                           <option key={c.id} value={c.id}>
-                            {c.name} ({c.code}) — {bal < 0 ? `Advance (ایڈوانس): Rs. ${Math.abs(bal).toFixed(2)}` : `Balance (بقایا): Rs. ${bal.toFixed(2)}`}
+                            {c.name} ({c.code}) — {bal < 0 ? `ایڈوانس: Rs. ${Math.abs(bal).toFixed(2)}` : `بقایا: Rs. ${bal.toFixed(2)}`}
                           </option>
                         );
                       })}
@@ -746,7 +736,7 @@ export const VouchersPage: React.FC = () => {
                         <div className="mt-2 p-2.5 rounded-xl border border-purple-200 bg-purple-50 flex items-center justify-between text-xs">
                           <div>
                             <span className="text-purple-800 font-semibold">
-                              {balNum < 0 ? 'Customer Advance (گاہک کا ایڈوانس): ' : 'Customer Receivable (گاہک کا بقایا کھاتہ): '}
+                              {balNum < 0 ? 'گاہک کا ایڈوانس: ' : 'گاہک کا بقایا: '}
                             </span>
                             <span className="font-mono font-bold text-sm ml-1 text-purple-900">Rs. {Math.abs(balNum).toFixed(2)}</span>
                           </div>
@@ -756,7 +746,7 @@ export const VouchersPage: React.FC = () => {
                               onClick={() => setAmount(Math.abs(parseFloat(balVal)).toFixed(2))}
                               className="px-2.5 py-1 rounded-lg text-white font-bold text-[11px] shadow-xs cursor-pointer bg-purple-600 hover:bg-purple-700"
                             >
-                              Fill Amount (رقم بھریں)
+                              رقم بھریں
                             </button>
                           )}
                         </div>
@@ -767,7 +757,7 @@ export const VouchersPage: React.FC = () => {
 
                 {paymentPartyType === 'EMPLOYEE' && (
                   <div>
-                    <label className="form-label text-xs font-semibold text-gray-700">Select Staff (ملازم منتخب کریں) *</label>
+                    <label className="form-label text-xs font-semibold text-gray-700">ملازم منتخب کریں *</label>
                     <select
                       value={paymentPartyId}
                       onChange={(e) => {
@@ -775,7 +765,7 @@ export const VouchersPage: React.FC = () => {
                         setPaymentPartyId(eid);
                         const emp = employees.find((x) => String(x.id) === String(eid));
                         if (emp) {
-                          setNarration(`Monthly Salary paid to ${emp.name} (${emp.jobTitle})`);
+                          setNarration(`تنخواہ ادا: ${emp.name} (${emp.jobTitle})`);
                           if (emp.salary && parseFloat(emp.salary) > 0) {
                             setAmount(emp.salary);
                           }
@@ -785,10 +775,10 @@ export const VouchersPage: React.FC = () => {
                       }}
                       className="form-select mt-1"
                     >
-                      <option value="">— Select Staff (ملازم منتخب کریں) —</option>
+                      <option value="">— ملازم منتخب کریں —</option>
                       {employees.map((e) => (
                         <option key={e.id} value={e.id}>
-                          {e.name} ({e.jobTitle}) — Salary (تنخواہ): Rs. {e.salary} | Advance (ایڈوانس): Rs. {e.currentAdvance || e.openingBalance || '0.00'}
+                          {e.name} ({e.jobTitle}) — Salary (تنخواہ): Rs. {e.salary} | ایڈوانس: Rs. {e.currentAdvance || e.openingBalance || '0.00'}
                         </option>
                       ))}
                     </select>
@@ -803,10 +793,10 @@ export const VouchersPage: React.FC = () => {
                       return (
                         <div className="mt-2 p-2.5 rounded-xl border border-amber-200 bg-amber-50 flex flex-wrap items-center justify-between gap-2 text-xs">
                           <div>
-                            <span className="text-amber-800 font-semibold">Monthly Salary (ماہانہ تنخواہ): </span>
+                            <span className="text-amber-800 font-semibold">ماہانہ تنخواہ: </span>
                             <span className="font-mono font-bold text-sm text-amber-900">Rs. {sal}</span>
                             <span className="text-gray-400 mx-2">|</span>
-                            <span className="text-rose-800 font-semibold">Previous Advance (پچھلا ایڈوانس): </span>
+                            <span className="text-rose-800 font-semibold">پچھلا ایڈوانس: </span>
                             <span className="font-mono font-bold text-sm text-rose-900">Rs. {adv}</span>
                           </div>
                           <div className="flex items-center gap-1.5">
@@ -816,22 +806,22 @@ export const VouchersPage: React.FC = () => {
                                 setAmount(sal);
                                 const gl5050 = glAccounts.find((a) => a.accountCode === '5050');
                                 if (gl5050) setDebitAccountId(String(gl5050.id));
-                                setNarration(`Monthly Salary paid to ${selectedEmp.name} (${selectedEmp.jobTitle})`);
+                                setNarration(`تنخواہ ادا: ${selectedEmp.name} (${selectedEmp.jobTitle})`);
                               }}
                               className="px-2.5 py-1 rounded-lg text-white font-bold text-[11px] shadow-xs cursor-pointer bg-emerald-600 hover:bg-emerald-700"
                             >
-                              💵 Full Salary (پوری تنخواہ بھریں)
+                              💵 پوری تنخواہ بھریں
                             </button>
                             <button
                               type="button"
                               onClick={() => {
                                 const gl1030 = glAccounts.find((a) => a.accountCode === '1030');
                                 if (gl1030) setDebitAccountId(String(gl1030.id));
-                                setNarration(`Advance paid to ${selectedEmp.name}`);
+                                setNarration(`ایڈوانس دیا: ${selectedEmp.name}`);
                               }}
                               className="px-2.5 py-1 rounded-lg text-white font-bold text-[11px] shadow-xs cursor-pointer bg-amber-600 hover:bg-amber-700"
                             >
-                              ➕ New Advance (نیا ایڈوانس دیں)
+                              ➕ نیا ایڈوانس دیں
                             </button>
                           </div>
                         </div>
@@ -844,10 +834,10 @@ export const VouchersPage: React.FC = () => {
                   <div>
                     <div className="flex items-center justify-between">
                       <label className="form-label text-xs font-semibold text-gray-700">
-                        {paymentMode === 'COMMISSION_SUPPLIER' ? 'Select Commission Supplier (کمیشن بیوپاری) *' : 'Select Trade Supplier (دکان بیوپاری) *'}
+                        {paymentMode === 'COMMISSION_SUPPLIER' ? 'Select کمیشن بیوپاری *' : 'Select دکان بیوپاری *'}
                       </label>
                       {paymentMode === 'COMMISSION_SUPPLIER' && (
-                        <span className="text-[10px] text-green-700 font-medium">✓ Commission only (صرف کمیشن بیوپاری)</span>
+                        <span className="text-[10px] text-green-700 font-medium">✓ صرف کمیشن بیوپاری</span>
                       )}
                     </div>
                     <select
@@ -858,9 +848,9 @@ export const VouchersPage: React.FC = () => {
                         const sup = suppliers.find((s) => s.id === Number(sid));
                         if (sup) {
                           if (paymentMode === 'COMMISSION_SUPPLIER') {
-                            setNarration(`Commission settlement payment to ${sup.name}`);
+                            setNarration(`کمیشن تصفیہ ادائیگی: ${sup.name}`);
                           } else {
-                            setNarration(`Payment to trade supplier ${sup.name}`);
+                            setNarration(`دکان بیوپاری کو ادائیگی: ${sup.name}`);
                           }
                         }
                       }}
@@ -880,7 +870,7 @@ export const VouchersPage: React.FC = () => {
                           );
                           return (
                             <option key={s.id} value={s.id}>
-                              {s.name} ({s.code}) — {bal < 0 ? `Advance (ایڈوانس): Rs. ${Math.abs(bal).toFixed(2)}` : `Balance (بقایا): Rs. ${bal.toFixed(2)}`}
+                              {s.name} ({s.code}) — {bal < 0 ? `ایڈوانس: Rs. ${Math.abs(bal).toFixed(2)}` : `بقایا: Rs. ${bal.toFixed(2)}`}
                             </option>
                           );
                         });
@@ -898,14 +888,13 @@ export const VouchersPage: React.FC = () => {
                       const isComm = paymentMode === 'COMMISSION_SUPPLIER';
 
                       return (
-                        <div className={`mt-2 p-2.5 rounded-xl border flex items-center justify-between text-xs ${
-                          isComm ? 'bg-green-50 border-green-200' : 'bg-blue-50 border-blue-200'
-                        }`}>
+                        <div className={`mt-2 p-2.5 rounded-xl border flex items-center justify-between text-xs ${isComm ? 'bg-green-50 border-green-200' : 'bg-blue-50 border-blue-200'
+                          }`}>
                           <div>
                             <span className={isComm ? 'text-green-800 font-semibold' : 'text-blue-800 font-semibold'}>
                               {balNum < 0
-                                ? (isComm ? 'Consignment Advance (امانت ایڈوانس): ' : 'Supplier Advance (بیوپاری ایڈوانس): ')
-                                : (isComm ? 'Consignment Payable (امانت مال واجب الادا): ' : 'Trade Payable (دکان واجب الادا): ')}
+                                ? (isComm ? 'امانت ایڈوانس: ' : 'بیوپاری ایڈوانس: ')
+                                : (isComm ? 'امانت مال واجب الادا: ' : 'دکان واجب الادا: ')}
                             </span>
                             <span className={`font-mono font-bold text-sm ml-1 ${isComm ? 'text-green-900' : 'text-blue-900'}`}>
                               Rs. {Math.abs(balNum).toFixed(2)}
@@ -915,11 +904,10 @@ export const VouchersPage: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => setAmount(balVal)}
-                              className={`px-2.5 py-1 rounded-lg text-white font-bold text-[11px] shadow-xs cursor-pointer ${
-                                isComm ? 'bg-green-600 hover:bg-green-700' : 'bg-blue-600 hover:bg-blue-700'
-                              }`}
+                              className={`px-2.5 py-1 rounded-lg text-white font-bold text-[11px] shadow-xs cursor-pointer ${isComm ? 'bg-green-600 hover:bg-green-700' : 'bg-blue-600 hover:bg-blue-700'
+                                }`}
                             >
-                              Fill Full Amount (پوری رقم بھریں)
+                              پوری رقم بھریں
                             </button>
                           )}
                         </div>
@@ -929,14 +917,14 @@ export const VouchersPage: React.FC = () => {
                 )}
 
                 <div>
-                  <label className="form-label text-xs font-semibold text-gray-700">Debit GL Account (ڈیبٹ کھاتہ) *</label>
+                  <label className="form-label text-xs font-semibold text-gray-700">ڈیبٹ کھاتہ *</label>
                   <select
                     required
                     value={debitAccountId}
                     onChange={(e) => setDebitAccountId(e.target.value)}
                     className="form-select mt-1"
                   >
-                    <option value="">— Select GL Account (کھاتہ منتخب کریں) —</option>
+                    <option value="">— کھاتہ منتخب کریں —</option>
                     {paymentGlAccounts.map((a) => (
                       <option key={a.id} value={a.id}>
                         [{a.accountCode}] {a.accountName} ({a.category})
@@ -945,16 +933,16 @@ export const VouchersPage: React.FC = () => {
                   </select>
                   <p className="text-[10px] text-gray-500 mt-1">
                     {paymentMode === 'CUSTOMER'
-                      ? '✓ Auto-selected [1020] Customer Accounts Receivable (گاہک کھاتہ)'
+                      ? '✓ خودکار [1020] گاہک کھاتہ'
                       : paymentMode === 'EMPLOYEE'
                         ? (debitAccountId && glAccounts.find((a) => String(a.id) === debitAccountId)?.accountCode === '1030'
-                            ? '✓ Auto-selected [1030] Staff Advances (نیا ایڈوانس)'
-                            : '✓ Auto-selected [5050] Staff Salaries Expense (تنخواہ خرچہ)')
+                          ? '✓ خودکار [1030] ملازم ایڈوانس'
+                          : '✓ خودکار [5050] تنخواہ خرچہ')
                         : paymentMode === 'COMMISSION_SUPPLIER'
-                          ? '✓ Auto-selected [2020] Commission Supplier Payable (کمیشن بیوپاری کھاتہ)'
+                          ? '✓ خودکار [2020] کمیشن بیوپاری کھاتہ'
                           : paymentMode === 'TRADE_SUPPLIER'
-                            ? '✓ Auto-selected [2010] Trade Accounts Payable (دکان بیوپاری کھاتہ)'
-                            : 'Debit general expense or asset account (عام خرچہ یا اثاثہ کھاتہ)'}
+                            ? '✓ خودکار [2010] دکان بیوپاری کھاتہ'
+                            : 'عام خرچہ یا اثاثہ کھاتہ'}
                   </p>
                 </div>
               </>
@@ -962,7 +950,7 @@ export const VouchersPage: React.FC = () => {
 
             {/* Amount */}
             <div>
-              <label className="form-label">Amount (رقم - روپے) *</label>
+              <label className="form-label">رقم (روپے) *</label>
               <input
                 type="number"
                 step="any"
@@ -977,7 +965,7 @@ export const VouchersPage: React.FC = () => {
 
             {/* Narration — has fallback so server min(1) always satisfied */}
             <div>
-              <label className="form-label">Narration / Description (تفصیل)</label>
+              <label className="form-label">تفصیل / وضاحت</label>
               <input
                 type="text"
                 value={narration}
@@ -985,25 +973,25 @@ export const VouchersPage: React.FC = () => {
                 placeholder={activeTab === 'receipt' ? 'e.g. Cash received (مثلاً گاہک سے وصولی)' : 'e.g. Payment to supplier (مثلاً بیوپاری کو ادائیگی)'}
                 className="form-input"
               />
-              <p className="text-[10px] text-gray-400 mt-1">Leave blank for default description (خالی چھوڑنے پر خودکار تفصیل درج ہوگی)</p>
+              <p className="text-[10px] text-gray-400 mt-1">خالی چھوڑنے پر خودکار تفصیل درج ہوگی</p>
             </div>
 
             <button
               type="submit"
               disabled={loading}
               className={`w-full py-2.5 rounded-lg font-semibold text-sm text-white transition disabled:opacity-50 flex items-center justify-center gap-2 ${activeTab === 'receipt'
-                  ? 'bg-brand-600 hover:bg-brand-500'
-                  : 'bg-rose-600 hover:bg-rose-500'
+                ? 'bg-brand-600 hover:bg-brand-500'
+                : 'bg-rose-600 hover:bg-rose-500'
                 }`}
             >
               {activeTab === 'receipt'
                 ? <ArrowDownLeft className="w-4 h-4" />
                 : <ArrowUpRight className="w-4 h-4" />}
               {loading
-                ? 'Posting… (درج ہو رہا ہے...)'
+                ? 'درج ہو رہا ہے…'
                 : activeTab === 'receipt'
-                  ? 'Post Receipt Voucher (وصولی واؤچر درج کریں)'
-                  : 'Post Payment Voucher (ادائیگی واؤچر درج کریں)'}
+                  ? 'وصولی واؤچر درج کریں'
+                  : 'ادائیگی واؤچر درج کریں'}
             </button>
           </form>
         </div>
@@ -1014,8 +1002,8 @@ export const VouchersPage: React.FC = () => {
             <div className="flex items-center gap-2">
               <h3 className="section-title">
                 {activeTab === 'receipt'
-                  ? <><ArrowDownLeft className="w-4 h-4 text-brand-600" /> Recent Receipts (حالیہ وصولیاں)</>
-                  : <><ArrowUpRight className="w-4 h-4 text-rose-500" /> Recent Payments (حالیہ ادائیگیاں)</>}
+                  ? <><ArrowDownLeft className="w-4 h-4 text-brand-600" /> حالیہ وصولیاں</>
+                  : <><ArrowUpRight className="w-4 h-4 text-rose-500" /> حالیہ ادائیگیاں</>}
               </h3>
               <span className="text-xs text-gray-400 font-medium">
                 ({filteredVouchers.length}{filteredVouchers.length !== displayVouchers.length ? ` of ${displayVouchers.length}` : ''})
@@ -1027,7 +1015,7 @@ export const VouchersPage: React.FC = () => {
                 type="text"
                 value={voucherSearch}
                 onChange={(e) => setVoucherSearch(e.target.value)}
-                placeholder="Search voucher #, amount... (تلاش کریں)"
+                placeholder="واؤچر نمبر یا رقم تلاش کریں…"
                 className="form-input pl-8 pr-7 py-1 text-xs w-52"
               />
               {voucherSearch && (
@@ -1035,7 +1023,7 @@ export const VouchersPage: React.FC = () => {
                   type="button"
                   onClick={() => setVoucherSearch('')}
                   className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 p-0.5 rounded cursor-pointer"
-                  title="Clear search (صاف کریں)"
+                  title="تلاش صاف کریں"
                 >
                   <X className="w-3 h-3" />
                 </button>
@@ -1046,11 +1034,11 @@ export const VouchersPage: React.FC = () => {
             <table className="table-base">
               <thead className="table-head sticky top-0 z-10 bg-gray-50 shadow-xs">
                 <tr>
-                  <th className="table-th">Voucher # (واؤچر)</th>
-                  <th className="table-th">Date (تاریخ)</th>
-                  <th className="table-th">Narration (تفصیل)</th>
-                  <th className="table-th text-right">Amount (رقم)</th>
-                  <th className="table-th text-center w-14">Del (حذف)</th>
+                  <th className="table-th">واؤچر نمبر</th>
+                  <th className="table-th">تاریخ</th>
+                  <th className="table-th">تفصیل</th>
+                  <th className="table-th text-right">رقم</th>
+                  <th className="table-th text-center w-14">حذف</th>
                 </tr>
               </thead>
               <tbody>
@@ -1063,7 +1051,7 @@ export const VouchersPage: React.FC = () => {
                 ) : filteredVouchers.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="table-td text-center text-gray-400 italic py-10">
-                      No voucher matched "{voucherSearch}" (کوئی واؤچر نہیں ملا).
+                      کوئی واؤچر نہیں ملا: "{voucherSearch}" "
                     </td>
                   </tr>
                 ) : (
@@ -1098,3 +1086,6 @@ export const VouchersPage: React.FC = () => {
     </div>
   );
 };
+
+
+

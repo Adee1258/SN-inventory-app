@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import {
   BookOpen,
   CheckCircle2,
@@ -128,7 +128,7 @@ interface AccountModule {
 const ACCOUNT_TYPE_CONFIG: Record<
   string,
   {
-    type: 'ASSET' | 'LIABILITY' | 'EQUITY' | 'INCOME' | 'EXPENSE';
+    type: 'ASSET' | 'LIABILITY' | 'سرمایہ' | 'INCOME' | 'EXPENSE';
     label: string;
     englishName: string;
     romanName: string;
@@ -138,10 +138,10 @@ const ACCOUNT_TYPE_CONFIG: Record<
 > = {
   ASSET: {
     type: 'ASSET',
-    label: 'Assets (Asasay)',
+    label: 'اثاثے',
     englishName: 'Assets',
     romanName: 'Asasay',
-    parents: ['Current Assets', 'Fixed Assets', 'Other Non-Current Assets'],
+    parents: ['موجودہ اثاثے', 'مقررہ اثاثے', 'دیگر اثاثے'],
     suggestions: [
       'Cash in Shop Till (Galla)',
       'Main Bank Current Account',
@@ -161,10 +161,10 @@ const ACCOUNT_TYPE_CONFIG: Record<
   },
   LIABILITY: {
     type: 'LIABILITY',
-    label: 'Liabilities (Wajib-ul-Ada / Dena)',
+    label: 'واجبات',
     englishName: 'Liabilities',
     romanName: 'Dena / Wajib-ul-Ada',
-    parents: ['Current Liabilities', 'Long-Term Liabilities'],
+    parents: ['موجودہ واجبات', 'طویل مدتی واجبات'],
     suggestions: [
       'Accounts Payable: Own Stock Suppliers',
       'Commission Supplier Payable (Consignment)',
@@ -178,10 +178,10 @@ const ACCOUNT_TYPE_CONFIG: Record<
   },
   INCOME: {
     type: 'INCOME',
-    label: 'Revenue (Aamdani)',
+    label: 'آمدنی',
     englishName: 'Revenue',
     romanName: 'Aamdani',
-    parents: ['Operating Revenue', 'Mandi Service Fees & Other Income'],
+    parents: ['آپریٹنگ آمدنی', 'منڈی فیس و دیگر آمدنی'],
     suggestions: [
       'Own Stock Sales Revenue',
       'Consignment Commission Income',
@@ -193,8 +193,8 @@ const ACCOUNT_TYPE_CONFIG: Record<
     ],
   },
   EQUITY: {
-    type: 'EQUITY',
-    label: 'Capital (Sarmaya)',
+    type: 'سرمایہ',
+    label: 'سرمایہ',
     englishName: 'Capital',
     romanName: 'Sarmaya',
     parents: ["Owner's Equity", 'Drawings & Retained Earnings'],
@@ -207,10 +207,10 @@ const ACCOUNT_TYPE_CONFIG: Record<
   },
   EXPENSE: {
     type: 'EXPENSE',
-    label: 'Expenses (Kharchay)',
+    label: 'اخراجات',
     englishName: 'Expenses',
     romanName: 'Kharchay',
-    parents: ['Direct Costs & Labour', 'Operating & Administrative Expenses'],
+    parents: ['براہ راست اخراجات', 'آپریٹنگ اخراجات'],
     suggestions: [
       'Cost of Goods Sold (FIFO)',
       'Shop Labour & Loading/Unloading (Palladari)',
@@ -232,12 +232,12 @@ const ACCOUNT_TYPE_CONFIG: Record<
 };
 
 const ACCOUNT_MODULES: AccountModule[] = [
-  { id: 'cash_book', label: 'Cash Book', urduLabel: 'کیش بک (آمد و رفت)', icon: Wallet, bgClass: 'from-emerald-600 to-teal-700', description: 'Cash in / Cash out register' },
-  { id: 'journal_voucher', label: 'Journal Entries (JV)', urduLabel: 'روزنامچہ (JV)', icon: FileText, bgClass: 'from-slate-700 to-slate-800', description: 'Double entry transactions & New JV' },
-  { id: 'trial_balance', label: 'Trial Balance (TB)', urduLabel: 'ٹرائل بیلنس (ڈیبٹ = کریڈٹ)', icon: Scale, bgClass: 'from-gray-700 to-gray-800', description: 'Zero variance accounting verification' },
-  { id: 'profit_loss', label: 'Profit & Loss', urduLabel: 'نفع و نقصان کا حساب', icon: TrendingUp, bgClass: 'from-brand-600 to-emerald-700', description: 'Trading margin + Commission - Expenses' },
-  { id: 'balance_sheet', label: 'Balance Sheet', urduLabel: 'بیلنس شیٹ (اثاثے و واجبات)', icon: BarChart3, bgClass: 'from-brand-700 to-teal-800', description: 'Financial standing' },
-  { id: 'chart_of_accounts', label: 'Chart of Accounts', urduLabel: 'تمام کھاتے (GL)', icon: BookMarked, bgClass: 'from-green-600 to-green-700', description: 'Master chart of accounts' },
+  { id: 'cash_book', label: 'کیش بک', urduLabel: 'کیش بک (آمد و رفت)', icon: Wallet, bgClass: 'from-emerald-600 to-teal-700', description: 'نقد آمد و خرچ رجسٹر' },
+  { id: 'journal_voucher', label: 'روزنامچہ (JV)', urduLabel: 'روزنامچہ (JV)', icon: FileText, bgClass: 'from-slate-700 to-slate-800', description: 'دہرا اندراج اور نیا JV' },
+  { id: 'trial_balance', label: 'ٹرائل بیلنس', urduLabel: 'ٹرائل بیلنس (ڈیبٹ = کریڈٹ)', icon: Scale, bgClass: 'from-gray-700 to-gray-800', description: 'صفر فرق تصدیق' },
+  { id: 'profit_loss', label: 'نفع و نقصان', urduLabel: 'نفع و نقصان کا حساب', icon: TrendingUp, bgClass: 'from-brand-600 to-emerald-700', description: 'آمدنی + کمیشن - اخراجات' },
+  { id: 'balance_sheet', label: 'بیلنس شیٹ', urduLabel: 'بیلنس شیٹ (اثاثے و واجبات)', icon: BarChart3, bgClass: 'from-brand-700 to-teal-800', description: 'مالی حالت' },
+  { id: 'chart_of_accounts', label: 'تمام کھاتے', urduLabel: 'تمام کھاتے (GL)', icon: BookMarked, bgClass: 'from-green-600 to-green-700', description: 'تمام کھاتوں کی فہرست' },
 ];
 
 const fmt = (v: number | string | undefined | null) => {
@@ -310,7 +310,7 @@ export const AccountsPage: React.FC = () => {
   // ─── Chart of Accounts State ───
   const [showAddAccountForm, setShowAddAccountForm] = useState(true);
   const [coaCategoryFilter, setCoaCategoryFilter] = useState<string>('ALL');
-  const [newAccType, setNewAccType] = useState<'ASSET' | 'LIABILITY' | 'EQUITY' | 'INCOME' | 'EXPENSE'>('ASSET');
+  const [newAccType, setNewAccType] = useState<'ASSET' | 'LIABILITY' | 'سرمایہ' | 'INCOME' | 'EXPENSE'>('ASSET');
   const [newAccParent, setNewAccParent] = useState<string>('Current Assets');
   const [newAccName, setNewAccName] = useState<string>('');
   const [newAccCode, setNewAccCode] = useState<string>('1060');
@@ -454,7 +454,7 @@ export const AccountsPage: React.FC = () => {
     return (max + 10).toString();
   };
 
-  const handleTypeChange = (t: 'ASSET' | 'LIABILITY' | 'EQUITY' | 'INCOME' | 'EXPENSE') => {
+  const handleTypeChange = (t: 'ASSET' | 'LIABILITY' | 'سرمایہ' | 'INCOME' | 'EXPENSE') => {
     setNewAccType(t);
     const parents = ACCOUNT_TYPE_CONFIG[t]?.parents || [];
     setNewAccParent(parents[0] || 'General');
@@ -474,7 +474,7 @@ export const AccountsPage: React.FC = () => {
   const handleCreateAccount = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newAccCode.trim() || !newAccName.trim()) {
-      setCoaNotice({ type: 'error', text: 'Please enter account code and name.' });
+      setCoaNotice({ type: 'error', text: 'کھاتے کا کوڈ اور نام درج کریں۔' });
       return;
     }
 
@@ -492,7 +492,7 @@ export const AccountsPage: React.FC = () => {
 
       setCoaNotice({
         type: 'success',
-        text: res?.message || `Account ${newAccCode} - ${newAccName} created successfully!`,
+        text: res?.message || `کھاتہ ${newAccCode} - ${newAccName} کامیابی سے بن گیا!`,
       });
       setNewAccName('');
       setNewAccOpBal('0.00');
@@ -501,7 +501,7 @@ export const AccountsPage: React.FC = () => {
       setNewAccCode(nextCode);
       await loadData();
     } catch (err: any) {
-      setCoaNotice({ type: 'error', text: err?.message || 'Failed to create account.' });
+      setCoaNotice({ type: 'error', text: err?.message || 'کھاتہ بنانے میں ناکامی۔' });
     } finally {
       setCoaActionLoading(false);
     }
@@ -509,28 +509,28 @@ export const AccountsPage: React.FC = () => {
 
   const handleDeleteAccount = async (acc: ChartAccount) => {
     if (acc.isSystem) {
-      alert(`Account ${acc.accountCode} (${acc.accountName}) is a protected system account and cannot be deleted.`);
+      alert(`کھاتہ ${acc.accountCode} (${acc.accountName}) is a سسٹم کا محفوظ کھاتہ ہے، حذف نہیں ہو سکتا۔`);
       return;
     }
     if ((acc.transactionCount ?? 0) > 0) {
-      alert(`Cannot delete account ${acc.accountCode} (${acc.accountName}) because it has active transactions.`);
+      alert(`کھاتہ حذف نہیں ہو سکتا: ${acc.accountCode} (${acc.accountName}) کیونکہ اس میں لین دین موجود ہے۔`);
       return;
     }
 
     setConfirmDialog({
       isOpen: true,
-      title: 'Delete Account',
-      message: `Are you sure you want to delete account "${acc.accountCode} - ${acc.accountName}"?`,
-      confirmLabel: 'Yes, Delete Account',
+      title: 'کھاتہ حذف کریں',
+      message: `کیا آپ کھاتہ "${acc.accountCode} - ${acc.accountName}" حذف کرنا چاہتے ہیں؟`,
+      confirmLabel: 'جی ہاں، حذف کریں',
       isDestructive: true,
       onConfirm: async () => {
         setCoaActionLoading(true);
         try {
           await api.delete(`/accounting/chart-of-accounts/${acc.id}`);
-          setCoaNotice({ type: 'success', text: `Account ${acc.accountCode} deleted successfully.` });
+          setCoaNotice({ type: 'success', text: `کھاتہ ${acc.accountCode} کامیابی سے حذف ہو گیا۔` });
           await loadData();
         } catch (err: any) {
-          setCoaNotice({ type: 'error', text: err?.message || 'Failed to delete account.' });
+          setCoaNotice({ type: 'error', text: err?.message || 'کھاتہ حذف کرنے میں ناکامی۔' });
         } finally {
           setCoaActionLoading(false);
         }
@@ -548,11 +548,11 @@ export const AccountsPage: React.FC = () => {
         accountName: editingAccount.accountName,
         isActive: editingAccount.isActive,
       });
-      setCoaNotice({ type: 'success', text: `Account updated successfully!` });
+      setCoaNotice({ type: 'success', text: `کھاتہ updated successfully!` });
       setEditingAccount(null);
       await loadData();
     } catch (err: any) {
-      setCoaNotice({ type: 'error', text: err?.message || 'Failed to update account.' });
+      setCoaNotice({ type: 'error', text: err?.message || 'کھاتہ تبدیل کرنے میں ناکامی۔' });
     } finally {
       setCoaActionLoading(false);
     }
@@ -561,18 +561,18 @@ export const AccountsPage: React.FC = () => {
   const handleRegenerateCOA = () => {
     setConfirmDialog({
       isOpen: true,
-      title: 'Synchronize Chart of Accounts',
-      message: 'Do you want to regenerate and synchronize the complete Wholesale Mandi Chart of Accounts? This will add any missing standard accounts without affecting existing ones.',
-      confirmLabel: 'Yes, Synchronize',
+      title: 'کھاتوں کی فہرست ہم آہنگ کریں',
+      message: 'کیا آپ تھوک منڈی کے تمام کھاتوں کی فہرست دوبارہ بنانا چاہتے ہیں؟ موجودہ کھاتے محفوظ رہیں گے، صرف غائب کھاتے شامل ہوں گے۔',
+      confirmLabel: 'جی ہاں، ہم آہنگ کریں',
       isDestructive: false,
       onConfirm: async () => {
         setCoaActionLoading(true);
         try {
           const res: any = await api.post('/accounting/chart-of-accounts/regenerate', {});
-          setCoaNotice({ type: 'success', text: res?.message || 'Chart of Accounts regenerated successfully!' });
+          setCoaNotice({ type: 'success', text: res?.message || 'کھاتوں کی فہرست کامیابی سے تیار ہو گئی!' });
           await loadData();
         } catch (err: any) {
-          setCoaNotice({ type: 'error', text: err?.message || 'Failed to regenerate Chart of Accounts.' });
+          setCoaNotice({ type: 'error', text: err?.message || 'کھاتوں کی فہرست بنانے میں ناکامی۔' });
         } finally {
           setCoaActionLoading(false);
         }
@@ -583,7 +583,7 @@ export const AccountsPage: React.FC = () => {
   /* ── Export CSV for active view ── */
   const handleExportCsv = () => {
     if (activeModule === 'cash_book') {
-      const headers = ['Date', 'Type', 'Voucher #', 'Party', 'Account', 'Narration', 'Inflow (+)', 'Outflow (-)'];
+      const headers = ['تاریخ', 'Type', 'Voucher #', 'Party', 'Account', 'تفصیل', 'Inflow (+)', 'Outflow (-)'];
       const rows = combinedCashBook.map((r) => [
         new Date(r.voucherDate).toLocaleDateString(),
         r.type,
@@ -596,17 +596,17 @@ export const AccountsPage: React.FC = () => {
       ]);
       exportToCsv('Cash_Book_Ledger', headers, rows);
     } else if (activeModule === 'trial_balance' && tb) {
-      const headers = ['Side', 'Category', 'Code', 'Account Name', 'Amount (Rs)'];
+      const headers = ['Side', 'Category', 'Code', 'کھاتہ Name', 'Amount (Rs)'];
       const rows = [
-        ...tbDataFiltered.assets.map((a) => ['DEBIT', 'ASSETS', a.accountCode, a.accountName, a.amount.toFixed(2)]),
-        ...tbDataFiltered.expenses.map((e) => ['DEBIT', 'EXPENSES', e.accountCode, e.accountName, e.amount.toFixed(2)]),
-        ...tbDataFiltered.equity.map((eq) => ['CREDIT', 'EQUITY', eq.accountCode, eq.accountName, eq.amount.toFixed(2)]),
-        ...tbDataFiltered.liabilities.map((l) => ['CREDIT', 'LIABILITIES', l.accountCode, l.accountName, l.amount.toFixed(2)]),
+        ...tbDataFiltered.assets.map((a) => ['DEBIT', 'اثاثے', a.accountCode, a.accountName, a.amount.toFixed(2)]),
+        ...tbDataFiltered.expenses.map((e) => ['DEBIT', 'اخراجات', e.accountCode, e.accountName, e.amount.toFixed(2)]),
+        ...tbDataFiltered.equity.map((eq) => ['CREDIT', 'سرمایہ', eq.accountCode, eq.accountName, eq.amount.toFixed(2)]),
+        ...tbDataFiltered.liabilities.map((l) => ['CREDIT', 'واجبات', l.accountCode, l.accountName, l.amount.toFixed(2)]),
         ...tbDataFiltered.revenue.map((r) => ['CREDIT', 'REVENUE', r.accountCode, r.accountName, r.amount.toFixed(2)]),
       ];
       exportToCsv(`Trial_Balance_${businessSegment}_${tbAsOfDate}`, headers, rows);
     } else if (activeModule === 'journal_voucher') {
-      const headers = ['Entry #', 'Date', 'Reference', 'Narration', 'Debit Total', 'Credit Total'];
+      const headers = ['اندراج #', 'تاریخ', 'Reference', 'تفصیل', 'Debit Total', 'Credit Total'];
       const rows = filteredJournals.map((j) => [j.entryNumber, new Date(j.entryDate).toLocaleDateString(), j.referenceNumber || '', j.narration, j.totalDebit, j.totalCredit]);
       exportToCsv('Journal_Ledger', headers, rows);
     }
@@ -697,8 +697,8 @@ export const AccountsPage: React.FC = () => {
           checked: true,
           isBalanced: isBal,
           message: isBal
-            ? 'Zabardast! Trial Balance is 100% Balanced (Zero Variance — All Debits = Credits).'
-            : `Variance Detected: Rs. ${diff.toFixed(2)} farq hai Debit aur Credit mein. 'Repair' button use karein ya vouchers check karein.`,
+            ? 'ٹرائل بیلنس 100% متوازن ہے (صفر فرق — تمام ڈیبٹ = کریڈٹ)۔'
+            : `فرق پایا گیا: Rs. ${diff.toFixed(2)} ڈیبٹ اور کریڈٹ میں فرق ہے۔ 'درستگی' بٹن استعمال کریں یا واؤچرز چیک کریں۔`,
         });
       }
       setTbChecking(false);
@@ -708,9 +708,9 @@ export const AccountsPage: React.FC = () => {
   const handleRepairTB = () => {
     setConfirmDialog({
       isOpen: true,
-      title: 'Run Ledger Sync & Repair',
-      message: 'Do you want to run Ledger Sync & Repair? This will verify all general ledger accounts and re-synchronize double entries.',
-      confirmLabel: 'Yes, Run Repair',
+      title: 'کھاتہ درستگی اور ہم آہنگی',
+      message: 'کیا آپ کھاتہ ہم آہنگی چلانا چاہتے ہیں؟ تمام کھاتوں کی تصدیق اور دہرا اندراج دوبارہ ترتیب دیا جائے گا۔',
+      confirmLabel: 'جی ہاں، چلائیں',
       isDestructive: false,
       onConfirm: async () => {
         setTbRepairing(true);
@@ -720,13 +720,13 @@ export const AccountsPage: React.FC = () => {
           setTbCheckStatus({
             checked: true,
             isBalanced: true,
-            message: 'Repair Successful: Chart of accounts synchronized and ledger balances re-calculated!',
+            message: 'درستگی کامیاب: کھاتے ہم آہنگ اور بیلنس دوبارہ شمار ہو گئے!',
           });
         } catch (err: any) {
           setTbCheckStatus({
             checked: true,
             isBalanced: false,
-            message: `Repair failed: ${err?.message || 'Error occurred during repair'}`,
+            message: `درستگی ناکام: ${err?.message || 'درستگی کے دوران خرابی'}`,
           });
         } finally {
           setTbRepairing(false);
@@ -788,7 +788,7 @@ export const AccountsPage: React.FC = () => {
     if (!isJvEquilibrium) {
       setJvNotice({
         type: 'error',
-        text: 'Voucher unbalance hai! Debit aur Credit barabar hona lazmi hai.',
+        text: 'واؤچر غیر متوازن ہے! ڈیبٹ اور کریڈٹ برابر ہونا ضروری ہے۔',
       });
       return;
     }
@@ -799,7 +799,7 @@ export const AccountsPage: React.FC = () => {
     if (invalidLine) {
       setJvNotice({
         type: 'error',
-        text: 'Tamam lines mein Account select karein aur amount 0 se bari likhein.',
+        text: 'تمام لائنوں میں کھاتہ منتخب کریں اور رقم صفر سے زیادہ لکھیں۔',
       });
       return;
     }
@@ -816,13 +816,13 @@ export const AccountsPage: React.FC = () => {
 
       const res: any = await api.post('/accounting/journal-entries', {
         voucherDate: jvDate,
-        narration: jvNarration || 'Manual Journal Voucher',
+        narration: jvNarration || 'دستی روزنامچہ اندراج',
         lines: payloadLines,
       });
 
       setJvNotice({
         type: 'success',
-        text: res?.message || 'Journal Voucher successfully saved and posted!',
+        text: res?.message || 'روزنامچہ واؤچر کامیابی سے محفوظ ہو گیا!',
       });
       setJvNarration('');
       setJvLines([
@@ -833,7 +833,7 @@ export const AccountsPage: React.FC = () => {
     } catch (err: any) {
       setJvNotice({
         type: 'error',
-        text: err?.message || 'Failed to save journal voucher',
+        text: err?.message || 'روزنامچہ واؤچر محفوظ کرنے میں ناکامی',
       });
     } finally {
       setJvActionLoading(false);
@@ -844,9 +844,9 @@ export const AccountsPage: React.FC = () => {
   const handleDeleteVoucher = async (item: VoucherItem & { type: 'RECEIPT' | 'PAYMENT' }) => {
     if (
       !confirm(
-        `Voucher "${item.voucherNumber}" (${item.type === 'RECEIPT' ? 'Wasooli' : 'Adaigi'} Rs. ${fmt(
+        `واؤچر "${item.voucherNumber}" (${item.type === 'RECEIPT' ? 'وصولی' : 'ادائیگی'} Rs. ${fmt(
           item.amount
-        )}) delete aur reverse karein?\n\nIs se cash/bank balance aur GL entries mukammal reverse ho jayengi.`
+        )}) حذف اور ریورس کریں؟\n\nنقد/بینک بیلنس اور کھاتے کے اندراجات مکمل ریورس ہو جائیں گے۔`
       )
     )
       return;
@@ -855,7 +855,7 @@ export const AccountsPage: React.FC = () => {
       await api.delete(item.type === 'RECEIPT' ? `/vouchers/receipts/${item.id}` : `/vouchers/payments/${item.id}`);
       await loadData();
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Voucher delete nahi ho saka');
+      alert(err instanceof Error ? err.message : 'واؤچر حذف نہیں ہو سکا');
     } finally {
       setLoading(false);
     }
@@ -890,7 +890,7 @@ export const AccountsPage: React.FC = () => {
   const rokarStats = React.useMemo(() => {
     const list = [...receipts.map((r) => ({ ...r, type: 'RECEIPT' })), ...payments.map((p) => ({ ...p, type: 'PAYMENT' }))];
     const todayItems = list.filter((v) => v.voucherDate?.split('T')[0] === rokarDate);
-    
+
     let todayIn = 0;
     let todayOut = 0;
     todayItems.forEach((it) => {
@@ -919,15 +919,15 @@ export const AccountsPage: React.FC = () => {
   const handleExecuteYearEndClosing = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!pnl || parseFloat(pnl.netProfit) === 0) {
-      setClosingNotice({ type: 'error', text: 'Net Profit Rs. 0.00 hai. Closing entry ki zaroorat nahi.' });
+      setClosingNotice({ type: 'error', text: 'خالص نفع Rs. 0.00 ہے۔ سال بند کرنے کی ضرورت نہیں۔' });
       return;
     }
 
     setConfirmDialog({
       isOpen: true,
-      title: 'Year-End Financial Closing',
-      message: `Kya aap waqai is saal ka Net Profit (Rs. ${pnl.netProfit}) Owner Capital/Retained Earnings mein shift karna chahtay hain?`,
-      confirmLabel: 'Yes, Execute Closing',
+      title: 'سالانہ مالی اختتام',
+      message: `کیا آپ واقعی اس سال کا خالص نفع (Rs. ${pnl.netProfit}) مالک سرمایہ / محفوظ آمدنی میں منتقل کرنا چاہتے ہیں؟`,
+      confirmLabel: 'جی ہاں، بند کریں',
       isDestructive: false,
       onConfirm: async () => {
         setClosingLoading(true);
@@ -941,13 +941,13 @@ export const AccountsPage: React.FC = () => {
 
           setClosingNotice({
             type: 'success',
-            text: res?.message || 'Year-end financial closing successful!',
+            text: res?.message || 'سالانہ مالی اختتام کامیاب!',
           });
           await loadData();
         } catch (err: any) {
           setClosingNotice({
             type: 'error',
-            text: err?.message || 'Year-end closing failed.',
+            text: err?.message || 'سالانہ اختتام ناکام۔',
           });
         } finally {
           setClosingLoading(false);
@@ -1132,9 +1132,9 @@ export const AccountsPage: React.FC = () => {
           expenses.push({ accountName: acc.accountName, accountCode: acc.accountCode, amount: amt });
           totalDebitSum += amt;
         }
-      } 
+      }
       // Right Column (Credit Nature): Equity, Liabilities & Revenue => Credit - Debit
-      else if (acc.category === 'EQUITY') {
+      else if (acc.category === 'سرمایہ') {
         const amt = c - d;
         if (showZeroBalanceAccounts || Math.abs(amt) > 0.001 || d > 0 || c > 0) {
           equity.push({ accountName: acc.accountName, accountCode: acc.accountCode, amount: amt });
@@ -1163,14 +1163,14 @@ export const AccountsPage: React.FC = () => {
       if (Math.abs(diff) > 0.001) {
         if (diff > 0) {
           liabilities.push({
-            accountName: 'Inter-Stream Clearing (Commission Funds in Shop Till)',
+            accountName: 'کمیشن فنڈ کلیئرنگ',
             accountCode: '2099',
             amount: diff,
           });
           totalCreditSum += diff;
         } else {
           assets.push({
-            accountName: 'Inter-Stream Clearing (Due from Commission Stream)',
+            accountName: 'کمیشن سے واجب کلیئرنگ',
             accountCode: '1099',
             amount: Math.abs(diff),
           });
@@ -1182,14 +1182,14 @@ export const AccountsPage: React.FC = () => {
       if (Math.abs(diff) > 0.001) {
         if (diff > 0) {
           assets.push({
-            accountName: 'Inter-Stream Clearing (Commission Cash Held in Shop Till)',
+            accountName: 'کمیشن فنڈ کلیئرنگ',
             accountCode: '1099',
             amount: diff,
           });
           totalDebitSum += diff;
         } else {
           liabilities.push({
-            accountName: 'Inter-Stream Clearing (Due to Shop Till)',
+            accountName: 'دکان تل واجب کلیئرنگ',
             accountCode: '2099',
             amount: Math.abs(diff),
           });
@@ -1336,7 +1336,7 @@ export const AccountsPage: React.FC = () => {
                     <th className="table-th">Type (قسم)</th>
                     <th className="table-th">Voucher # (واؤچر)</th>
                     <th className="table-th">Party Name (فریق)</th>
-                    <th className="table-th">Register / Account (کھاتہ)</th>
+                    <th className="table-th">Register / کھاتہ (کھاتہ)</th>
                     <th className="table-th">Narration (تفصیل)</th>
                     <th className="table-th text-right text-emerald-600">Inflow (آمد)</th>
                     <th className="table-th text-right text-rose-600">Outflow (خرچ)</th>
@@ -1356,16 +1356,15 @@ export const AccountsPage: React.FC = () => {
                         <td className="table-td text-gray-600 text-xs">{new Date(item.voucherDate).toLocaleDateString()}</td>
                         <td className="table-td">
                           <span
-                            className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                              item.type === 'RECEIPT' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
-                            }`}
+                            className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${item.type === 'RECEIPT' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+                              }`}
                           >
-                            {item.type === 'RECEIPT' ? '⬇ Wasooli (In)' : '⬆ Adaigi (Out)'}
+                            {item.type === 'RECEIPT' ? '⬇ وصولی' : '⬆ ادائیگی'}
                           </span>
                         </td>
                         <td className="table-td font-mono font-bold text-gray-800 text-xs">{item.voucherNumber}</td>
                         <td className="table-td font-medium text-gray-900 text-xs">{getPartyName(item.partyType, item.partyId)}</td>
-                        <td className="table-td text-gray-600 text-xs">{item.cashBankAccount?.accountName || 'Cash Register'}</td>
+                        <td className="table-td text-gray-600 text-xs">{item.cashBankAccount?.accountName || 'نقد رجسٹر'}</td>
                         <td className="table-td text-gray-500 text-xs max-w-xs truncate">{item.narration}</td>
                         <td className="table-td text-right font-mono font-bold text-emerald-700">
                           {item.type === 'RECEIPT' ? `+ Rs. ${fmt(item.amount)}` : '—'}
@@ -1402,69 +1401,67 @@ export const AccountsPage: React.FC = () => {
               <div>
                 <div className="flex items-center gap-2">
                   <h3 className="text-base font-bold text-gray-900 uppercase tracking-wide">
-                    Formal Statement of Profit or Loss
+                    نفع و نقصان کا بیان
                   </h3>
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${
-                    businessSegment === 'ALL'
-                      ? 'bg-slate-100 text-slate-700'
-                      : businessSegment === 'OWN'
+                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${businessSegment === 'ALL'
+                    ? 'bg-slate-100 text-slate-700'
+                    : businessSegment === 'OWN'
                       ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
                       : 'bg-violet-100 text-violet-800 border border-violet-300'
-                  }`}>
-                    {businessSegment === 'ALL' ? 'Tamam (Consolidated)' : businessSegment === 'OWN' ? '🛒 Apna Maal (Trading)' : '📋 Commission Agency'}
+                    }`}>
+                    {businessSegment === 'ALL' ? 'سب (مجموعی)' : businessSegment === 'OWN' ? '🛒 اپنا مال (تجارت)' : '📋 کمیشن ایجنسی'}
                   </span>
                 </div>
                 <div className="flex items-center gap-2 mt-0.5">
-                  <span className="text-xs text-gray-500">Double-entry General Ledger se automatic calculation</span>
+                  <span className="text-xs text-gray-500">دہرا اندراج کھاتے سے خودکار حساب</span>
                   {(dateFilter.start || dateFilter.end) && (
                     <span className="text-[11px] font-mono text-brand-700 bg-brand-50 px-2 py-0.5 rounded border border-brand-200">
-                      📅 Muddat: {dateFilter.start || 'Start'} se {dateFilter.end || 'Today'}
+                      📅 Muddat: {dateFilter.start || 'ابتدا'} — {dateFilter.end || 'آج'}
                     </span>
                   )}
                 </div>
               </div>
               <button onClick={() => loadData()} className="btn-secondary text-xs">
-                <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh
+                <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> تازہ کریں
               </button>
             </div>
 
             {pnl ? (
               <div className="space-y-3 text-sm">
                 <div className="flex justify-between items-center py-2 border-b border-gray-100">
-                  <span className="text-gray-700 font-medium">Own Stock Sales Revenue (Farokht Raqam)</span>
+                  <span className="text-gray-700 font-medium">اپنے مال کی فروخت</span>
                   <span className="font-mono font-bold text-gray-900">Rs. {pnl.ownSalesRevenue}</span>
                 </div>
                 <div className="flex justify-between items-center py-2 text-rose-600 border-b border-gray-100">
-                  <span>Minus: Cost of Goods Sold (Maal Ki Asal Khareed / FIFO)</span>
+                  <span>منہا: فروخت شدہ مال کی لاگت (FIFO)</span>
                   <span className="font-mono font-bold">− Rs. {pnl.costOfGoodsSold}</span>
                 </div>
                 <div className="flex justify-between items-center py-2.5 bg-emerald-50 rounded-lg px-3 font-bold text-emerald-800 border border-emerald-200">
-                  <span>Gross Trading Margin (Kacha Nafa)</span>
+                  <span>مجموعی تجارتی منافع</span>
                   <span className="font-mono text-base">Rs. {pnl.grossTradingProfit}</span>
                 </div>
                 <div className="flex justify-between items-center py-2 text-brand-700 border-b border-gray-100">
-                  <span className="font-medium">Plus: Realized Consignment Commission Income</span>
+                  <span className="font-medium">جمع: کمیشن آمدنی (وصول شدہ)</span>
                   <span className="font-mono font-bold">+ Rs. {pnl.commissionIncome}</span>
                 </div>
                 <div className="flex justify-between items-center py-2 text-rose-600 border-b border-gray-100">
-                  <span>Minus: Dukan Ke Tamam Operating Kharche</span>
+                  <span>منہا: دکان کے تمام اخراجات</span>
                   <span className="font-mono font-bold">− Rs. {pnl.operatingExpenses}</span>
                 </div>
                 <div
-                  className={`flex justify-between items-center py-3.5 rounded-xl px-4 border text-base font-bold ${
-                    parseFloat(pnl.netProfit) >= 0
-                      ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
-                      : 'bg-rose-50 border-rose-300 text-rose-800'
-                  }`}
+                  className={`flex justify-between items-center py-3.5 rounded-xl px-4 border text-base font-bold ${parseFloat(pnl.netProfit) >= 0
+                    ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                    : 'bg-rose-50 border-rose-300 text-rose-800'
+                    }`}
                 >
                   <span className="uppercase tracking-wide">
-                    {parseFloat(pnl.netProfit) >= 0 ? '✅ Net Operating Profit (Pura Nafa)' : '⚠️ Net Operating Loss (Nuqsan)'}
+                    {parseFloat(pnl.netProfit) >= 0 ? '✅ خالص آپریٹنگ نفع' : '⚠️ خالص آپریٹنگ نقصان'}
                   </span>
                   <span className="font-mono text-xl">Rs. {pnl.netProfit}</span>
                 </div>
               </div>
             ) : (
-              <div className="text-center py-8 text-gray-400">Loading Profit &amp; Loss data...</div>
+              <div className="text-center py-8 text-gray-400">نفع و نقصان کا ڈیٹا لوڈ ہو رہا ہے…</div>
             )}
           </div>
         </div>
@@ -1568,10 +1565,10 @@ export const AccountsPage: React.FC = () => {
               <div className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
                 Mode:{' '}
                 {businessSegment === 'ALL'
-                  ? 'Tamam (Consolidated)'
+                  ? 'سب (مجموعی)'
                   : businessSegment === 'OWN'
-                  ? 'Apna Maal (Trading)'
-                  : 'Commission / Amanat'}
+                    ? 'اپنا مال (تجارت)'
+                    : 'کمیشن / امانت'}
               </div>
             </div>
           </div>
@@ -1579,11 +1576,10 @@ export const AccountsPage: React.FC = () => {
           {/* Validation Status Banner */}
           {tbCheckStatus && (
             <div
-              className={`p-3.5 rounded-xl border flex items-center justify-between text-xs font-semibold ${
-                tbCheckStatus.isBalanced
-                  ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                  : 'bg-rose-50 border-rose-200 text-rose-700'
-              }`}
+              className={`p-3.5 rounded-xl border flex items-center justify-between text-xs font-semibold ${tbCheckStatus.isBalanced
+                ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                : 'bg-rose-50 border-rose-200 text-rose-700'
+                }`}
             >
               <div className="flex items-center gap-2.5">
                 {tbCheckStatus.isBalanced ? (
@@ -1606,25 +1602,25 @@ export const AccountsPage: React.FC = () => {
           {/* Two-Column Split Layout */}
           <div className="bg-white rounded-xl shadow-sm border border-slate-300 overflow-hidden">
             <div className="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-slate-300">
-              
+
               {/* ── LEFT COLUMN: DEBITS (Assets + Expenses) ── */}
               <div className="flex flex-col justify-between">
                 <div>
                   <div className="bg-[#242f3e] text-white px-4 py-2.5 flex justify-between items-center text-xs font-bold tracking-wider uppercase">
-                    <span>PARTICULARS</span>
-                    <span>DEBIT (Rs)</span>
+                    <span>تفصیل</span>
+                    <span>ڈیبٹ (روپے)</span>
                   </div>
 
                   <div className="p-4 space-y-6">
                     {/* ASSETS */}
                     <div>
                       <div className="text-xs font-black text-slate-800 border-b border-slate-300 pb-1 mb-2 tracking-wide uppercase flex justify-between items-center">
-                        <span>ASSETS</span>
+                        <span>اثاثے</span>
                         <span className="text-[10px] text-gray-400 font-normal">({tbDataFiltered.assets.length})</span>
                       </div>
                       <div className="space-y-0.5 text-xs">
                         {tbDataFiltered.assets.length === 0 ? (
-                          <div className="text-[11px] text-gray-400 italic pl-4 py-1.5">Is category mein koi asset nahi mila</div>
+                          <div className="text-[11px] text-gray-400 italic pl-4 py-1.5">اس قسم میں کوئی اثاثہ نہیں</div>
                         ) : (
                           tbDataFiltered.assets.map((item, i) => (
                             <div key={i} className="flex justify-between items-center py-1.5 hover:bg-slate-50 border-b border-slate-100 last:border-0">
@@ -1647,12 +1643,12 @@ export const AccountsPage: React.FC = () => {
                     {/* EXPENSES */}
                     <div>
                       <div className="text-xs font-black text-slate-800 border-b border-slate-300 pb-1 mb-2 tracking-wide uppercase flex justify-between items-center">
-                        <span>EXPENSES</span>
+                        <span>اخراجات</span>
                         <span className="text-[10px] text-gray-400 font-normal">({tbDataFiltered.expenses.length})</span>
                       </div>
                       <div className="space-y-0.5 text-xs">
                         {tbDataFiltered.expenses.length === 0 ? (
-                          <div className="text-[11px] text-gray-400 italic pl-4 py-1.5">Is category mein koi kharcha nahi mila</div>
+                          <div className="text-[11px] text-gray-400 italic pl-4 py-1.5">اس قسم میں کوئی خرچہ نہیں</div>
                         ) : (
                           tbDataFiltered.expenses.map((item, i) => (
                             <div key={i} className="flex justify-between items-center py-1.5 hover:bg-slate-50 border-b border-slate-100 last:border-0">
@@ -1687,26 +1683,26 @@ export const AccountsPage: React.FC = () => {
               <div className="flex flex-col justify-between">
                 <div>
                   <div className="bg-[#242f3e] text-white px-4 py-2.5 flex justify-between items-center text-xs font-bold tracking-wider uppercase">
-                    <span>PARTICULARS</span>
-                    <span>CREDIT (Rs)</span>
+                    <span>تفصیل</span>
+                    <span>کریڈٹ (روپے)</span>
                   </div>
 
                   <div className="p-4 space-y-6">
                     {/* EQUITY */}
                     <div>
                       <div className="text-xs font-black text-slate-800 border-b border-slate-300 pb-1 mb-2 tracking-wide uppercase flex justify-between items-center">
-                        <span>EQUITY</span>
+                        <span>سرمایہ</span>
                         <span className="text-[10px] text-gray-400 font-normal">({tbDataFiltered.equity.length})</span>
                       </div>
                       <div className="space-y-0.5 text-xs">
                         {tbDataFiltered.equity.length === 0 ? (
-                          <div className="text-[11px] text-gray-400 italic pl-4 py-1.5">Is category mein koi equity nahi mili</div>
+                          <div className="text-[11px] text-gray-400 italic pl-4 py-1.5">اس قسم میں کوئی سرمایہ نہیں</div>
                         ) : (
                           tbDataFiltered.equity.map((item, i) => (
                             <div key={i} className="flex justify-between items-center py-1.5 hover:bg-slate-50 border-b border-slate-100 last:border-0">
                               <button
                                 type="button"
-                                onClick={() => handleOpenDrilldown(item.accountCode, item.accountName, 'EQUITY')}
+                                onClick={() => handleOpenDrilldown(item.accountCode, item.accountName, 'سرمایہ')}
                                 className="text-slate-700 hover:text-brand-600 pl-4 font-medium flex items-center gap-1.5 text-left group transition-colors cursor-pointer"
                                 title="Click to view detailed ledger transactions"
                               >
@@ -1723,12 +1719,12 @@ export const AccountsPage: React.FC = () => {
                     {/* LIABILITIES */}
                     <div>
                       <div className="text-xs font-black text-slate-800 border-b border-slate-300 pb-1 mb-2 tracking-wide uppercase flex justify-between items-center">
-                        <span>LIABILITIES</span>
+                        <span>واجبات</span>
                         <span className="text-[10px] text-gray-400 font-normal">({tbDataFiltered.liabilities.length})</span>
                       </div>
                       <div className="space-y-0.5 text-xs">
                         {tbDataFiltered.liabilities.length === 0 ? (
-                          <div className="text-[11px] text-gray-400 italic pl-4 py-1.5">Is category mein koi liability nahi mili</div>
+                          <div className="text-[11px] text-gray-400 italic pl-4 py-1.5">اس قسم میں کوئی واجب نہیں</div>
                         ) : (
                           tbDataFiltered.liabilities.map((item, i) => (
                             <div key={i} className="flex justify-between items-center py-1.5 hover:bg-slate-50 border-b border-slate-100 last:border-0">
@@ -1756,7 +1752,7 @@ export const AccountsPage: React.FC = () => {
                       </div>
                       <div className="space-y-0.5 text-xs">
                         {tbDataFiltered.revenue.length === 0 ? (
-                          <div className="text-[11px] text-gray-400 italic pl-4 py-1.5">Is category mein koi revenue nahi mila</div>
+                          <div className="text-[11px] text-gray-400 italic pl-4 py-1.5">اس قسم میں کوئی آمدنی نہیں</div>
                         ) : (
                           tbDataFiltered.revenue.map((item, i) => (
                             <div key={i} className="flex justify-between items-center py-1.5 hover:bg-slate-50 border-b border-slate-100 last:border-0">
@@ -1815,14 +1811,13 @@ export const AccountsPage: React.FC = () => {
               <div>
                 <div className="flex items-center gap-2">
                   <h3 className="text-base font-bold text-gray-900 uppercase tracking-wide">Balance Sheet Statement</h3>
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${
-                    businessSegment === 'ALL'
-                      ? 'bg-slate-100 text-slate-700'
-                      : businessSegment === 'OWN'
+                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${businessSegment === 'ALL'
+                    ? 'bg-slate-100 text-slate-700'
+                    : businessSegment === 'OWN'
                       ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
                       : 'bg-violet-100 text-violet-800 border border-violet-300'
-                  }`}>
-                    {businessSegment === 'ALL' ? 'Tamam (Consolidated)' : businessSegment === 'OWN' ? '🛒 Apna Maal (Trading)' : '📋 Commission Agency'}
+                    }`}>
+                    {businessSegment === 'ALL' ? 'سب (مجموعی)' : businessSegment === 'OWN' ? '🛒 اپنا مال (تجارت)' : '📋 کمیشن ایجنسی'}
                   </span>
                 </div>
                 <div className="flex items-center gap-2 mt-0.5">
@@ -1835,7 +1830,7 @@ export const AccountsPage: React.FC = () => {
                 </div>
               </div>
               <button onClick={() => loadData()} className="btn-secondary text-xs">
-                <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh
+                <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> تازہ کریں
               </button>
             </div>
             {bs && (
@@ -1855,7 +1850,7 @@ export const AccountsPage: React.FC = () => {
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
                   {[
-                    { title: 'Assets (Asasay)', items: bs.assets, color: 'text-brand-600' },
+                    { title: 'اثاثے', items: bs.assets, color: 'text-brand-600' },
                     { title: 'Liabilities (Wajib-ul-Ada)', items: bs.liabilities, color: 'text-rose-600' },
                     { title: 'Equity (Hissa-Daari)', items: bs.equity, color: 'text-sky-600' },
                   ].map(({ title, items, color }) => (
@@ -1865,7 +1860,7 @@ export const AccountsPage: React.FC = () => {
                       </div>
                       <div className="space-y-1">
                         {items.length === 0 ? (
-                          <p className="text-xs text-gray-400 italic">No entries</p>
+                          <p className="text-xs text-gray-400 italic">کوئی اندراج نہیں</p>
                         ) : (
                           items.map((item, i) => (
                             <div key={i} className="flex justify-between items-center py-1 border-b border-gray-100">
@@ -1918,9 +1913,8 @@ export const AccountsPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowAddAccountForm(!showAddAccountForm)}
-                  className={`btn text-xs font-semibold px-3 py-2 ${
-                    showAddAccountForm ? 'bg-gray-100 text-gray-700 hover:bg-gray-200' : 'btn-brand text-white'
-                  }`}
+                  className={`btn text-xs font-semibold px-3 py-2 ${showAddAccountForm ? 'bg-gray-100 text-gray-700 hover:bg-gray-200' : 'btn-brand text-white'
+                    }`}
                 >
                   <Plus className="w-3.5 h-3.5 mr-1 inline" />
                   {showAddAccountForm ? 'Hide Add Form' : 'Add Account'}
@@ -1941,9 +1935,8 @@ export const AccountsPage: React.FC = () => {
             {/* Notification message */}
             {coaNotice && (
               <div
-                className={`mt-3 p-3 rounded-lg text-xs font-medium flex items-center justify-between ${
-                  coaNotice.type === 'success' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-rose-50 text-rose-800 border border-rose-200'
-                }`}
+                className={`mt-3 p-3 rounded-lg text-xs font-medium flex items-center justify-between ${coaNotice.type === 'success' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-rose-50 text-rose-800 border border-rose-200'
+                  }`}
               >
                 <span>{coaNotice.text}</span>
                 <button type="button" onClick={() => setCoaNotice(null)} className="text-gray-400 hover:text-gray-600">
@@ -1953,7 +1946,7 @@ export const AccountsPage: React.FC = () => {
             )}
           </div>
 
-          {/* Add New Account Form */}
+          {/* Add New کھاتہ Form */}
           {showAddAccountForm && (
             <div className="card p-5 border border-gray-200 shadow-sm bg-white">
               <div className="flex items-center justify-between pb-3 mb-4 border-b border-gray-200">
@@ -1976,10 +1969,10 @@ export const AccountsPage: React.FC = () => {
 
               <form onSubmit={handleCreateAccount} className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                  {/* Account Type (5 Core Heads) */}
+                  {/* کھاتہ Type (5 Core Heads) */}
                   <div>
                     <label className="form-label">
-                      Account Type <span className="text-rose-500">*</span>
+                      کھاتہ Type <span className="text-rose-500">*</span>
                     </label>
                     <select
                       value={newAccType}
@@ -1994,10 +1987,10 @@ export const AccountsPage: React.FC = () => {
                     </select>
                   </div>
 
-                  {/* Parent Account / Category */}
+                  {/* Parent کھاتہ / Category */}
                   <div>
                     <label className="form-label">
-                      Parent Account / Category
+                      Parent کھاتہ / Category
                     </label>
                     <select
                       value={newAccParent}
@@ -2012,10 +2005,10 @@ export const AccountsPage: React.FC = () => {
                     </select>
                   </div>
 
-                  {/* Account Name */}
+                  {/* کھاتہ Name */}
                   <div>
                     <label className="form-label">
-                      Account Name <span className="text-rose-500">*</span>
+                      کھاتہ Name <span className="text-rose-500">*</span>
                     </label>
                     <input
                       type="text"
@@ -2033,10 +2026,10 @@ export const AccountsPage: React.FC = () => {
                     </datalist>
                   </div>
 
-                  {/* Account Code (Auto-generated with Copy button) */}
+                  {/* کھاتہ Code (Auto-generated with Copy button) */}
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
-                      <label className="form-label mb-0">Account Code</label>
+                      <label className="form-label mb-0">کھاتہ Code</label>
                       <span className="text-[10px] text-brand-600 font-mono font-semibold">Auto-generated</span>
                     </div>
                     <div className="flex rounded-lg shadow-sm">
@@ -2052,17 +2045,17 @@ export const AccountsPage: React.FC = () => {
                         type="button"
                         onClick={() => handleCopyCode(newAccCode)}
                         className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-white rounded-r-lg text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-sm shrink-0 cursor-pointer"
-                        title="Copy Account Code"
+                        title="Copy کھاتہ Code"
                       >
                         {copyCodeFeedback === newAccCode ? (
                           <>
                             <Check className="w-3.5 h-3.5 text-emerald-400" />
-                            <span className="text-[11px] text-emerald-400">Copied</span>
+                            <span className="text-[11px] text-emerald-400">کاپی ہوا</span>
                           </>
                         ) : (
                           <>
                             <Copy className="w-3.5 h-3.5" />
-                            <span>Copy</span>
+                            <span>کاپی</span>
                           </>
                         )}
                       </button>
@@ -2140,7 +2133,7 @@ export const AccountsPage: React.FC = () => {
             {/* Dark Stylish Table Banner (Matching User's Screenshot) */}
             <div className="bg-slate-900 text-white py-3.5 px-6 text-center select-none">
               <h3 className="text-sm font-extrabold tracking-widest uppercase">CHART OF ACCOUNTS</h3>
-              <p className="text-xs text-slate-300 font-medium mt-0.5">Complete Account Hierarchy & General Ledger Master</p>
+              <p className="text-xs text-slate-300 font-medium mt-0.5">Complete کھاتہ Hierarchy & General Ledger Master</p>
             </div>
 
             {/* Filter Pills & Search */}
@@ -2151,24 +2144,22 @@ export const AccountsPage: React.FC = () => {
                   { key: 'ASSET', label: 'Assets', count: countByType('ASSET'), badge: 'bg-emerald-100 text-emerald-800' },
                   { key: 'LIABILITY', label: 'Liabilities', count: countByType('LIABILITY'), badge: 'bg-rose-100 text-rose-800' },
                   { key: 'INCOME', label: 'Revenue', count: countByType('INCOME'), badge: 'bg-teal-100 text-teal-800' },
-                  { key: 'EQUITY', label: 'Capital', count: countByType('EQUITY'), badge: 'bg-blue-100 text-blue-800' },
+                  { key: 'سرمایہ', label: 'Capital', count: countByType('سرمایہ'), badge: 'bg-blue-100 text-blue-800' },
                   { key: 'EXPENSE', label: 'Expenses', count: countByType('EXPENSE'), badge: 'bg-amber-100 text-amber-800' },
                 ].map((pill) => (
                   <button
                     key={pill.key}
                     type="button"
                     onClick={() => setCoaCategoryFilter(pill.key)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer ${
-                      coaCategoryFilter === pill.key
-                        ? 'bg-slate-900 text-white shadow-sm'
-                        : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-100'
-                    }`}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer ${coaCategoryFilter === pill.key
+                      ? 'bg-slate-900 text-white shadow-sm'
+                      : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-100'
+                      }`}
                   >
                     <span>{pill.label}</span>
                     <span
-                      className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
-                        coaCategoryFilter === pill.key ? 'bg-white/20 text-white' : pill.badge || 'bg-gray-100 text-gray-600'
-                      }`}
+                      className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${coaCategoryFilter === pill.key ? 'bg-white/20 text-white' : pill.badge || 'bg-gray-100 text-gray-600'
+                        }`}
                     >
                       {pill.count}
                     </span>
@@ -2194,7 +2185,7 @@ export const AccountsPage: React.FC = () => {
                 <thead className="table-head bg-gray-100 text-gray-700">
                   <tr>
                     <th className="table-th text-xs">Code (کوڈ)</th>
-                    <th className="table-th text-xs">Account Name (کھاتہ نام)</th>
+                    <th className="table-th text-xs">کھاتہ Name (کھاتہ نام)</th>
                     <th className="table-th text-xs">Type (قسم)</th>
                     <th className="table-th text-xs">Category (زمرہ)</th>
                     <th className="table-th text-xs text-right">Balance (بیلنس)</th>
@@ -2260,27 +2251,26 @@ export const AccountsPage: React.FC = () => {
                           {/* Type */}
                           <td className="table-td whitespace-nowrap">
                             <span
-                              className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full lowercase ${
-                                acc.category === 'ASSET'
-                                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                  : acc.category === 'LIABILITY'
+                              className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full lowercase ${acc.category === 'ASSET'
+                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                : acc.category === 'LIABILITY'
                                   ? 'bg-rose-50 text-rose-700 border border-rose-200'
                                   : acc.category === 'INCOME'
-                                  ? 'bg-teal-50 text-teal-700 border border-teal-200'
-                                  : acc.category === 'EQUITY'
-                                  ? 'bg-blue-50 text-blue-700 border border-blue-200'
-                                  : 'bg-amber-50 text-amber-700 border border-amber-200'
-                              }`}
+                                    ? 'bg-teal-50 text-teal-700 border border-teal-200'
+                                    : acc.category === 'سرمایہ'
+                                      ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                                      : 'bg-amber-50 text-amber-700 border border-amber-200'
+                                }`}
                             >
                               {acc.category === 'ASSET'
                                 ? 'assets'
                                 : acc.category === 'LIABILITY'
-                                ? 'liabilities'
-                                : acc.category === 'INCOME'
-                                ? 'revenue'
-                                : acc.category === 'EQUITY'
-                                ? 'capital'
-                                : 'expenses'}
+                                  ? 'liabilities'
+                                  : acc.category === 'INCOME'
+                                    ? 'revenue'
+                                    : acc.category === 'سرمایہ'
+                                      ? 'capital'
+                                      : 'expenses'}
                             </span>
                           </td>
 
@@ -2319,17 +2309,16 @@ export const AccountsPage: React.FC = () => {
                                 type="button"
                                 onClick={() => handleDeleteAccount(acc)}
                                 disabled={acc.isSystem || (acc.transactionCount ?? 0) > 0}
-                                className={`text-[11px] font-semibold py-1 px-2.5 rounded shadow-xs transition-colors ${
-                                  acc.isSystem || (acc.transactionCount ?? 0) > 0
-                                    ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                                    : 'bg-rose-500 hover:bg-rose-600 text-white cursor-pointer'
-                                }`}
+                                className={`text-[11px] font-semibold py-1 px-2.5 rounded shadow-xs transition-colors ${acc.isSystem || (acc.transactionCount ?? 0) > 0
+                                  ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                                  : 'bg-rose-500 hover:bg-rose-600 text-white cursor-pointer'
+                                  }`}
                                 title={
                                   acc.isSystem
                                     ? 'System accounts cannot be deleted'
                                     : (acc.transactionCount ?? 0) > 0
-                                    ? 'Account has active transactions and cannot be deleted'
-                                    : 'Delete custom account'
+                                      ? 'کھاتہ has active transactions and cannot be deleted'
+                                      : 'Delete custom account'
                                 }
                               >
                                 Delete
@@ -2345,7 +2334,7 @@ export const AccountsPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Edit Account Modal */}
+          {/* Edit کھاتہ Modal */}
           {editingAccount && (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-fade-in">
               <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-5 border border-gray-100">
@@ -2353,7 +2342,7 @@ export const AccountsPage: React.FC = () => {
                   <div className="flex items-center gap-2">
                     <Edit2 className="w-4 h-4 text-brand-600" />
                     <h3 className="font-bold text-gray-900 text-sm">
-                      Edit Account ({editingAccount.accountCode})
+                      Edit کھاتہ ({editingAccount.accountCode})
                     </h3>
                   </div>
                   <button
@@ -2367,7 +2356,7 @@ export const AccountsPage: React.FC = () => {
 
                 <form onSubmit={handleUpdateAccount} className="space-y-4">
                   <div>
-                    <label className="form-label">Account Code</label>
+                    <label className="form-label">کھاتہ Code</label>
                     <input
                       type="text"
                       value={editingAccount.accountCode}
@@ -2378,7 +2367,7 @@ export const AccountsPage: React.FC = () => {
 
                   <div>
                     <label className="form-label">
-                      Account Name <span className="text-rose-500">*</span>
+                      کھاتہ Name <span className="text-rose-500">*</span>
                     </label>
                     <input
                       type="text"
@@ -2392,7 +2381,7 @@ export const AccountsPage: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="form-label">Account Type</label>
+                    <label className="form-label">کھاتہ Type</label>
                     <input
                       type="text"
                       value={editingAccount.category}
@@ -2412,7 +2401,7 @@ export const AccountsPage: React.FC = () => {
                       className="rounded border-gray-300 text-brand-600 focus:ring-brand-500 w-4 h-4"
                     />
                     <label htmlFor="account-active-check" className="text-xs font-medium text-gray-700">
-                      Active Account (Visible in transactions &amp; dropdowns)
+                      Active کھاتہ (Visible in transactions &amp; dropdowns)
                     </label>
                   </div>
 
@@ -2461,11 +2450,10 @@ export const AccountsPage: React.FC = () => {
             {/* Notification message */}
             {jvNotice && (
               <div
-                className={`p-3 rounded-lg text-xs font-medium flex items-center justify-between ${
-                  jvNotice.type === 'success'
-                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                    : 'bg-rose-50 text-rose-800 border border-rose-200'
-                }`}
+                className={`p-3 rounded-lg text-xs font-medium flex items-center justify-between ${jvNotice.type === 'success'
+                  ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                  : 'bg-rose-50 text-rose-800 border border-rose-200'
+                  }`}
               >
                 <span>{jvNotice.text}</span>
                 <button type="button" onClick={() => setJvNotice(null)} className="text-gray-400 hover:text-gray-600">
@@ -2500,21 +2488,20 @@ export const AccountsPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Dynamic Account Lines */}
+            {/* Dynamic کھاتہ Lines */}
             <div className="space-y-3 pt-2">
               {jvLines.map((line) => {
                 const isDebit = line.type === 'DEBIT';
                 return (
                   <div
                     key={line.id}
-                    className={`rounded-xl p-3 border transition-all ${
-                      isDebit
-                        ? 'border-amber-300 bg-amber-50/30'
-                        : 'border-blue-300 bg-blue-50/30'
-                    }`}
+                    className={`rounded-xl p-3 border transition-all ${isDebit
+                      ? 'border-amber-300 bg-amber-50/30'
+                      : 'border-blue-300 bg-blue-50/30'
+                      }`}
                   >
                     <div className="flex flex-wrap md:flex-nowrap items-center gap-3">
-                      {/* Account Selector */}
+                      {/* کھاتہ Selector */}
                       <div className="flex-1 min-w-[240px]">
                         <select
                           value={line.accountCode}
@@ -2537,11 +2524,10 @@ export const AccountsPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => toggleJvLineType(line.id)}
-                        className={`px-4 py-2 rounded-lg text-xs font-bold tracking-wider uppercase transition shadow-sm select-none ${
-                          isDebit
-                            ? 'bg-[#b45309] hover:bg-[#9a3412] text-white'
-                            : 'bg-[#1d4ed8] hover:bg-[#1e40af] text-white'
-                        }`}
+                        className={`px-4 py-2 rounded-lg text-xs font-bold tracking-wider uppercase transition shadow-sm select-none ${isDebit
+                          ? 'bg-[#b45309] hover:bg-[#9a3412] text-white'
+                          : 'bg-[#1d4ed8] hover:bg-[#1e40af] text-white'
+                          }`}
                         title="Click to toggle between Debit and Credit"
                       >
                         {line.type}
@@ -2584,7 +2570,7 @@ export const AccountsPage: React.FC = () => {
                 className="px-4 py-2.5 bg-[#334155] hover:bg-[#1e293b] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition shadow-sm"
               >
                 <Plus className="w-4 h-4" />
-                Add Account Line
+                کھاتہ لائن شامل کریں
               </button>
 
               <div className="flex items-center gap-4">
@@ -2594,11 +2580,11 @@ export const AccountsPage: React.FC = () => {
                   </span>
                   <div className="font-mono text-xs font-bold mt-0.5">
                     <span className="text-[#b45309]">
-                      Dr {totalJvDebit.toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      ڈیبٹ: {totalJvDebit.toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                     <span className="text-slate-300 mx-1.5">|</span>
                     <span className="text-[#1d4ed8]">
-                      Cr {totalJvCredit.toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      کریڈٹ: {totalJvCredit.toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                   </div>
                 </div>
@@ -2607,14 +2593,13 @@ export const AccountsPage: React.FC = () => {
                   type="button"
                   onClick={handleSaveJv}
                   disabled={jvActionLoading || !isJvEquilibrium}
-                  className={`px-5 py-2.5 rounded-xl text-xs font-bold text-white flex items-center gap-2 shadow-sm transition ${
-                    isJvEquilibrium
-                      ? 'bg-emerald-600 hover:bg-emerald-700 cursor-pointer'
-                      : 'bg-slate-300 text-slate-500 cursor-not-allowed'
-                  }`}
+                  className={`px-5 py-2.5 rounded-xl text-xs font-bold text-white flex items-center gap-2 shadow-sm transition ${isJvEquilibrium
+                    ? 'bg-emerald-600 hover:bg-emerald-700 cursor-pointer'
+                    : 'bg-slate-300 text-slate-500 cursor-not-allowed'
+                    }`}
                 >
                   <CheckCircle2 className={`w-4 h-4 ${jvActionLoading ? 'animate-spin' : ''}`} />
-                  {jvActionLoading ? 'Saving...' : 'Save Voucher'}
+                  {jvActionLoading ? 'محفوظ ہو رہا ہے…' : 'واؤچر محفوظ کریں'}
                 </button>
               </div>
             </div>
@@ -2637,7 +2622,7 @@ export const AccountsPage: React.FC = () => {
                   className="form-input py-1 text-xs w-48"
                 />
                 <button onClick={() => loadData()} className="btn-secondary text-xs px-2.5 py-1.5">
-                  <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh
+                  <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> تازہ کریں
                 </button>
               </div>
             </div>
@@ -2688,10 +2673,10 @@ export const AccountsPage: React.FC = () => {
         <div>
           <h1 className="page-title">
             <BookOpen className="w-5 h-5 text-brand-600" />
-            Accounts &amp; Finance (کھاتے / مالیاتی نظام)
+            کھاتے اور مالیاتی نظام
           </h1>
           <p className="page-subtitle">
-            Cash Book • Profit &amp; Loss • Trial Balance • Balance Sheet • Double-entry General Ledger (مکمل مالیاتی حساب)
+            کیش بک • نفع و نقصان • ٹرائل بیلنس • بیلنس شیٹ • دہرا اندراج کھاتہ
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -2699,10 +2684,10 @@ export const AccountsPage: React.FC = () => {
             type="button"
             onClick={() => setShowYearEndModal(true)}
             className="btn-secondary text-xs flex items-center gap-1.5 text-amber-700 border-amber-300 hover:bg-amber-50 cursor-pointer"
-            title="Year-End Closing: Net Profit ko Owner Capital ya Retained Earnings mein shift karein"
+            title="سالانہ بندش: خالص نفع مالک سرمایہ میں منتقل کریں"
           >
             <Lock className="w-3.5 h-3.5 text-amber-600" />
-            Year-End Closing (سالانہ بندش)
+            سالانہ بندش
           </button>
           <button onClick={handleExportCsv} className="btn-secondary">
             <Download className="w-3.5 h-3.5" />
@@ -2728,14 +2713,13 @@ export const AccountsPage: React.FC = () => {
           <div>
             <div className="flex items-center gap-2">
               <span className="text-sm font-bold text-gray-900">Accounting Stream (کھاتہ و کاروبار کی قسم)</span>
-              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${
-                businessSegment === 'ALL'
-                  ? 'bg-slate-100 text-slate-700'
-                  : businessSegment === 'OWN'
+              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${businessSegment === 'ALL'
+                ? 'bg-slate-100 text-slate-700'
+                : businessSegment === 'OWN'
                   ? 'bg-emerald-100 text-emerald-800'
                   : 'bg-violet-100 text-violet-800'
-              }`}>
-                {businessSegment === 'ALL' ? 'All (مکمل)' : businessSegment === 'OWN' ? 'Own Trading (اپنا مال)' : 'Commission (کمیشن / امانت)'}
+                }`}>
+                {businessSegment === 'ALL' ? 'مکمل' : businessSegment === 'OWN' ? 'اپنا مال' : 'کمیشن / امانت'}
               </span>
             </div>
             <p className="text-xs text-gray-500">
@@ -2749,11 +2733,10 @@ export const AccountsPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setBusinessSegment('ALL')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
-              businessSegment === 'ALL'
-                ? 'bg-slate-900 text-white shadow-sm'
-                : 'text-gray-600 hover:text-gray-900 hover:bg-gray-200/60'
-            }`}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${businessSegment === 'ALL'
+              ? 'bg-slate-900 text-white shadow-sm'
+              : 'text-gray-600 hover:text-gray-900 hover:bg-gray-200/60'
+              }`}
           >
             <span>All (تمام)</span>
             <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${businessSegment === 'ALL' ? 'bg-slate-700 text-slate-200' : 'bg-gray-200 text-gray-700'}`}>
@@ -2764,11 +2747,10 @@ export const AccountsPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setBusinessSegment('OWN')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
-              businessSegment === 'OWN'
-                ? 'bg-emerald-600 text-white shadow-sm'
-                : 'text-gray-600 hover:text-emerald-700 hover:bg-emerald-50'
-            }`}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${businessSegment === 'OWN'
+              ? 'bg-emerald-600 text-white shadow-sm'
+              : 'text-gray-600 hover:text-emerald-700 hover:bg-emerald-50'
+              }`}
           >
             <span>🛒 Own Trading (ذاتی تجارت)</span>
             <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${businessSegment === 'OWN' ? 'bg-emerald-500 text-white' : 'bg-gray-200 text-gray-700'}`}>
@@ -2779,11 +2761,10 @@ export const AccountsPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setBusinessSegment('CONSIGNMENT')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
-              businessSegment === 'CONSIGNMENT'
-                ? 'bg-violet-600 text-white shadow-sm'
-                : 'text-gray-600 hover:text-violet-700 hover:bg-violet-50'
-            }`}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${businessSegment === 'CONSIGNMENT'
+              ? 'bg-violet-600 text-white shadow-sm'
+              : 'text-gray-600 hover:text-violet-700 hover:bg-violet-50'
+              }`}
           >
             <span>📋 Commission (کمیشن)</span>
             <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${businessSegment === 'CONSIGNMENT' ? 'bg-violet-500 text-white' : 'bg-gray-200 text-gray-700'}`}>
@@ -2876,7 +2857,7 @@ export const AccountsPage: React.FC = () => {
             onClick={() => loadData()}
             className="px-2.5 py-1 rounded text-[11px] font-bold bg-blue-50 text-blue-700 hover:bg-blue-100 transition flex items-center gap-1 ml-1"
           >
-            <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin' : ''}`} /> Refresh (تازہ کریں)
+            <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin' : ''}`} /> تازہ کریں (تازہ کریں)
           </button>
         </div>
       </div>
@@ -2890,9 +2871,8 @@ export const AccountsPage: React.FC = () => {
             <button
               key={mod.id}
               onClick={() => handleModuleClick(mod.id)}
-              className={`module-card bg-gradient-to-br ${mod.bgClass} ${
-                isActive ? 'ring-2 ring-offset-2 ring-offset-white ring-gray-400 scale-[1.02]' : ''
-              }`}
+              className={`module-card bg-gradient-to-br ${mod.bgClass} ${isActive ? 'ring-2 ring-offset-2 ring-offset-white ring-gray-400 scale-[1.02]' : ''
+                }`}
             >
               <div className="module-card-icon">
                 <Icon className="w-5 h-5 text-white" />
@@ -2914,7 +2894,7 @@ export const AccountsPage: React.FC = () => {
         <div className="space-y-3">
           <div className="flex items-center gap-2 text-xs text-gray-500">
             <BookOpen className="w-3.5 h-3.5 text-brand-600" />
-            <span>Accounting</span>
+            <span>کھاتے</span>
             <ChevronRight className="w-3 h-3" />
             <span className="text-gray-900 font-bold">
               {ACCOUNT_MODULES.find((m) => m.id === activeModule)?.label}
@@ -3003,13 +2983,12 @@ export const AccountsPage: React.FC = () => {
               {/* Difference / Result Banner */}
               {physicalCashCounted !== '' && (
                 <div
-                  className={`p-4 rounded-xl border ${
-                    rokarStats.isTally
-                      ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
-                      : rokarStats.diff > 0
+                  className={`p-4 rounded-xl border ${rokarStats.isTally
+                    ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
+                    : rokarStats.diff > 0
                       ? 'bg-sky-50 border-sky-300 text-sky-900'
                       : 'bg-rose-50 border-rose-300 text-rose-900'
-                  }`}
+                    }`}
                 >
                   <div className="flex items-center gap-2.5 font-bold text-sm">
                     {rokarStats.isTally ? (
@@ -3052,7 +3031,7 @@ export const AccountsPage: React.FC = () => {
         </div>
       )}
 
-      {/* ─── DRAWER B: General Ledger Drill-Down (Account Transaction History) ─── */}
+      {/* ─── DRAWER B: General Ledger Drill-Down (کھاتہ Transaction History) ─── */}
       {drilldownAccount && (
         <div className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-xs animate-fade-in">
           <div className="bg-white w-full max-w-3xl h-full shadow-2xl flex flex-col border-l border-slate-200">
@@ -3124,13 +3103,13 @@ export const AccountsPage: React.FC = () => {
                   <table className="table-base w-full">
                     <thead className="table-head sticky top-0 bg-slate-800 text-white text-[11px]">
                       <tr>
-                        <th className="table-th text-white">Date</th>
+                        <th className="table-th text-white">تاریخ</th>
                         <th className="table-th text-white">Entry #</th>
                         <th className="table-th text-white">Ref</th>
-                        <th className="table-th text-white">Narration</th>
+                        <th className="table-th text-white">تفصیل</th>
                         <th className="table-th text-right text-amber-300">Debit (Dr)</th>
                         <th className="table-th text-right text-sky-300">Credit (Cr)</th>
-                        <th className="table-th text-right text-emerald-300">Balance</th>
+                        <th className="table-th text-right text-emerald-300">بیلنس</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 text-xs">
@@ -3234,9 +3213,9 @@ export const AccountsPage: React.FC = () => {
                 />
               </div>
 
-              {/* Target Account */}
+              {/* Target کھاتہ */}
               <div>
-                <label className="text-xs font-bold text-slate-700 mb-1 block">Transfer Target Account (Khatay Mein Muntaqil Karein):</label>
+                <label className="text-xs font-bold text-slate-700 mb-1 block">Transfer Target کھاتہ (Khatay Mein Muntaqil Karein):</label>
                 <select
                   value={closingTargetCode}
                   onChange={(e) => setClosingTargetCode(e.target.value as any)}
@@ -3262,11 +3241,10 @@ export const AccountsPage: React.FC = () => {
               {/* Notice Message */}
               {closingNotice && (
                 <div
-                  className={`p-3 rounded-lg text-xs font-bold flex items-center gap-2 ${
-                    closingNotice.type === 'success'
-                      ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                      : 'bg-rose-50 text-rose-800 border border-rose-200'
-                  }`}
+                  className={`p-3 rounded-lg text-xs font-bold flex items-center gap-2 ${closingNotice.type === 'success'
+                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                    : 'bg-rose-50 text-rose-800 border border-rose-200'
+                    }`}
                 >
                   {closingNotice.type === 'success' ? <CheckCircle2 className="w-4 h-4" /> : <AlertTriangle className="w-4 h-4" />}
                   <span>{closingNotice.text}</span>
@@ -3300,3 +3278,23 @@ export const AccountsPage: React.FC = () => {
     </div>
   );
 };
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

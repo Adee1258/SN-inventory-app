@@ -3,13 +3,28 @@
 @tailwind utilities;
 
 @layer base {
+  html,
+  body {
+    direction: rtl;
+    font-family: 'Noto Naskh Arabic', 'Segoe UI', 'Tahoma', 'Arial', sans-serif;
+  }
+
   body {
     @apply bg-gray-100 text-gray-800 antialiased;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    line-height: 1.65;
   }
 
   * {
     box-sizing: border-box;
+    letter-spacing: normal !important;
+  }
+
+  input[type="number"],
+  input[type="date"],
+  input[type="tel"],
+  .font-mono {
+    direction: ltr;
+    unicode-bidi: plaintext;
   }
 }
 
@@ -64,7 +79,7 @@
 
   /* ---- TABLES ---- */
   .table-base {
-    @apply w-full text-left text-sm;
+    @apply w-full text-right text-sm;
   }
 
   .table-head {
@@ -72,7 +87,7 @@
   }
 
   .table-th {
-    @apply px-4 py-3 text-xs uppercase tracking-wide;
+    @apply px-4 py-3 text-xs;
   }
 
   .table-row {

@@ -62,10 +62,10 @@ export function printDocument(): void {
     .join('\n');
 
   printWindow.document.write(`<!DOCTYPE html>
-<html>
+<html lang="ur" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <title>Invoice</title>
+  <title>بل / رسید</title>
   ${styleLinks}
   ${inlineStyles}
   <style>
@@ -73,10 +73,10 @@ export function printDocument(): void {
       body { margin: 0; padding: 0; background: #fff; }
       .print\\:hidden { display: none !important; }
     }
-    body { background: #fff; color: #0f172a; font-family: sans-serif; }
+    body { background: #fff; color: #0f172a; font-family: 'Noto Naskh Arabic', 'Segoe UI', Tahoma, Arial, sans-serif; direction: rtl; }
   </style>
 </head>
-<body>
+<body dir="rtl">
   ${printArea.innerHTML}
   <script>
     window.onload = function() {
@@ -119,7 +119,7 @@ function escapeHtml(val: string | number | undefined | null): string {
  * with full Urdu + English font support.
  */
 export function buildPrintableReportHtml(options: PrintableReportOptions): string {
-  const generatedAt = new Date().toLocaleString('en-PK', {
+  const generatedAt = new Date().toLocaleString('ur-PK', {
     year: 'numeric',
     month: 'short',
     day: '2-digit',
@@ -150,10 +150,10 @@ export function buildPrintableReportHtml(options: PrintableReportOptions): strin
               `<tr>${row.map((cell) => `<td>${escapeHtml(cell)}</td>`).join('')}</tr>`
           )
           .join('')
-      : `<tr><td colspan="${Math.max(options.headers.length, 1)}" class="empty-row">No records found / کوئی ریکارڈ نہیں ملا</td></tr>`;
+      : `<tr><td colspan="${Math.max(options.headers.length, 1)}" class="empty-row">کوئی ریکارڈ نہیں ملا</td></tr>`;
 
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="ur" dir="rtl">
 <head>
   <meta charset="UTF-8" />
   <title>${escapeHtml(options.title)}</title>
@@ -163,11 +163,12 @@ export function buildPrintableReportHtml(options: PrintableReportOptions): strin
     body {
       margin: 0;
       padding: 16px;
-      font-family: 'Segoe UI', Tahoma, 'Noto Naskh Arabic', 'Jameel Noori Nastaleeq', Arial, sans-serif;
+      direction: rtl;
+      font-family: 'Noto Naskh Arabic', 'Segoe UI', Tahoma, 'Jameel Noori Nastaleeq', Arial, sans-serif;
       color: #0f172a;
       background: #ffffff;
       font-size: 11px;
-      line-height: 1.4;
+      line-height: 1.5;
     }
     .doc-header {
       display: flex;
@@ -181,7 +182,6 @@ export function buildPrintableReportHtml(options: PrintableReportOptions): strin
       font-size: 16px;
       font-weight: 800;
       color: #0f172a;
-      letter-spacing: -0.02em;
     }
     .brand-sub {
       font-size: 10px;
@@ -189,7 +189,7 @@ export function buildPrintableReportHtml(options: PrintableReportOptions): strin
       margin-top: 2px;
     }
     .doc-meta {
-      text-align: right;
+      text-align: left;
       font-size: 10px;
       color: #475569;
     }
@@ -220,13 +220,14 @@ export function buildPrintableReportHtml(options: PrintableReportOptions): strin
       font-size: 9px;
       font-weight: 700;
       color: #475569;
-      text-transform: uppercase;
     }
     .summary-value {
       font-size: 13px;
       font-weight: 800;
       color: #0f172a;
       margin-top: 2px;
+      direction: ltr;
+      unicode-bidi: plaintext;
     }
     table {
       width: 100%;
@@ -239,7 +240,7 @@ export function buildPrintableReportHtml(options: PrintableReportOptions): strin
     th {
       background: #1e293b;
       color: #ffffff;
-      text-align: left;
+      text-align: right;
       padding: 6px 7px;
       font-weight: 700;
       font-size: 9.5px;
@@ -250,6 +251,7 @@ export function buildPrintableReportHtml(options: PrintableReportOptions): strin
       border: 1px solid #e2e8f0;
       vertical-align: top;
       color: #1e293b;
+      text-align: right;
     }
     tbody tr:nth-child(even) {
       background: #f8fafc;
@@ -271,15 +273,15 @@ export function buildPrintableReportHtml(options: PrintableReportOptions): strin
     }
   </style>
 </head>
-<body>
+<body dir="rtl">
   <div class="doc-header">
     <div>
-      <div class="brand">SN Inventory ERP — Ghalla Mandi</div>
-      <div class="brand-sub">Wholesale Trading &amp; Commission System</div>
+      <div class="brand">ایس این انوینٹری و غلہ منڈی نظام</div>
+      <div class="brand-sub">ہول سیل تجارت و کمیشن مینجمنٹ سسٹم</div>
     </div>
     <div class="doc-meta">
-      ${options.dateRange ? `<div><strong>Period:</strong> ${escapeHtml(options.dateRange)}</div>` : ''}
-      <div><strong>Generated:</strong> ${escapeHtml(generatedAt)}</div>
+      ${options.dateRange ? `<div><strong>مدت:</strong> ${escapeHtml(options.dateRange)}</div>` : ''}
+      <div><strong>تاریخِ اجرا:</strong> ${escapeHtml(generatedAt)}</div>
     </div>
   </div>
   <h1 class="doc-title">${escapeHtml(options.title)}</h1>
@@ -290,8 +292,8 @@ export function buildPrintableReportHtml(options: PrintableReportOptions): strin
     <tbody>${bodyRows}</tbody>
   </table>
   <div class="doc-footer">
-    <span>${escapeHtml(options.footerNote || 'SN Inventory ERP • Computer Generated Statement')}</span>
-    <span>Total Rows: ${options.rows.length}</span>
+    <span>${escapeHtml(options.footerNote || 'ایس این انوینٹری سسٹم • کمپیوٹر سے تیار کردہ رپورٹ')}</span>
+    <span>کل اندراجات: ${options.rows.length}</span>
   </div>
 </body>
 </html>`;

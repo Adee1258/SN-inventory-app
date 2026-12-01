@@ -33,25 +33,25 @@ export const Header: React.FC<HeaderProps> = ({
   const modeLabel =
     apiMode === 'auto'
       ? cloudSyncEnabled
-        ? 'Auto • Cloud (آٹو • کلاؤڈ)'
-        : 'Auto • Local (آٹو • لوکل)'
+        ? 'آٹو • کلاؤڈ'
+        : 'آٹو • لوکل'
       : apiMode === 'online'
-        ? 'Cloud Only (صرف کلاؤڈ)'
-        : 'Local Mode (لوکل موڈ)';
+        ? 'صرف کلاؤڈ'
+        : 'لوکل موڈ';
   return (
     <header className="h-14 bg-white border-b border-gray-200 flex items-center justify-between px-6 select-none flex-shrink-0 shadow-sm">
-      {/* ── Left: Page Title ── */}
+      {/* ── Right (RTL start): Page Title ── */}
       <div className="flex items-center gap-3">
         <div className="h-5 w-0.5 bg-brand-500 rounded-full" />
         <div>
           <h2 className="text-sm font-bold text-gray-900 leading-tight">{title}</h2>
           <span className="text-[10px] text-gray-400 leading-none">
-            SN Inventory &amp; ERP (انوینٹری نظام) &nbsp;•&nbsp; v1.1.0
+            ایس این انوینٹری نظام &nbsp;•&nbsp; v1.1.0
           </span>
         </div>
       </div>
 
-      {/* ── Right: Status & Actions ── */}
+      {/* ── Left (RTL end): Status & Actions ── */}
       <div className="flex items-center gap-3">
 
         {/* DB Status */}
@@ -63,14 +63,14 @@ export const Header: React.FC<HeaderProps> = ({
         >
           <span className={`w-1.5 h-1.5 rounded-full ${isDbConnected ? 'bg-green-500 animate-pulse' : 'bg-red-500'}`} />
           <Server className="w-3 h-3" />
-          <span>{isDbConnected ? 'DB Online (آن لائن)' : 'DB Offline (آف لائن)'}</span>
+          <span>{isDbConnected ? 'ڈیٹا بیس آن لائن' : 'ڈیٹا بیس آف لائن'}</span>
         </div>
 
         {/* Cloud / Local Mode Switch */}
         <button
           type="button"
           onClick={onCycleApiMode}
-          title="Click to switch connection mode: Auto (Online + Offline fallback) -> Local Only -> Cloud Only"
+          title="کنکشن موڈ تبدیل کرنے کے لیے کلک کریں: آٹو -> لوکل -> کلاؤڈ"
           className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold border transition-colors ${
             cloudSyncEnabled
               ? 'bg-sky-50 border-sky-200 text-sky-700 hover:bg-sky-100'
@@ -83,15 +83,15 @@ export const Header: React.FC<HeaderProps> = ({
           <span>{modeLabel}</span>
         </button>
 
-        {/* Sync Badge / Push Button — always visible for both Local Server & Zero-SQL Client Offline Queue */}
+        {/* Sync Badge / Push Button */}
         <button
           type="button"
           onClick={onSyncNow}
           disabled={isSyncing}
           title={
             syncPending > 0
-              ? `${syncPending} record(s) pending upload — click to push to cloud now`
-              : 'All data synced to cloud (click to sync now)'
+              ? `${syncPending} ریکارڈ اپلوڈ ہونا باقی ہیں — ابھی سنک کرنے کے لیے کلک کریں`
+              : 'تمام ڈیٹا کلاؤڈ کے ساتھ سنک ہے (دوبارہ سنک کے لیے کلک کریں)'
           }
           className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-semibold border transition-colors ${
             isSyncing
@@ -104,17 +104,17 @@ export const Header: React.FC<HeaderProps> = ({
           {isSyncing ? (
             <>
               <RefreshCw className="w-3 h-3 animate-spin" />
-              <span>Syncing… (سنک ہو رہا ہے)</span>
+              <span>سنک ہو رہا ہے…</span>
             </>
           ) : syncPending > 0 ? (
             <>
               <Upload className="w-3 h-3" />
-              <span>Push ({syncPending}) (اپلوڈ کریں)</span>
+              <span>اپلوڈ کریں ({syncPending})</span>
             </>
           ) : (
             <>
               <CheckCircle2 className="w-3 h-3" />
-              <span>Synced (سنک مکمل)</span>
+              <span>سنک مکمل</span>
             </>
           )}
         </button>
@@ -132,14 +132,14 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
             <div className="flex flex-col leading-none">
               <span className="text-xs font-semibold text-gray-800">{username}</span>
-              <span className="text-[9px] text-brand-600 font-bold uppercase tracking-wide mt-0.5">Owner (مالک)</span>
+              <span className="text-[9px] text-brand-600 font-bold mt-0.5">مالک</span>
             </div>
           </div>
 
           {onLogout && (
             <button
               onClick={onLogout}
-              title="Lock / Logout"
+              title="لاک / لاگ آؤٹ"
               className="p-1.5 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 border border-transparent hover:border-red-200 transition-all"
             >
               <LogOut className="w-3.5 h-3.5" />

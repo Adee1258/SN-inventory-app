@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+﻿import React, { useEffect, useState, useCallback } from 'react';
 import {
   FileSpreadsheet,
   Printer,
@@ -38,37 +38,37 @@ interface ReportMeta {
 
 const REPORT_CATEGORIES = [
   {
-    label: '📦 Inventory & Stock (مال کا حساب)',
+    label: '📦 اسٹاک اور مال',
     color: 'text-amber-600',
     ids: ['raw_material', 'stock_valuation', 'product_list', 'low_stock'],
   },
   {
-    label: '📊 Sales (فروخت)',
+    label: '📊 فروخت',
     color: 'text-brand-600',
     ids: ['daily_sales', 'sale_summary', 'unpaid_sales'],
   },
   {
-    label: '🛒 Purchases (دکان خریداری)',
+    label: '🛒 خریداری',
     color: 'text-sky-600',
     ids: ['purchase_register', 'purchase_summary'],
   },
   {
-    label: '👥 Customers (گاہک کھاتہ)',
+    label: '👥 گاہک کھاتہ',
     color: 'text-rose-600',
     ids: ['customer_aging', 'customer_list'],
   },
   {
-    label: '🚚 Suppliers (سپلائر کھاتہ)',
+    label: '🚚 سپلائر کھاتہ',
     color: 'text-sky-600',
     ids: ['supplier_ap', 'supplier_list'],
   },
   {
-    label: '📋 Commission & Consignment (کمیشن / امانت مال)',
+    label: '📋 کمیشن / امانت مال',
     color: 'text-violet-600',
     ids: ['commission_summary', 'commission_expenses', 'consignment_stock'],
   },
   {
-    label: '👷 Employees (ملازمین حساب)',
+    label: '👷 ملازمین حساب',
     color: 'text-orange-600',
     ids: ['employee_list', 'employee_advances'],
   },
@@ -76,36 +76,36 @@ const REPORT_CATEGORIES = [
 
 const REPORTS: ReportMeta[] = [
   // Inventory (No FG! Pure Raw Stock & Valuation)
-  { id: 'raw_material',         title: 'Raw Material / Stock Register',      urduTitle: 'خام مال اندراج رپورٹ',      category: 'Inventory',  icon: Layers,         color: 'text-amber-500' },
-  { id: 'stock_valuation',      title: 'Current Stock Valuation',            urduTitle: 'موجودہ مال کی مالیت',   category: 'Inventory',  icon: Boxes,          color: 'text-amber-600' },
-  { id: 'product_list',         title: 'Product / Item Directory',           urduTitle: 'تمام اجناس کی فہرست',          category: 'Inventory',  icon: List,           color: 'text-amber-400' },
-  { id: 'low_stock',            title: 'Low Stock Alert',                    urduTitle: 'کم اسٹاک وارننگ رپورٹ',         category: 'Inventory',  icon: AlertTriangle,  color: 'text-orange-500' },
+  { id: 'raw_material', title: 'Raw Material / Stock Register', urduTitle: 'خام مال اندراج رپورٹ', category: 'Inventory', icon: Layers, color: 'text-amber-500' },
+  { id: 'stock_valuation', title: 'Current Stock Valuation', urduTitle: 'موجودہ مال کی مالیت', category: 'Inventory', icon: Boxes, color: 'text-amber-600' },
+  { id: 'product_list', title: 'Product / Item Directory', urduTitle: 'تمام اجناس کی فہرست', category: 'Inventory', icon: List, color: 'text-amber-400' },
+  { id: 'low_stock', title: 'Low Stock Alert', urduTitle: 'کم اسٹاک وارننگ رپورٹ', category: 'Inventory', icon: AlertTriangle, color: 'text-orange-500' },
 
   // Sales
-  { id: 'daily_sales',          title: 'Daily Sales Invoices',               urduTitle: 'روزانہ فروخت رجسٹر',         category: 'Sales',      icon: TrendingUp,     color: 'text-brand-500' },
-  { id: 'sale_summary',         title: 'Sale Summary (by Date)',             urduTitle: 'فروخت کا خلاصہ',              category: 'Sales',      icon: BarChart2,      color: 'text-brand-600' },
-  { id: 'unpaid_sales',         title: 'Unpaid / Udhar Sales',               urduTitle: 'باقی وصولی فروخت',            category: 'Sales',      icon: Receipt,        color: 'text-rose-500' },
+  { id: 'daily_sales', title: 'Daily Sales Invoices', urduTitle: 'روزانہ فروخت رجسٹر', category: 'Sales', icon: TrendingUp, color: 'text-brand-500' },
+  { id: 'sale_summary', title: 'Sale Summary (by Date)', urduTitle: 'فروخت کا خلاصہ', category: 'Sales', icon: BarChart2, color: 'text-brand-600' },
+  { id: 'unpaid_sales', title: 'Unpaid / Udhar Sales', urduTitle: 'باقی وصولی فروخت', category: 'Sales', icon: Receipt, color: 'text-rose-500' },
 
   // Purchases
-  { id: 'purchase_register',    title: 'Purchase Register',                  urduTitle: 'خریداری بل رجسٹر',           category: 'Purchases',  icon: ShoppingCart,   color: 'text-sky-500' },
-  { id: 'purchase_summary',     title: 'Purchase Summary (by Supplier)',     urduTitle: 'سپلائر کے مطابق خریداری',           category: 'Purchases',  icon: Package,        color: 'text-sky-600' },
+  { id: 'purchase_register', title: 'Purchase Register', urduTitle: 'خریداری بل رجسٹر', category: 'Purchases', icon: ShoppingCart, color: 'text-sky-500' },
+  { id: 'purchase_summary', title: 'Purchase Summary (by Supplier)', urduTitle: 'سپلائر کے مطابق خریداری', category: 'Purchases', icon: Package, color: 'text-sky-600' },
 
   // Customers
-  { id: 'customer_aging',       title: 'Customer Balances & Udhar',          urduTitle: 'گاہکوں کا باقی کھاتہ',            category: 'Customers',  icon: Users,          color: 'text-rose-500' },
-  { id: 'customer_list',        title: 'Customer Directory (Full)',          urduTitle: 'تمام گاہکوں کی فہرست',            category: 'Customers',  icon: UserCheck,      color: 'text-rose-600' },
+  { id: 'customer_aging', title: 'Customer Balances & Udhar', urduTitle: 'گاہکوں کا باقی کھاتہ', category: 'Customers', icon: Users, color: 'text-rose-500' },
+  { id: 'customer_list', title: 'Customer Directory (Full)', urduTitle: 'تمام گاہکوں کی فہرست', category: 'Customers', icon: UserCheck, color: 'text-rose-600' },
 
   // Suppliers
-  { id: 'supplier_ap',          title: 'Supplier Balances (AP)',             urduTitle: 'سپلائرز کا باقی دینا',           category: 'Suppliers',  icon: Truck,          color: 'text-sky-500' },
-  { id: 'supplier_list',        title: 'Supplier Directory (Full)',          urduTitle: 'تمام سپلائرز کی فہرست',          category: 'Suppliers',  icon: List,           color: 'text-sky-600' },
+  { id: 'supplier_ap', title: 'Supplier Balances (AP)', urduTitle: 'سپلائرز کا باقی دینا', category: 'Suppliers', icon: Truck, color: 'text-sky-500' },
+  { id: 'supplier_list', title: 'Supplier Directory (Full)', urduTitle: 'تمام سپلائرز کی فہرست', category: 'Suppliers', icon: List, color: 'text-sky-600' },
 
   // Commission & Consignment
-  { id: 'commission_summary',   title: 'Commission Summary (Per Supplier)',  urduTitle: 'کمیشن کا خلاصہ',            category: 'Commission', icon: Percent,        color: 'text-violet-500' },
-  { id: 'commission_expenses',  title: 'Commission Expenses Log',            urduTitle: 'کمیشن اخراجات',              category: 'Commission', icon: ArrowUpCircle,  color: 'text-violet-600' },
-  { id: 'consignment_stock',    title: 'Consignment Stock Status',           urduTitle: 'امانت مال کی تفصیل',          category: 'Commission', icon: Layers,         color: 'text-violet-400' },
+  { id: 'commission_summary', title: 'Commission Summary (Per Supplier)', urduTitle: 'کمیشن کا خلاصہ', category: 'Commission', icon: Percent, color: 'text-violet-500' },
+  { id: 'commission_expenses', title: 'Commission Expenses Log', urduTitle: 'کمیشن اخراجات', category: 'Commission', icon: ArrowUpCircle, color: 'text-violet-600' },
+  { id: 'consignment_stock', title: 'Consignment Stock Status', urduTitle: 'امانت مال کی تفصیل', category: 'Commission', icon: Layers, color: 'text-violet-400' },
 
   // Employees
-  { id: 'employee_list',        title: 'Employee Directory & Salary',        urduTitle: 'ملازمین کی فہرست',            category: 'Employees',  icon: UserCheck,      color: 'text-orange-500' },
-  { id: 'employee_advances',    title: 'Staff Advance Ledger',               urduTitle: 'ملازم ایڈوانس کھاتہ',            category: 'Employees',  icon: ArrowDownCircle,color: 'text-orange-600' },
+  { id: 'employee_list', title: 'Employee Directory & Salary', urduTitle: 'ملازمین کی فہرست', category: 'Employees', icon: UserCheck, color: 'text-orange-500' },
+  { id: 'employee_advances', title: 'Staff Advance Ledger', urduTitle: 'ملازم ایڈوانس کھاتہ', category: 'Employees', icon: ArrowDownCircle, color: 'text-orange-600' },
 ];
 
 const fmt = (v: number | string | undefined | null) => {
@@ -119,24 +119,24 @@ const fmtDate = (d: string | Date | undefined) => {
 
 // ─── Table Headers ──────────────────────────────────────────────────────────────
 const TABLE_HEADERS: Record<string, string[]> = {
-  raw_material:        ['Entry #', 'Date', 'Material / Item', 'Supplier', 'Khareed Rate', 'Daakhil Qty', 'Bik Gaya', 'Baqi Qty', 'Extra Charges', 'Kul Value (Rs.)', 'Status'],
-  stock_valuation:     ['Code', 'Item Name', 'Unit', 'Kul Mojood Maal', 'Apna Maal', 'Amanat Maal', 'Apna Maal Valuation (FIFO)'],
-  product_list:        ['Code', 'Item Name', 'Category', 'Base Unit', 'Packs/Unit', 'Status'],
-  low_stock:           ['Code', 'Item Name', 'Unit', 'Mojooda Stock', 'Status'],
-  daily_sales:         ['Invoice #', 'Date', 'Customer', 'Items', 'Terms', 'Net Bill', 'Wasool (Paid)', 'Baqi (Balance)'],
-  sale_summary:        ['Date', 'Invoices Count', 'Kul Farokht (Rs.)', 'Kul Wasool (Rs.)', 'Kul Baqi (Rs.)'],
-  unpaid_sales:        ['Invoice #', 'Date', 'Customer', 'Items', 'Terms', 'Net Bill', 'Wasool', 'Baqi Udhar (Rs.)'],
-  purchase_register:   ['Invoice #', 'Date', 'Supplier', 'Items', 'Terms', 'Net Landed', 'Paid', 'AP Balance'],
-  purchase_summary:    ['Supplier Name', 'Phone', 'Invoices Count', 'Kul Khareed (Rs.)', 'Paid (Rs.)', 'Baqi Dena (Rs.)'],
-  customer_aging:      ['Code', 'Customer Name', 'Phone', 'Address', 'Pehle Ka Balance', 'Baqi Lena (Rs.)'],
-  customer_list:       ['Code', 'Customer Name', 'Phone', 'Address', 'Opening Bal.', 'Current Balance'],
-  supplier_ap:         ['Code', 'Supplier Name', 'Phone', 'Apna Maal AP (Rs.)', 'Amanat Maal Haq (Rs.)', 'Kul Dena (Total AP)'],
-  supplier_list:       ['Code', 'Supplier Name', 'Phone', 'Address', 'Opening Bal.', 'Own AP', 'Consignment AP'],
-  commission_summary:  ['Supplier', 'Maal Aaya', 'Maal Bika', 'Kul Sale (Rs.)', 'Commission Kamai', 'Kharche (Minus)', 'Net Commission', 'Settled (Diya)', 'Baqi Dena'],
-  commission_expenses: ['Date', 'Category', 'Tafseel (Detail)', 'Supplier', 'Amount (Rs.)'],
-  consignment_stock:   ['Supplier', 'Batch / Receipt #', 'Received Date', 'Item Name', 'Aaya Qty', 'Remaining Qty', 'Status'],
-  employee_list:       ['Code', 'Mulazim Ka Naam', 'Phone', 'Ohda (Designation)', 'Monthly Salary', 'Pehle Ka Advance', 'Baqi Advance'],
-  employee_advances:   ['Mulazim Ka Naam', 'Date', 'Qisam (Type)', 'Amount (Rs.)', 'Tafseel / Note'],
+  raw_material: ['اندراج #', 'تاریخ', 'جنس / مواد', 'بیوپاری', 'خریداری نرخ', 'داخل شدہ مقدار', 'فروخت', 'باقی مقدار', 'اضافی اخراجات', 'کل مالیت (روپے)', 'حالت'],
+  stock_valuation: ['کوڈ', 'جنس کا نام', 'اکائی', 'کل موجود مال', 'اپنا مال', 'امانت مال', 'اپنے مال کی مالیت (FIFO)'],
+  product_list: ['کوڈ', 'جنس کا نام', 'قسم', 'بنیادی اکائی', 'پیک/اکائی', 'حالت'],
+  low_stock: ['کوڈ', 'جنس کا نام', 'اکائی', 'موجودہ اسٹاک', 'حالت'],
+  daily_sales: ['بل نمبر', 'تاریخ', 'گاہک', 'اجناس', 'قسم', 'کل بل', 'وصول شدہ', 'بقایا'],
+  sale_summary: ['تاریخ', 'بلوں کی تعداد', 'کل فروخت (روپے)', 'کل وصول (روپے)', 'کل بقایا (روپے)'],
+  unpaid_sales: ['بل نمبر', 'تاریخ', 'گاہک', 'اجناس', 'قسم', 'کل بل', 'وصول', 'باقی ادھار (روپے)'],
+  purchase_register: ['بل نمبر', 'تاریخ', 'بیوپاری', 'اجناس', 'قسم', 'لینڈڈ', 'ادا شدہ', 'بقایا'],
+  purchase_summary: ['بیوپاری کا نام', 'فون', 'بلوں کی تعداد', 'کل خریداری (روپے)', 'ادا شدہ (روپے)', 'باقی دینا (روپے)'],
+  customer_aging: ['کوڈ', 'گاہک کا نام', 'فون', 'پتہ', 'ابتدائی بیلنس', 'باقی لینا (روپے)'],
+  customer_list: ['کوڈ', 'گاہک کا نام', 'فون', 'پتہ', 'ابتدائی بیلنس', 'موجودہ بیلنس'],
+  supplier_ap: ['کوڈ', 'بیوپاری کا نام', 'فون', 'اپنا مال بقایا (روپے)', 'امانت مال بقایا (روپے)', 'کل دینا'],
+  supplier_list: ['کوڈ', 'بیوپاری کا نام', 'فون', 'پتہ', 'ابتدائی بیلنس', 'اپنا مال', 'امانت مال'],
+  commission_summary: ['بیوپاری', 'مال آیا', 'مال بکا', 'کل فروخت (روپے)', 'کمیشن کمائی', 'اخراجات (منہا)', 'خالص کمیشن', 'تصفیہ شدہ', 'باقی دینا'],
+  commission_expenses: ['تاریخ', 'قسم', 'تفصیل', 'بیوپاری', 'رقم (روپے)'],
+  consignment_stock: ['بیوپاری', 'بیچ / رسید #', 'تاریخ وصولی', 'جنس کا نام', 'آئی مقدار', 'باقی مقدار', 'حالت'],
+  employee_list: ['کوڈ', 'ملازم کا نام', 'فون', 'عہدہ', 'ماہانہ تنخواہ', 'سابقہ ایڈوانس', 'باقی ایڈوانس'],
+  employee_advances: ['ملازم کا نام', 'تاریخ', 'قسم', 'رقم (روپے)', 'تفصیل / نوٹ'],
 };
 
 export const ReportsPage: React.FC = () => {
@@ -440,7 +440,7 @@ export const ReportsPage: React.FC = () => {
             itemName: b.item?.name || '—',
             initialQty: b.initialBaseQty,
             remainingQty: b.remainingBaseQty,
-            status: parseFloat(b.remainingBaseQty) > 0 ? 'ACTIVE' : 'SOLD_OUT',
+            status: parseFloat(b.remainingBaseQty) > 0 ? 'فعال' : 'ختم',
           }));
       }
 
@@ -471,7 +471,7 @@ export const ReportsPage: React.FC = () => {
 
       setReportData(data);
     } catch (err) {
-      console.error('Report fetch failed:', err);
+      console.error('رپورٹ لوڈ ناکام:', err);
       setReportData([]);
     } finally {
       setLoading(false);
@@ -507,7 +507,7 @@ export const ReportsPage: React.FC = () => {
       rows = filteredData.map((s) => [
         s.invoiceNumber,
         fmtDate(s.invoiceDate),
-        s.customer?.name || 'Walk-in',
+        s.customer?.name || 'نقد گاہک',
         (s.items || []).map((it: any) => `${it.item?.name || 'Item'}${it.enteredQuantity ? ` (${it.enteredQuantity} ${it.enteredUnitName || ''})` : ''}`).join(', ') || '—',
         s.paymentMethod,
         s.netInvoiceAmount,
@@ -605,11 +605,10 @@ export const ReportsPage: React.FC = () => {
           <td className="table-td text-right font-mono font-bold text-gray-900">Rs. {r.totalValue}</td>
           <td className="table-td text-center">
             <span
-              className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                r.status === 'ACTIVE' ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-500'
-              }`}
+              className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${r.status === 'ACTIVE' ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-500'
+                }`}
             >
-              {r.status === 'ACTIVE' ? 'Mojood' : 'Khatam'}
+              {r.status === 'ACTIVE' ? 'موجود' : 'ختم'}
             </span>
           </td>
         </tr>
@@ -642,11 +641,10 @@ export const ReportsPage: React.FC = () => {
           <td className="table-td text-center font-mono">{item.piecesPerPack || 1}</td>
           <td className="table-td text-center">
             <span
-              className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-medium ${
-                item.isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-400'
-              }`}
+              className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-medium ${item.isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-400'
+                }`}
             >
-              {item.isActive ? 'Active' : 'Band'}
+              {item.isActive ? 'فعال' : 'بند'}
             </span>
           </td>
         </tr>
@@ -663,11 +661,10 @@ export const ReportsPage: React.FC = () => {
           <td className="table-td text-right font-mono font-bold text-rose-600">{fmt(st.totalPhysicalBaseQty)}</td>
           <td className="table-td text-center">
             <span
-              className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                parseFloat(st.totalPhysicalBaseQty) === 0 ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'
-              }`}
+              className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${parseFloat(st.totalPhysicalBaseQty) === 0 ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'
+                }`}
             >
-              {parseFloat(st.totalPhysicalBaseQty) === 0 ? '🚨 Khatam' : '⚠️ Kam Hai'}
+              {parseFloat(st.totalPhysicalBaseQty) === 0 ? '🚨 ختم' : '⚠️ کم ہے'}
             </span>
           </td>
         </tr>
@@ -684,7 +681,7 @@ export const ReportsPage: React.FC = () => {
           <tr key={s.id} className="table-row">
             <td className="table-td font-mono font-bold text-brand-600 text-[11px]">{s.invoiceNumber}</td>
             <td className="table-td text-gray-500 text-[11px]">{fmtDate(s.invoiceDate)}</td>
-            <td className="table-td text-gray-800 font-medium">{s.customer?.name || 'Walk-in'}</td>
+            <td className="table-td text-gray-800 font-medium">{s.customer?.name || 'نقد گاہک'}</td>
             <td className="table-td text-gray-700 text-xs max-w-[240px]">{itemsText}</td>
             <td className="table-td">
               <span className="badge-blue text-[9px]">{s.paymentMethod}</span>
@@ -816,7 +813,7 @@ export const ReportsPage: React.FC = () => {
           <td className="table-td text-gray-500 text-[11px]">{fmtDate(e.expenseDate)}</td>
           <td className="table-td text-gray-700">{e.category || '—'}</td>
           <td className="table-td font-medium text-gray-800">{e.tafseel || e.description || '—'}</td>
-          <td className="table-td text-gray-600">{e.supplier?.name || 'Aam Kharcha (General)'}</td>
+          <td className="table-td text-gray-600">{e.supplier?.name || 'عام خرچہ'}</td>
           <td className="table-td text-right font-mono font-bold text-rose-600">Rs. {fmt(e.amount)}</td>
         </tr>
       ));
@@ -834,7 +831,7 @@ export const ReportsPage: React.FC = () => {
           <td className="table-td text-right font-mono font-bold text-violet-700">{fmt(b.remainingQty)}</td>
           <td className="table-td text-center">
             <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${b.status === 'ACTIVE' ? 'bg-violet-100 text-violet-800' : 'bg-gray-100 text-gray-500'}`}>
-              {b.status === 'ACTIVE' ? 'Mojood' : 'Bik Chuka'}
+              {b.status === 'ACTIVE' ? 'موجود' : 'بک گیا'}
             </span>
           </td>
         </tr>
@@ -863,11 +860,10 @@ export const ReportsPage: React.FC = () => {
           <td className="table-td text-gray-500 text-[11px]">{fmtDate(r.date)}</td>
           <td className="table-td">
             <span
-              className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                r.type === 'GIVEN' ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-emerald-700'
-              }`}
+              className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${r.type === 'GIVEN' ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-emerald-700'
+                }`}
             >
-              {r.type === 'GIVEN' ? '➕ Diya Gaya' : '➖ Kata Gaya'}
+              {r.type === 'GIVEN' ? '➕ دیا گیا' : '➖ کاٹا گیا'}
             </span>
           </td>
           <td className={`table-td text-right font-mono font-bold ${r.type === 'GIVEN' ? 'text-rose-600' : 'text-emerald-700'}`}>
@@ -1041,13 +1037,12 @@ export const ReportsPage: React.FC = () => {
                       setSelectedReport(rep.id);
                       setSearchFilter('');
                     }}
-                    className={`w-full text-left px-3 py-2 rounded-xl text-xs font-medium transition flex items-center gap-2.5 ${
-                      isActive ? 'bg-brand-600 text-white shadow-sm' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
-                    }`}
+                    className={`w-full text-left px-3 py-2 rounded-xl text-xs font-medium transition flex items-center gap-2.5 ${isActive ? 'bg-brand-600 text-white shadow-sm' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+                      }`}
                   >
                     <Icon className={`w-3.5 h-3.5 flex-shrink-0 ${isActive ? 'text-white' : rep.color}`} />
                     <div className="min-w-0 flex-1">
-                      <div className={`truncate ${isActive ? 'font-bold' : ''}`}>{rep.title}</div>
+                      <div className={`truncate ${isActive ? 'font-bold' : ''}`}>{rep.urduTitle}</div>
                       <div className="text-[9px] opacity-70 truncate">{rep.urduTitle}</div>
                     </div>
                     {isActive && <ChevronRight className="w-3 h-3 ml-auto flex-shrink-0" />}
@@ -1065,8 +1060,8 @@ export const ReportsPage: React.FC = () => {
             <div className="flex items-center gap-2 min-w-0">
               {activeMeta && React.createElement(activeMeta.icon, { className: `w-4 h-4 ${activeMeta.color} flex-shrink-0` })}
               <div className="min-w-0">
-                <h2 className="text-sm font-bold text-gray-900 truncate">{activeMeta?.title}</h2>
-                <span className="text-[10px] text-gray-500">{filteredData.length} records</span>
+                <h2 className="text-sm font-bold text-gray-900 truncate">{activeMeta?.urduTitle}</h2>
+                <span className="text-[10px] text-gray-500">{filteredData.length} ریکارڈ</span>
               </div>
             </div>
 
@@ -1076,7 +1071,7 @@ export const ReportsPage: React.FC = () => {
                 <Search className="w-3 h-3 absolute left-2 top-2 text-gray-400" />
                 <input
                   type="text"
-                  placeholder="Filter... (تلاش کریں)"
+                  placeholder="تلاش کریں…"
                   value={searchFilter}
                   onChange={(e) => setSearchFilter(e.target.value)}
                   className="form-input pl-6 py-1 text-[11px] w-36"
@@ -1085,11 +1080,11 @@ export const ReportsPage: React.FC = () => {
 
               {/* Quick presets */}
               {[
-                { label: 'Today (آج)', fn: setToday },
-                { label: 'Week (ہفتہ)', fn: setThisWeek },
-                { label: 'Month (ماہ)', fn: setThisMonth },
-                { label: 'Last M (پچھلا ماہ)', fn: setLastMonth },
-                { label: 'Year (سال)', fn: setThisYear },
+                { label: 'آج', fn: setToday },
+                { label: 'ہفتہ', fn: setThisWeek },
+                { label: 'ماہ', fn: setThisMonth },
+                { label: 'پچھلا ماہ', fn: setLastMonth },
+                { label: 'سال', fn: setThisYear },
               ].map((item) => (
                 <button
                   key={item.label}
@@ -1138,7 +1133,7 @@ export const ReportsPage: React.FC = () => {
                   <tr>
                     <td colSpan={10} className="table-td text-center text-gray-400 py-12">
                       <RefreshCw className="w-5 h-5 animate-spin mx-auto text-brand-600" />
-                      <span className="text-xs mt-2 block">Data load ho raha hai...</span>
+                      <span className="text-xs mt-2 block">ڈیٹا لوڈ ہو رہا ہے…</span>
                     </td>
                   </tr>
                 ) : (
@@ -1152,3 +1147,10 @@ export const ReportsPage: React.FC = () => {
     </div>
   );
 };
+
+
+
+
+
+
+

@@ -134,19 +134,19 @@ export const EmployeesPage: React.FC = () => {
   const handleDelete = (emp: Employee) => {
     setConfirmDialog({
       isOpen: true,
-      title: 'Delete Employee (ملازم حذف کریں)',
-      message: `Delete employee "${emp.name}"? (کیا آپ ملازم "${emp.name}" کو حذف کرنا چاہتے ہیں؟)`,
-      confirmLabel: 'Yes, Delete (جی ہاں، حذف کریں)',
+      title: 'ملازم حذف کریں',
+      message: `کیا آپ ملازم "${emp.name}" کو حذف کرنا چاہتے ہیں؟`,
+      confirmLabel: 'جی ہاں، حذف کریں',
       isDestructive: true,
       onConfirm: async () => {
         // Optimistic UI update
         setEmployees((prev) => prev.filter((e) => e.id !== emp.id));
         try {
           await api.delete(`/parties/employees/${emp.id}`);
-          setStatusMsg(`Employee ${emp.name} deleted.`);
+          setStatusMsg(`ملازم ${emp.name} حذف کر دیا گیا۔`);
           loadData();
         } catch (err: unknown) {
-          setStatusMsg(err instanceof Error ? err.message : 'Delete failed');
+          setStatusMsg(err instanceof Error ? err.message : 'حذف کرنے میں ناکامی ہوئی');
           loadData();
         }
       },
@@ -169,16 +169,16 @@ export const EmployeesPage: React.FC = () => {
       };
       if (editingId) {
         await api.put(`/parties/employees/${editingId}`, payload);
-        setStatusMsg(`${name} updated.`);
+        setStatusMsg(`${name} کی تفصیل تبدیل کر دی گئی۔`);
       } else {
         await api.post('/parties/employees', payload);
-        setStatusMsg(`${name} registered.`);
+        setStatusMsg(`${name} کامیابی سے رجسٹر ہو گیا۔`);
       }
       setIsModalOpen(false);
       resetForm();
       loadData();
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : 'Save failed');
+      alert(err instanceof Error ? err.message : 'محفوظ کرنے میں ناکامی ہوئی');
     } finally {
       setLoading(false);
     }
@@ -200,7 +200,7 @@ export const EmployeesPage: React.FC = () => {
     e.preventDefault();
     if (!advanceEmp) return;
     if (!advanceAmount || parseFloat(advanceAmount) <= 0) {
-      alert('Barahe karam durust raqam likhein.');
+      alert('براہ کرم درست رقم درج کریں۔');
       return;
     }
     setLoading(true);
@@ -215,13 +215,13 @@ export const EmployeesPage: React.FC = () => {
       });
       setStatusMsg(
         advanceType === 'GIVEN'
-          ? `Rs. ${advanceAmount} advance ${advanceEmp.name} ko diya gaya.`
-          : `Rs. ${advanceAmount} advance ${advanceEmp.name} se wapas / deduct hua.`
+          ? `${advanceEmp.name} کو Rs. ${advanceAmount} پیشگی (ایڈوانس) دیا گیا۔`
+          : `${advanceEmp.name} سے Rs. ${advanceAmount} پیشگی واپس / کٹوتی وصول ہوئی۔`
       );
       setIsAdvanceModalOpen(false);
       loadData();
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : 'Advance save failed');
+      alert(err instanceof Error ? err.message : 'پیشگی محفوظ کرنے میں ناکامی ہوئی');
     } finally {
       setLoading(false);
     }
@@ -237,20 +237,20 @@ export const EmployeesPage: React.FC = () => {
   const handleDeleteAdvance = (empId: number, advanceId: string) => {
     setConfirmDialog({
       isOpen: true,
-      title: 'Delete Advance Record (پیشگی ریکارڈ حذف کریں)',
-      message: 'Delete this advance record? (کیا آپ یہ پیشگی / ایڈوانس ریکارڈ حذف کرنا چاہتے ہیں؟)',
-      confirmLabel: 'Yes, Delete Advance (جی ہاں، حذف کریں)',
+      title: 'پیشگی ریکارڈ حذف کریں',
+      message: 'کیا آپ یہ پیشگی / ایڈوانس ریکارڈ حذف کرنا چاہتے ہیں؟',
+      confirmLabel: 'جی ہاں، حذف کریں',
       isDestructive: true,
       onConfirm: async () => {
         try {
           await api.delete(`/parties/employees/${empId}/advance/${advanceId}`);
-          setStatusMsg('Advance record deleted.');
+          setStatusMsg('پیشگی ریکارڈ حذف کر دیا گیا۔');
           const updated = await api.get<Employee[]>('/parties/employees');
           setEmployees(updated);
           const found = updated.find((x) => x.id === empId);
           if (found) setHistoryEmp(found);
         } catch (err: unknown) {
-          setStatusMsg(err instanceof Error ? err.message : 'Delete failed');
+          setStatusMsg(err instanceof Error ? err.message : 'حذف کرنے میں ناکامی ہوئی');
         }
       },
     });
@@ -265,10 +265,10 @@ export const EmployeesPage: React.FC = () => {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="page-title">
-            <UserCheck className="w-5 h-5 text-brand-600" /> Employee &amp; Staff Registry (ملازمین کا ریکارڈ)
+            <UserCheck className="w-5 h-5 text-brand-600" /> ملازمین کا ریکارڈ
           </h1>
           <p className="page-subtitle">
-            Staff salary &amp; advance ledger (ملازمین کی تنخواہ اور ایڈوانس کا حساب کتاب)
+            ملازمین کی تنخواہ اور پیشگی (ایڈوانس) کا حساب کتاب
           </p>
         </div>
         <button
@@ -278,14 +278,14 @@ export const EmployeesPage: React.FC = () => {
           }}
           className="btn-primary"
         >
-          <Plus className="w-4 h-4" /> Add Employee (نیا ملازم شامل کریں)
+          <Plus className="w-4 h-4" /> نیا ملازم شامل کریں
         </button>
       </div>
 
       <div className="alert-warning">
         <ShieldAlert className="w-4 h-4 flex-shrink-0" />
         <span>
-          Mulazmeen ke accounts sirf tankhwah aur staff advance ke record ke liye hain. System login credentials ke liye nahi.
+          ملازمین کے کھاتے صرف تنخواہ اور پیشگی (ایڈوانس) کے ریکارڈ کے لیے ہیں، سسٹم لاگ ان کے لیے نہیں۔
         </span>
       </div>
 
@@ -299,23 +299,23 @@ export const EmployeesPage: React.FC = () => {
       {/* KPI Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
         <div className="card p-3">
-          <span className="text-[10px] text-gray-500 uppercase font-semibold tracking-wide">Total Staff (کل ملازمین)</span>
+          <span className="text-[11px] text-gray-500 font-semibold">کل ملازمین</span>
           <div className="text-xl font-bold text-brand-600 mt-1">{employees.length}</div>
         </div>
         <div className="card p-3">
-          <span className="text-[10px] text-gray-500 uppercase font-semibold tracking-wide">Monthly Payroll (ماہانہ تنخواہ)</span>
-          <div className="text-lg font-bold font-mono text-amber-600 mt-1">Rs. {totalPayroll.toFixed(2)}</div>
+          <span className="text-[11px] text-gray-500 font-semibold">ماہانہ تنخواہیں</span>
+          <div className="text-lg font-bold font-mono text-amber-600 mt-1" dir="ltr">Rs. {totalPayroll.toFixed(2)}</div>
         </div>
         <div className="card p-3 bg-emerald-50/50 border-emerald-200">
-          <span className="text-[10px] text-emerald-700 uppercase font-bold tracking-wide">Salary Paid (ادا شدہ تنخواہ)</span>
-          <div className="text-lg font-bold font-mono text-emerald-800 mt-1">Rs. {totalPaidSalary.toFixed(2)}</div>
+          <span className="text-[11px] text-emerald-700 font-bold">ادا شدہ تنخواہیں</span>
+          <div className="text-lg font-bold font-mono text-emerald-800 mt-1" dir="ltr">Rs. {totalPaidSalary.toFixed(2)}</div>
         </div>
         <div className="card p-3 bg-rose-50/50 border-rose-200">
-          <span className="text-[10px] text-rose-700 uppercase font-bold tracking-wide">Staff Advance (کل ایڈوانس)</span>
-          <div className="text-lg font-bold font-mono text-rose-700 mt-1">Rs. {totalAdvances.toFixed(2)}</div>
+          <span className="text-[11px] text-rose-700 font-bold">ملازمین کا کل ایڈوانس</span>
+          <div className="text-lg font-bold font-mono text-rose-700 mt-1" dir="ltr">Rs. {totalAdvances.toFixed(2)}</div>
         </div>
         <div className="card p-3">
-          <span className="text-[10px] text-gray-500 uppercase font-semibold tracking-wide">Active Staff (فعال ملازمین)</span>
+          <span className="text-[11px] text-gray-500 font-semibold">فعال ملازمین</span>
           <div className="text-xl font-bold text-sky-600 mt-1">{employees.length}</div>
         </div>
       </div>
@@ -325,21 +325,21 @@ export const EmployeesPage: React.FC = () => {
         <table className="table-base">
           <thead className="table-head">
             <tr>
-              <th className="table-th">Employee Name (نام)</th>
-              <th className="table-th">Role / Title (عہدہ)</th>
-              <th className="table-th">Contact (فون)</th>
-              <th className="table-th text-right">Salary (تنخواہ)</th>
-              <th className="table-th text-right text-emerald-700">Paid Salary (ادا شدہ)</th>
-              <th className="table-th text-right">Opening (سابقہ)</th>
-              <th className="table-th text-right">Advance (ایڈوانس)</th>
-              <th className="table-th text-center w-52">Actions (عمل)</th>
+              <th className="table-th">ملازم کا نام</th>
+              <th className="table-th">عہدہ</th>
+              <th className="table-th">فون نمبر</th>
+              <th className="table-th text-left">ماہانہ تنخواہ</th>
+              <th className="table-th text-left text-emerald-700">ادا شدہ تنخواہ</th>
+              <th className="table-th text-left">سابقہ بقایا</th>
+              <th className="table-th text-left">موجودہ ایڈوانس</th>
+              <th className="table-th text-center w-52">عمل</th>
             </tr>
           </thead>
           <tbody>
             {employees.length === 0 ? (
               <tr>
                 <td colSpan={8} className="table-td text-center text-gray-400 italic py-10">
-                  Abhi koi mulazim register nahi hai. Naya mulazim add karne ke liye upar button dabayein.
+                  ابھی کوئی ملازم درج نہیں ہے۔ نیا ملازم شامل کرنے کے لیے اوپر بٹن دبائیں۔
                 </td>
               </tr>
             ) : (
@@ -363,33 +363,33 @@ export const EmployeesPage: React.FC = () => {
                     <td className="table-td text-gray-500">
                       <div className="flex items-center gap-1.5 text-xs">
                         <Phone className="w-3 h-3 text-gray-400" />
-                        {emp.phone}
+                        <span dir="ltr">{emp.phone}</span>
                       </div>
                     </td>
-                    <td className="table-td text-right font-mono font-bold text-gray-900">
+                    <td className="table-td text-left font-mono font-bold text-gray-900" dir="ltr">
                       Rs. {emp.salary}
                     </td>
-                    <td className="table-td text-right font-mono font-bold">
+                    <td className="table-td text-left font-mono font-bold">
                       {paidSalary > 0 ? (
                         <div>
-                          <span className="px-2 py-0.5 rounded-md text-xs bg-emerald-50 text-emerald-700 border border-emerald-200 inline-block">
+                          <span className="px-2 py-0.5 rounded-md text-xs bg-emerald-50 text-emerald-700 border border-emerald-200 inline-block" dir="ltr">
                             Rs. {emp.totalSalaryPaid}
                           </span>
                           {emp.lastSalaryPaidDate && (
                             <div className="text-[10px] text-gray-400 font-normal mt-0.5">
-                              Ada: {emp.lastSalaryPaidDate}
+                              ادائیگی: <span dir="ltr">{emp.lastSalaryPaidDate}</span>
                             </div>
                           )}
                         </div>
                       ) : (
-                        <span className="text-gray-400 text-xs">Rs. 0.00</span>
+                        <span className="text-gray-400 text-xs" dir="ltr">Rs. 0.00</span>
                       )}
                     </td>
-                    <td className="table-td text-right font-mono text-gray-600 text-xs">
+                    <td className="table-td text-left font-mono text-gray-600 text-xs" dir="ltr">
                       Rs. {op.toFixed(2)}
                     </td>
-                    <td className="table-td text-right font-mono font-bold">
-                      <span className={`px-2 py-0.5 rounded-md text-xs ${adv > 0 ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'text-gray-500'}`}>
+                    <td className="table-td text-left font-mono font-bold">
+                      <span className={`px-2 py-0.5 rounded-md text-xs ${adv > 0 ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'text-gray-500'}`} dir="ltr">
                         Rs. {adv.toFixed(2)}
                       </span>
                     </td>
@@ -399,15 +399,15 @@ export const EmployeesPage: React.FC = () => {
                           type="button"
                           onClick={() => openAdvanceModal(emp, 'GIVEN')}
                           className="px-2 py-1 rounded-lg bg-green-600 hover:bg-green-700 text-white font-bold text-[11px] shadow-xs cursor-pointer flex items-center gap-1"
-                          title="Advance do ya katauti darj karein"
+                          title="پیشگی رقم یا کٹوتی درج کریں"
                         >
-                          <Coins className="w-3 h-3" /> Advance
+                          <Coins className="w-3 h-3" /> پیشگی / ایڈوانس
                         </button>
                         <button
                           type="button"
                           onClick={() => openHistoryModal(emp)}
                           className="p-1 rounded-lg hover:bg-gray-100 text-gray-600 hover:text-gray-900 transition-colors"
-                          title="Advance History / Tafseel Dekhein"
+                          title="پیشگی اور تنخواہ کی تفصیل دیکھیں"
                         >
                           <History className="w-4 h-4" />
                         </button>
@@ -415,7 +415,7 @@ export const EmployeesPage: React.FC = () => {
                           type="button"
                           onClick={() => handleEdit(emp)}
                           className="p-1 rounded-lg hover:bg-gray-100 text-gray-600 hover:text-gray-900 transition-colors"
-                          title="Edit Profile"
+                          title="تفصیل میں ترمیم کریں"
                         >
                           <Edit2 className="w-3.5 h-3.5" />
                         </button>
@@ -424,7 +424,7 @@ export const EmployeesPage: React.FC = () => {
                           onClick={() => handleDelete(emp)}
                           disabled={loading}
                           className="p-1 rounded-lg hover:bg-gray-100 text-gray-600 hover:text-rose-600 transition-colors"
-                          title="Delete Mulazim"
+                          title="ملازم حذف کریں"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -448,7 +448,7 @@ export const EmployeesPage: React.FC = () => {
                   <User className="w-4 h-4" />
                 </div>
                 <h3 className="text-sm font-bold text-gray-900">
-                  {editingId ? 'Mulazim Ki Tafseel Edit Karein' : 'Naya Mulazim Shamil Karein'}
+                  {editingId ? 'ملازم کی تفصیل میں ترمیم کریں' : 'نیا ملازم شامل کریں'}
                 </h3>
               </div>
               <button
@@ -465,40 +465,41 @@ export const EmployeesPage: React.FC = () => {
             <form onSubmit={handleSubmit} className="p-5 space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="form-label text-xs font-semibold text-gray-700">Mulazim Ka Naam *</label>
+                  <label className="form-label text-xs font-semibold text-gray-700">ملازم کا نام *</label>
                   <input
                     type="text"
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="e.g. Muhammad Ali"
+                    placeholder="مثلاً محمد علی"
                     className="form-input text-xs"
                   />
                 </div>
                 <div>
-                  <label className="form-label text-xs font-semibold text-gray-700">Phone Number *</label>
+                  <label className="form-label text-xs font-semibold text-gray-700">فون نمبر *</label>
                   <input
                     type="text"
                     required
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="03001234567"
+                    dir="ltr"
                     className="form-input text-xs"
                   />
                 </div>
                 <div>
-                  <label className="form-label text-xs font-semibold text-gray-700">Job Title / Ohda *</label>
+                  <label className="form-label text-xs font-semibold text-gray-700">عہدہ / ذمہ داری *</label>
                   <input
                     type="text"
                     required
                     value={jobTitle}
                     onChange={(e) => setJobTitle(e.target.value)}
-                    placeholder="e.g. Munshi, Helper, Driver"
+                    placeholder="مثلاً منشی، ہیلپر، ڈرائیور"
                     className="form-input text-xs"
                   />
                 </div>
                 <div>
-                  <label className="form-label text-xs font-semibold text-gray-700">Mahana Tankhwah (Rs.) *</label>
+                  <label className="form-label text-xs font-semibold text-gray-700">ماہانہ تنخواہ (روپے) *</label>
                   <input
                     type="number"
                     step="any"
@@ -510,7 +511,7 @@ export const EmployeesPage: React.FC = () => {
                 </div>
                 <div>
                   <label className="form-label text-xs font-semibold text-gray-700">
-                    Opening Balance / Pehle Ka Advance (Rs.)
+                    سابقہ بقایا / پرانا ایڈوانس (روپے)
                   </label>
                   <input
                     type="number"
@@ -520,10 +521,10 @@ export const EmployeesPage: React.FC = () => {
                     placeholder="0.00"
                     className="form-input font-mono text-xs"
                   />
-                  <p className="text-[10px] text-gray-400 mt-0.5">Purana khara advance agar koi ho</p>
+                  <p className="text-[10px] text-gray-400 mt-0.5">پرانا کھڑا ایڈوانس اگر کوئی ہو</p>
                 </div>
                 <div>
-                  <label className="form-label text-xs font-semibold text-gray-700">Joining Date</label>
+                  <label className="form-label text-xs font-semibold text-gray-700">شمولیت کی تاریخ</label>
                   <input
                     type="date"
                     required
@@ -533,12 +534,12 @@ export const EmployeesPage: React.FC = () => {
                   />
                 </div>
                 <div className="col-span-2">
-                  <label className="form-label text-xs font-semibold text-gray-700">Address (Pata) - Optional</label>
+                  <label className="form-label text-xs font-semibold text-gray-700">پتہ (اختیاری)</label>
                   <input
                     type="text"
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
-                    placeholder="Rehaish / Shehar"
+                    placeholder="رہائش / شہر"
                     className="form-input text-xs"
                   />
                 </div>
@@ -552,14 +553,14 @@ export const EmployeesPage: React.FC = () => {
                   }}
                   className="btn-secondary flex-1"
                 >
-                  Cancel
+                  منسوخ کریں
                 </button>
                 <button
                   type="submit"
                   disabled={loading}
                   className="btn-primary flex-1 justify-center"
                 >
-                  {loading ? 'Saving…' : editingId ? 'Update Karein' : 'Save Karein'}
+                  {loading ? 'محفوظ ہو رہا ہے…' : editingId ? 'تبدیل کریں' : 'محفوظ کریں'}
                 </button>
               </div>
             </form>
@@ -578,10 +579,10 @@ export const EmployeesPage: React.FC = () => {
                 </div>
                 <div>
                   <h3 className="text-sm font-bold text-gray-900">
-                    Advance Hisaab: {advanceEmp.name}
+                    پیشگی حساب: {advanceEmp.name}
                   </h3>
                   <p className="text-[11px] text-gray-500">
-                    Mojooda Baqi Advance: <strong className="text-rose-600">Rs. {advanceEmp.currentAdvance || '0.00'}</strong>
+                    موجودہ باقی ایڈوانس: <strong className="text-rose-600" dir="ltr">Rs. {advanceEmp.currentAdvance || '0.00'}</strong>
                   </p>
                 </div>
               </div>
@@ -597,7 +598,7 @@ export const EmployeesPage: React.FC = () => {
             <form onSubmit={handleAdvanceSubmit} className="p-5 space-y-4">
               {/* Type Switch: GIVEN vs DEDUCTED */}
               <div>
-                <label className="form-label text-xs font-semibold text-gray-700">Advance Ki Noiyat</label>
+                <label className="form-label text-xs font-semibold text-gray-700">پیشگی کی نوعیت</label>
                 <div className="grid grid-cols-2 gap-2 mt-1">
                   <button
                     type="button"
@@ -609,7 +610,7 @@ export const EmployeesPage: React.FC = () => {
                     }`}
                   >
                     <ArrowUpRight className="w-4 h-4 text-rose-600" />
-                    <span>Advance Diya (Cash Out)</span>
+                    <span>ایڈوانس دیا (نقد ادائیگی)</span>
                   </button>
                   <button
                     type="button"
@@ -621,18 +622,18 @@ export const EmployeesPage: React.FC = () => {
                     }`}
                   >
                     <ArrowDownLeft className="w-4 h-4 text-green-600" />
-                    <span>Katauti / Wapsi Aaya</span>
+                    <span>کٹوتی / واپسی وصول</span>
                   </button>
                 </div>
               </div>
 
               <div>
-                <label className="form-label text-xs font-semibold text-gray-700">Raqam (Rs.) *</label>
+                <label className="form-label text-xs font-semibold text-gray-700">رقم (روپے) *</label>
                 <input
                   type="number"
                   step="any"
                   required
-                  placeholder="e.g. 5000"
+                  placeholder="مثلاً 5000"
                   value={advanceAmount}
                   onChange={(e) => setAdvanceAmount(e.target.value)}
                   className="form-input font-mono text-base font-bold"
@@ -640,7 +641,7 @@ export const EmployeesPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="form-label text-xs font-semibold text-gray-700">Tareekh (Date) *</label>
+                <label className="form-label text-xs font-semibold text-gray-700">تاریخ *</label>
                 <input
                   type="date"
                   required
@@ -652,14 +653,14 @@ export const EmployeesPage: React.FC = () => {
 
               <div>
                 <label className="form-label text-xs font-semibold text-gray-700">
-                  Cash / Bank Register (Optional)
+                  نقد / بینک کھاتہ (اختیاری)
                 </label>
                 <select
                   value={advanceCashAccountId}
                   onChange={(e) => setAdvanceCashAccountId(e.target.value)}
                   className="form-select text-xs mt-1"
                 >
-                  <option value="">— Sirf Mulazim ke Khate me darj karein (No Cash deduction) —</option>
+                  <option value="">— صرف ملازم کے کھاتے میں درج کریں (نقد کھاتے سے کٹوتی نہیں) —</option>
                   {cashAccounts.map((a) => (
                     <option key={a.id} value={a.id}>
                       {a.accountName} ({a.accountType}) — Rs. {a.currentBalance}
@@ -668,16 +669,16 @@ export const EmployeesPage: React.FC = () => {
                 </select>
                 <p className="text-[10px] text-gray-400 mt-1">
                   {advanceType === 'GIVEN'
-                    ? 'Agar register select karenge to cash se raqam nikal jayegi.'
-                    : 'Agar register select karenge to cash me raqam jama ho jayegi.'}
+                    ? 'اگر کھاتہ منتخب کریں گے تو نقد رقم اس کھاتے سے نکل جائے گی۔'
+                    : 'اگر کھاتہ منتخب کریں گے تو واپسی کی رقم اس کھاتے میں جمع ہو جائے گی۔'}
                 </p>
               </div>
 
               <div>
-                <label className="form-label text-xs font-semibold text-gray-700">Tafseel / Description</label>
+                <label className="form-label text-xs font-semibold text-gray-700">تفصیل / وضاحت</label>
                 <input
                   type="text"
-                  placeholder="e.g. Ghar ke zaroorat ke liye advance, salary se katauti"
+                  placeholder="مثلاً گھریلو ضرورت کے لیے ایڈوانس، تنخواہ سے کٹوتی"
                   value={advanceNotes}
                   onChange={(e) => setAdvanceNotes(e.target.value)}
                   className="form-input text-xs"
@@ -690,14 +691,14 @@ export const EmployeesPage: React.FC = () => {
                   onClick={() => setIsAdvanceModalOpen(false)}
                   className="btn-secondary flex-1"
                 >
-                  Cancel
+                  منسوخ کریں
                 </button>
                 <button
                   type="submit"
                   disabled={loading}
                   className={`btn-primary flex-1 justify-center ${advanceType === 'GIVEN' ? 'bg-rose-600 hover:bg-rose-700' : 'bg-green-600 hover:bg-green-700'}`}
                 >
-                  {loading ? 'Saving…' : advanceType === 'GIVEN' ? 'Advance Save Karein' : 'Katauti Save Karein'}
+                  {loading ? 'محفوظ ہو رہا ہے…' : advanceType === 'GIVEN' ? 'ایڈوانس محفوظ کریں' : 'کٹوتی محفوظ کریں'}
                 </button>
               </div>
             </form>
@@ -716,10 +717,10 @@ export const EmployeesPage: React.FC = () => {
                 </div>
                 <div>
                   <h3 className="text-sm font-bold text-gray-900">
-                    {historyEmp.name} - Advance History &amp; Hisaab
+                    {historyEmp.name} — پیشگی اور تنخواہ کا حساب
                   </h3>
                   <p className="text-[11px] text-gray-500">
-                    Role: {historyEmp.jobTitle} | Tankhwah: Rs. {historyEmp.salary}
+                    عہدہ: {historyEmp.jobTitle} | تنخواہ: <span dir="ltr">Rs. {historyEmp.salary}</span>
                   </p>
                 </div>
               </div>
@@ -736,22 +737,22 @@ export const EmployeesPage: React.FC = () => {
               {/* Summary stats */}
               <div className="grid grid-cols-3 gap-3 bg-gray-50 p-3 rounded-xl border border-gray-200 text-xs">
                 <div>
-                  <span className="text-gray-500">Opening Balance:</span>
-                  <div className="font-mono font-bold text-sm text-gray-800">
+                  <span className="text-gray-500">سابقہ بقایا:</span>
+                  <div className="font-mono font-bold text-sm text-gray-800" dir="ltr">
                     Rs. {parseFloat(historyEmp.openingBalance || '0').toFixed(2)}
                   </div>
                 </div>
                 <div>
-                  <span className="text-gray-500">Kul Advance Diya:</span>
-                  <div className="font-mono font-bold text-sm text-rose-600">
+                  <span className="text-gray-500">کل ایڈوانس دیا:</span>
+                  <div className="font-mono font-bold text-sm text-rose-600" dir="ltr">
                     Rs. {((historyEmp.advances || [])
                       .filter((a) => a.type === 'GIVEN')
                       .reduce((sum, a) => sum + parseFloat(a.amount || '0'), 0)).toFixed(2)}
                   </div>
                 </div>
                 <div>
-                  <span className="text-gray-500">Mojooda Baqi Advance:</span>
-                  <div className="font-mono font-bold text-sm text-brand-700">
+                  <span className="text-gray-500">موجودہ باقی ایڈوانس:</span>
+                  <div className="font-mono font-bold text-sm text-brand-700" dir="ltr">
                     Rs. {parseFloat(historyEmp.currentAdvance || '0').toFixed(2)}
                   </div>
                 </div>
@@ -759,7 +760,7 @@ export const EmployeesPage: React.FC = () => {
 
               {/* Action bar */}
               <div className="flex justify-between items-center pt-1">
-                <span className="text-xs font-bold text-gray-700">Tamam Advance &amp; Katauti Entries:</span>
+                <span className="text-xs font-bold text-gray-700">تمام ایڈوانس اور کٹوتی کے اندراجات:</span>
                 <button
                   type="button"
                   onClick={() => {
@@ -768,14 +769,14 @@ export const EmployeesPage: React.FC = () => {
                   }}
                   className="btn-primary text-xs py-1 px-2.5"
                 >
-                  <Plus className="w-3.5 h-3.5" /> Naya Advance / Katauti
+                  <Plus className="w-3.5 h-3.5" /> نیا ایڈوانس / کٹوتی
                 </button>
               </div>
 
               {/* List */}
               {(!historyEmp.advances || historyEmp.advances.length === 0) ? (
                 <div className="text-center py-8 text-gray-400 italic text-xs border border-dashed rounded-xl">
-                  Abhi tak koi advance record darj nahi hai.
+                  ابھی تک کوئی پیشگی ریکارڈ درج نہیں ہے۔
                 </div>
               ) : (
                 <div className="space-y-2">
@@ -796,10 +797,10 @@ export const EmployeesPage: React.FC = () => {
                         </div>
                         <div>
                           <div className="font-semibold text-gray-900">
-                            {adv.type === 'GIVEN' ? 'Advance Diya' : 'Katauti / Wapsi'}
+                            {adv.type === 'GIVEN' ? 'ایڈوانس دیا' : 'کٹوتی / واپسی'}
                           </div>
                           <div className="text-[11px] text-gray-500 flex items-center gap-2 mt-0.5">
-                            <span className="flex items-center gap-1">
+                            <span className="flex items-center gap-1" dir="ltr">
                               <Calendar className="w-3 h-3 text-gray-400" />
                               {adv.date}
                             </span>
@@ -813,7 +814,7 @@ export const EmployeesPage: React.FC = () => {
                       <div className="flex items-center gap-3">
                         <span className={`font-mono font-bold text-sm ${
                           adv.type === 'GIVEN' ? 'text-rose-600' : 'text-green-600'
-                        }`}>
+                        }`} dir="ltr">
                           {adv.type === 'GIVEN' ? '+ Rs. ' : '- Rs. '}
                           {parseFloat(adv.amount).toFixed(2)}
                         </span>
@@ -821,7 +822,7 @@ export const EmployeesPage: React.FC = () => {
                           type="button"
                           onClick={() => handleDeleteAdvance(historyEmp.id, adv.id)}
                           className="text-gray-400 hover:text-rose-600 p-1"
-                          title="Entry Delete Karein"
+                          title="اندراج حذف کریں"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -833,10 +834,10 @@ export const EmployeesPage: React.FC = () => {
 
               {/* Paid Salaries section */}
               <div className="pt-3 border-t border-gray-200">
-                <span className="text-xs font-bold text-gray-700">💵 Tankhwah Adaigi Record (Salary Payments via Voucher):</span>
+                <span className="text-xs font-bold text-gray-700">تنخواہ کی ادائیگی کا ریکارڈ (بذریعہ واؤچر):</span>
                 {(!historyEmp.salaryPayments || historyEmp.salaryPayments.length === 0) ? (
                   <div className="text-center py-4 text-gray-400 italic text-xs border border-dashed rounded-xl mt-2">
-                    Is mulazim ko abhi tak koi salary voucher se ada nahi ki gayi.
+                    اس ملازم کو ابھی تک واؤچر کے ذریعے کوئی تنخواہ ادا نہیں کی گئی۔
                   </div>
                 ) : (
                   <div className="space-y-2 mt-2">
@@ -847,15 +848,15 @@ export const EmployeesPage: React.FC = () => {
                       >
                         <div className="flex items-center gap-3">
                           <div className="w-7 h-7 rounded-lg flex items-center justify-center bg-emerald-100 text-emerald-700 font-bold text-xs">
-                            Rs
+                            روپے
                           </div>
                           <div>
                             <div className="font-semibold text-emerald-950 flex items-center gap-2">
-                              <span>Monthly Salary Paid</span>
-                              <span className="badge-blue text-[10px]">{sp.voucherNumber}</span>
+                              <span>ماہانہ تنخواہ ادا شدہ</span>
+                              <span className="badge-blue text-[10px]" dir="ltr">{sp.voucherNumber}</span>
                             </div>
                             <div className="text-[11px] text-gray-500 flex items-center gap-2 mt-0.5">
-                              <span className="flex items-center gap-1">
+                              <span className="flex items-center gap-1" dir="ltr">
                                 <Calendar className="w-3 h-3 text-gray-400" />
                                 {sp.date}
                               </span>
@@ -865,7 +866,7 @@ export const EmployeesPage: React.FC = () => {
                             </div>
                           </div>
                         </div>
-                        <span className="font-mono font-bold text-sm text-emerald-700">
+                        <span className="font-mono font-bold text-sm text-emerald-700" dir="ltr">
                           Rs. {parseFloat(sp.amount).toFixed(2)}
                         </span>
                       </div>
@@ -881,7 +882,7 @@ export const EmployeesPage: React.FC = () => {
                 onClick={() => setIsHistoryModalOpen(false)}
                 className="btn-secondary text-xs"
               >
-                Band Karein
+                بند کریں
               </button>
             </div>
           </div>

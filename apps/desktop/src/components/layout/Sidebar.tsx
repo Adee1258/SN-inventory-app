@@ -13,7 +13,7 @@ import {
   UserCheck,
   FileSpreadsheet,
   Settings,
-  ChevronRight,
+  ChevronLeft,
   BookMarked,
 } from 'lucide-react';
 import snLogo from '../../assets/SN.jpeg';
@@ -52,43 +52,43 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   // MAIN
-  { id: 'dashboard', label: 'Dashboard (ڈیش بورڈ)', icon: LayoutDashboard, group: 'MAIN' },
-  { id: 'sale', label: 'Sales (فروخت)', icon: Receipt, group: 'MAIN', badge: 'FIFO' },
-  { id: 'purchase', label: 'Purchases (خریداری)', icon: ShoppingCart, group: 'MAIN' },
-  { id: 'inventory', label: 'Inventory (اسٹاک)', icon: Warehouse, group: 'MAIN' },
-  { id: 'raw_material', label: 'Raw Material (خام مال)', icon: Boxes, group: 'MAIN' },
+  { id: 'dashboard', label: 'ڈیش بورڈ', icon: LayoutDashboard, group: 'MAIN' },
+  { id: 'sale', label: 'فروخت', icon: Receipt, group: 'MAIN', badge: 'FIFO' },
+  { id: 'purchase', label: 'خریداری', icon: ShoppingCart, group: 'MAIN' },
+  { id: 'inventory', label: 'اسٹاک', icon: Warehouse, group: 'MAIN' },
+  { id: 'raw_material', label: 'خام مال', icon: Boxes, group: 'MAIN' },
   // MANAGEMENT
-  { id: 'customers', label: 'Customers (گاہک)', icon: Users, group: 'MANAGEMENT' },
-  { id: 'suppliers', label: 'Suppliers (سپلائر)', icon: Truck, group: 'MANAGEMENT' },
-  { id: 'commission', label: 'Commission (کمیشن)', icon: Percent, group: 'MANAGEMENT' },
-  { id: 'employees', label: 'Employees (ملازمین)', icon: UserCheck, group: 'MANAGEMENT' },
+  { id: 'customers', label: 'گاہک', icon: Users, group: 'MANAGEMENT' },
+  { id: 'suppliers', label: 'سپلائرز', icon: Truck, group: 'MANAGEMENT' },
+  { id: 'commission', label: 'کمیشن', icon: Percent, group: 'MANAGEMENT' },
+  { id: 'employees', label: 'ملازمین', icon: UserCheck, group: 'MANAGEMENT' },
   // FINANCIAL
-  { id: 'accounts', label: 'Accounts (اکاؤنٹس)', icon: BookOpen, group: 'FINANCIAL' },
-  { id: 'vouchers', label: 'Receipts / Payments (وصولی / ادائیگی)', icon: CreditCard, group: 'FINANCIAL' },
-  { id: 'ledger', label: 'Ledger (کھاتہ)', icon: BookMarked, group: 'FINANCIAL' },
-  { id: 'reports', label: 'Reports (رپورٹس)', icon: FileSpreadsheet, group: 'FINANCIAL' },
+  { id: 'accounts', label: 'اکاؤنٹس', icon: BookOpen, group: 'FINANCIAL' },
+  { id: 'vouchers', label: 'وصولی / ادائیگی', icon: CreditCard, group: 'FINANCIAL' },
+  { id: 'ledger', label: 'کھاتہ', icon: BookMarked, group: 'FINANCIAL' },
+  { id: 'reports', label: 'رپورٹس', icon: FileSpreadsheet, group: 'FINANCIAL' },
   // SYSTEM
-  { id: 'settings', label: 'Settings (ترتیبات)', icon: Settings, group: 'SYSTEM' },
+  { id: 'settings', label: 'ترتیبات', icon: Settings, group: 'SYSTEM' },
 ];
 
 const GROUP_LABELS: Record<string, string> = {
-  MAIN: 'MAIN (مرکزی)',
-  MANAGEMENT: 'MANAGEMENT (انتظام)',
-  FINANCIAL: 'FINANCIAL (مالیات)',
-  SYSTEM: 'SYSTEM (سسٹم)',
+  MAIN: 'مرکزی',
+  MANAGEMENT: 'انتظام',
+  FINANCIAL: 'مالیات',
+  SYSTEM: 'سسٹم',
 };
 
 export const Sidebar: React.FC<SidebarProps> = ({
   activeModule,
   onSelectModule,
   pendingSyncCount = 0,
-  businessName = 'SN Inventory',
-  ownerName = 'Owner',
+  businessName = 'ایس این انوینٹری',
+  ownerName = 'مالک',
 }) => {
   const groups = Array.from(new Set(NAV_ITEMS.map((i) => i.group)));
 
   return (
-    <aside className="w-60 flex flex-col h-screen select-none bg-navy-900 border-r border-gray-200">
+    <aside className="w-60 flex flex-col h-screen select-none bg-navy-900 border-l border-gray-200">
 
       {/* ── Brand Header ── */}
       <div className="px-4 py-4 border-b border-gray-200">
@@ -98,8 +98,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
           <div className="min-w-0">
             <h1 className="font-bold text-sm text-white truncate leading-tight">{businessName}</h1>
-            <span className="text-[10px] text-brand-400 font-medium tracking-wide uppercase">
-              Inventory System
+            <span className="text-[10px] text-brand-400 font-medium">
+              انوینٹری و غلہ منڈی نظام
             </span>
           </div>
         </div>
@@ -112,7 +112,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           return (
             <div key={group}>
               <div className="px-2 mb-1">
-                <span className="text-[9px] font-bold text-gray-400 tracking-widest uppercase">
+                <span className="text-[10px] font-bold text-gray-400">
                   {GROUP_LABELS[group]}
                 </span>
               </div>
@@ -139,7 +139,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       <div className="flex items-center gap-1.5">
                         {item.badge && (
                           <span
-                            className={`px-1.5 py-0.5 text-[8px] font-bold rounded uppercase tracking-wide ${isActive
+                            className={`px-1.5 py-0.5 text-[8px] font-bold rounded ${isActive
                               ? 'bg-white/20 text-white'
                               : 'bg-navy-800 text-brand-400 border border-navy-600'
                               }`}
@@ -147,7 +147,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                             {item.badge}
                           </span>
                         )}
-                        {isActive && <ChevronRight className="w-3 h-3 text-white/70" />}
+                        {isActive && <ChevronLeft className="w-3 h-3 text-white/70" />}
                       </div>
                     </button>
                   );
@@ -169,7 +169,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <div className="flex items-center gap-1.5 mt-0.5">
               <span className="w-1.5 h-1.5 rounded-full bg-brand-400 animate-pulse" />
               <span className="text-[10px] text-gray-400">
-                {pendingSyncCount > 0 ? `${pendingSyncCount} pending (باقی)` : 'Live • Local (لائیو)'}
+                {pendingSyncCount > 0 ? `${pendingSyncCount} ریکارڈ باقی` : 'لائیو • فعال'}
               </span>
             </div>
           </div>

@@ -110,7 +110,7 @@ const PAYMENT_BADGE: Record<string, string> = {
   OPENING_STOCK: 'bg-amber-100 text-amber-700 border border-amber-200',
 };
 const PAYMENT_LABEL: Record<string, string> = {
-  CREDIT: 'Credit (Udhaar)', DEBIT: 'Naqad', OPENING_STOCK: 'Opening Stock',
+  CREDIT: 'ادھار', DEBIT: 'نقد', OPENING_STOCK: 'ابتدائی اسٹاک',
 };
 
 /* ══════════════════════════════════════════
@@ -212,18 +212,18 @@ export const RawMaterialPage: React.FC = () => {
       return { itemId: f.selectedItemId, unitId: f.selectedUnitId || (item?.baseUnit.id ?? units[0]?.id ?? 1) };
     }
     const name = f.materialName.trim();
-    if (!name) throw new Error('Material name is required');
+    if (!name) throw new Error('جنس کا نام درج کرنا ضروری ہے');
     // Bug #1 Fix: Don't auto-select "Consignment Items" as default — pick first non-consignment category
     const defaultCategoryId = (
       categories.find(c => !c.name.toLowerCase().includes('consign') && !c.name.toLowerCase().includes('commis'))
       ?? categories[0]
     )?.id;
-    if (!defaultCategoryId) throw new Error('No item categories found on server.');
+    if (!defaultCategoryId) throw new Error('سرور پر اجناس کی کوئی قسم موجود نہیں ہے۔');
 
     // HAMESHA KG (base unit) ko item ka baseUnit rakho — chahe user ne Mann ya koi bhi unit select ki ho
     const kgUnit = units.find((u) => u.isBaseUnit);
     const trueBaseUnitId = kgUnit?.id || units[0]?.id;
-    if (!trueBaseUnitId) throw new Error('No units found on server.');
+    if (!trueBaseUnitId) throw new Error('سرور پر پیمائش کی کوئی اکائی موجود نہیں ہے۔');
 
     const selectedUnitId = f.selectedUnitId || trueBaseUnitId;
     const isNonBaseUnit = selectedUnitId !== trueBaseUnitId;
@@ -264,7 +264,7 @@ export const RawMaterialPage: React.FC = () => {
     for (let i = 0; i < forms.length; i++) {
       const f = forms[i];
       if (f.paymentType !== 'OPENING_STOCK' && !(parseFloat(f.purchaseRate) > 0)) {
-        setStatusMsg({ type: 'error', text: `Line ${i + 1}: Purchase rate is required (must be > 0).` });
+        setStatusMsg({ type: 'error', text: `سطر ${i + 1}: خریداری نرخ درج کرنا ضروری ہے (صفر سے زیادہ ہو)۔` });
         setLoading(false);
         return;
       }
@@ -301,11 +301,11 @@ export const RawMaterialPage: React.FC = () => {
       }));
 
       await api.post('/opening-stock', { entryDate, notes: entryNotes || undefined, items: resolvedLines });
-      setStatusMsg({ type: 'success', text: `${forms.length} raw material line(s) added successfully!` });
+      setStatusMsg({ type: 'success', text: `خام مال کی ${forms.length} اندراجات کامیابی سے شامل کر دی گئیں!` });
       // resetForm=true: loadData will set a fresh blankForm with correct unitId — no stale state
       await loadData(true);
     } catch (err: unknown) {
-      setStatusMsg({ type: 'error', text: err instanceof Error ? err.message : 'Failed to post entry' });
+      setStatusMsg({ type: 'error', text: err instanceof Error ? err.message : 'اندراج محفوظ کرنے میں ناکامی ہوئی' });
     } finally { setLoading(false); }
   };
 
@@ -351,11 +351,11 @@ export const RawMaterialPage: React.FC = () => {
           userNote: l.userNote.trim() || undefined,
         })),
       });
-      setStatusMsg({ type: 'success', text: 'Entry updated successfully!' });
+      setStatusMsg({ type: 'success', text: 'اندراج کامیابی سے تبدیل کر دیا گیا!' });
       setEditEntryId(null); setEditLines([]);
       loadData(false);
     } catch (err: unknown) {
-      setStatusMsg({ type: 'error', text: err instanceof Error ? err.message : 'Update failed' });
+      setStatusMsg({ type: 'error', text: err instanceof Error ? err.message : 'تبدیلی محفوظ کرنے میں ناکامی ہوئی' });
     } finally { setLoading(false); }
   };
 
@@ -363,9 +363,9 @@ export const RawMaterialPage: React.FC = () => {
   const handleDeleteEntry = (id: number, entryNumber: string) => {
     setConfirmDialog({
       isOpen: true,
-      title: 'Delete Raw Material Entry',
-      message: `Delete entry "${entryNumber}"?\n\nThis will remove stock batches and reverse accounting entries.`,
-      confirmLabel: 'Yes, Delete Entry',
+      title: 'خام مال کا اندراج حذف کریں',
+      message: `کیا آپ اندراج "${entryNumber}" کو حذف کرنا چاہتے ہیں؟\n\nاس سے متعلقہ اسٹاک بیچز اور کھاتے کے اندراجات ختم ہو جائیں گے۔`,
+      confirmLabel: 'جی ہاں، حذف کریں',
       isDestructive: true,
       onConfirm: async () => {
         // Optimistic UI update: instantly remove from table without waiting for API
@@ -373,11 +373,11 @@ export const RawMaterialPage: React.FC = () => {
         setOpeningHistory((prev) => prev.filter((e) => e.id !== id));
         try {
           await api.delete(`/opening-stock/${id}`);
-          setStatusMsg({ type: 'success', text: `Entry ${entryNumber} deleted successfully.` });
+          setStatusMsg({ type: 'success', text: `اندراج ${entryNumber} کامیابی سے حذف کر دیا گیا۔` });
           loadData(false);
         } catch (err: unknown) {
           setOpeningHistory(backup); // Rollback on error
-          setStatusMsg({ type: 'error', text: err instanceof Error ? err.message : 'Delete failed' });
+          setStatusMsg({ type: 'error', text: err instanceof Error ? err.message : 'حذف کرنے میں ناکامی ہوئی' });
         }
       },
     });
@@ -410,16 +410,16 @@ export const RawMaterialPage: React.FC = () => {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="page-title"><Boxes className="w-5 h-5 text-brand-600" />Raw Material Entry (خام مال اندراج)</h1>
-          <p className="page-subtitle">Add raw stock (خام مال شامل کریں) — quantity, rate, extra charges &amp; supplier</p>
+          <h1 className="page-title"><Boxes className="w-5 h-5 text-brand-600" />خام مال کا اندراج</h1>
+          <p className="page-subtitle">خام مال شامل کریں — مقدار، نرخ، اضافی اخراجات اور بیوپاری کی تفصیل</p>
         </div>
         <div className="flex items-center gap-2">
           <button type="button" onClick={() => loadData(false)} className="btn-secondary">
-            <RefreshCw className="w-3.5 h-3.5" />Refresh (تازہ کریں)
+            <RefreshCw className="w-3.5 h-3.5" />تازہ کریں
           </button>
           <button type="button" onClick={() => setShowHistory((v) => !v)} className="btn-secondary">
             <History className="w-3.5 h-3.5" />
-            History (سابقہ اندراج) ({openingHistory.length})
+            سابقہ اندراجات (<span dir="ltr">{openingHistory.length}</span>)
             {showHistory ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
           </button>
         </div>
@@ -439,29 +439,29 @@ export const RawMaterialPage: React.FC = () => {
           <div className="card-header flex-wrap gap-2">
             <div className="flex items-center gap-2">
               <History className="w-4 h-4 text-amber-500" />
-              <h3 className="section-title">Posted Raw Material Entries</h3>
+              <h3 className="section-title">درج شدہ خام مال کے اندراجات</h3>
               <span className="text-xs text-gray-400 font-medium">
-                ({filteredEntries.length}{filteredEntries.length !== openingHistory.length ? ` of ${openingHistory.length}` : ''} entries)
+                ({filteredEntries.length}{filteredEntries.length !== openingHistory.length ? ` از ${openingHistory.length}` : ''} اندراجات)
               </span>
             </div>
 
             {/* Search Input */}
             <div className="flex items-center gap-2">
               <div className="relative">
-                <Search className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-3.5 h-3.5 text-gray-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   value={historySearch}
                   onChange={(e) => setHistorySearch(e.target.value)}
-                  placeholder="Search entry #, material, supplier, batch..."
-                  className="form-input pl-8 pr-7 py-1 text-xs w-64 focus:ring-1 focus:ring-amber-500"
+                  placeholder="اندراج نمبر، جنس، بیوپاری یا بیچ تلاش کریں…"
+                  className="form-input pr-8 pl-7 py-1 text-xs w-64 focus:ring-1 focus:ring-amber-500"
                 />
                 {historySearch && (
                   <button
                     type="button"
                     onClick={() => setHistorySearch('')}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 p-0.5 rounded cursor-pointer"
-                    title="Clear search"
+                    className="absolute left-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 p-0.5 rounded cursor-pointer"
+                    title="تلاش صاف کریں"
                   >
                     <X className="w-3 h-3" />
                   </button>
@@ -473,7 +473,7 @@ export const RawMaterialPage: React.FC = () => {
           {/* Live stock pills - only show items with active positive stock */}
           {items.filter((it) => parseFloat(it.ownStockRemaining || '0') > 0).length > 0 && (
             <div className="bg-amber-50/50 border-b border-gray-100 px-5 py-2.5 flex items-center gap-2 flex-wrap text-xs">
-              <span className="text-gray-500 font-semibold text-[11px] uppercase tracking-wider">Live Raw Stock:</span>
+              <span className="text-gray-500 font-semibold text-[11px]">موجودہ خام مال:</span>
               {items
                 .filter((it) => parseFloat(it.ownStockRemaining || '0') > 0)
                 .map((it) => (
@@ -488,10 +488,10 @@ export const RawMaterialPage: React.FC = () => {
           )}
 
           {openingHistory.length === 0 ? (
-            <p className="text-sm text-gray-400 italic py-8 text-center">No entries yet.</p>
+            <p className="text-sm text-gray-400 italic py-8 text-center">ابھی تک کوئی اندراج موجود نہیں ہے۔</p>
           ) : filteredEntries.length === 0 ? (
             <div className="py-12 text-center text-gray-400 text-xs italic">
-              Koi raw material entry "{historySearch}" se match nahi hui.
+              "{historySearch}" سے مطابقت رکھنے والا کوئی خام مال اندراج نہیں ملا۔
             </div>
           ) : (
             <div className="max-h-[560px] overflow-y-auto">
@@ -499,12 +499,12 @@ export const RawMaterialPage: React.FC = () => {
                 <thead className="table-head sticky top-0 z-10 bg-gray-50 shadow-xs">
                   <tr>
                     <th className="table-th w-8"></th>
-                    <th className="table-th">Entry # (نمبر)</th>
-                    <th className="table-th">Date (تاریخ)</th>
-                    <th className="table-th">Materials (اجناس)</th>
-                    <th className="table-th text-right">Grand Total (میزان)</th>
-                    <th className="table-th">Notes (نوٹ)</th>
-                    <th className="table-th text-center w-24">Actions (عمل)</th>
+                    <th className="table-th">اندراج نمبر</th>
+                    <th className="table-th">تاریخ</th>
+                    <th className="table-th">اجناس</th>
+                    <th className="table-th text-left">کل میزان</th>
+                    <th className="table-th">نوٹ</th>
+                    <th className="table-th text-center w-24">عمل</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -530,13 +530,13 @@ export const RawMaterialPage: React.FC = () => {
                             ? <ChevronUp className="w-3.5 h-3.5 text-gray-400 mx-auto" />
                             : <ChevronDown className="w-3.5 h-3.5 text-gray-400 mx-auto" />}
                         </td>
-                        <td className="table-td font-mono font-bold text-brand-600">{entry.entryNumber}</td>
-                        <td className="table-td text-gray-500 text-xs">
+                        <td className="table-td font-mono font-bold text-brand-600" dir="ltr">{entry.entryNumber}</td>
+                        <td className="table-td text-gray-500 text-xs" dir="ltr">
                           {new Date(entry.entryDate).toLocaleDateString('en-PK', { day: '2-digit', month: 'short', year: 'numeric' })}
                         </td>
                         <td className="table-td">
                           {entry.items.map((it, i) => (
-                            <span key={i} className="inline-flex items-center gap-1 mr-2">
+                            <span key={i} className="inline-flex items-center gap-1 ml-2">
                               <span className="font-semibold text-amber-600 text-xs">{it.item.name}</span>
                               <span className="text-gray-400 text-[10px]">{it.enteredQuantity} {it.enteredUnitName}</span>
                               {it.remainingQuantity !== undefined && (
@@ -547,13 +547,13 @@ export const RawMaterialPage: React.FC = () => {
                                       ? 'bg-amber-100 text-amber-600'
                                       : 'bg-green-100 text-green-600'
                                 }`}>
-                                  {parseFloat(it.remainingQuantity).toFixed(2)} left
+                                  باقی: {parseFloat(it.remainingQuantity).toFixed(2)}
                                 </span>
                               )}
                             </span>
                           ))}
                         </td>
-                        <td className="table-td text-right font-mono font-bold text-brand-600">
+                        <td className="table-td text-left font-mono font-bold text-brand-600" dir="ltr">
                           Rs. {grandTotal.toFixed(2)}
                         </td>
                         <td className="table-td text-gray-400 text-xs max-w-[160px] truncate">
@@ -568,13 +568,13 @@ export const RawMaterialPage: React.FC = () => {
                                 disabled={loading}
                                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-brand-600 text-white text-xs font-bold hover:bg-brand-500 disabled:opacity-40 transition"
                               >
-                                <Save className="w-3 h-3" />Save
+                                <Save className="w-3 h-3" />محفوظ کریں
                               </button>
                             ) : (
                               <button
                                 onClick={(e) => { e.stopPropagation(); openEdit(entry); }}
                                 className="btn-ghost"
-                                title="Edit Entry"
+                                title="اندراج میں ترمیم کریں"
                               >
                                 <Pencil className="w-3.5 h-3.5 text-gray-400 hover:text-brand-600" />
                               </button>
@@ -584,7 +584,7 @@ export const RawMaterialPage: React.FC = () => {
                               <button
                                 onClick={(e) => { e.stopPropagation(); setEditEntryId(null); setEditLines([]); }}
                                 className="btn-ghost"
-                                title="Cancel"
+                                title="منسوخ کریں"
                               >
                                 <X className="w-3.5 h-3.5 text-gray-400 hover:text-rose-500" />
                               </button>
@@ -595,7 +595,7 @@ export const RawMaterialPage: React.FC = () => {
                                 onClick={(e) => { e.stopPropagation(); handleDeleteEntry(entry.id, entry.entryNumber); }}
                                 disabled={loading}
                                 className="btn-ghost disabled:opacity-30"
-                                title="Delete Entry"
+                                title="اندراج حذف کریں"
                               >
                                 <Trash2 className="w-3.5 h-3.5 text-gray-400 hover:text-rose-500" />
                               </button>
@@ -618,18 +618,18 @@ export const RawMaterialPage: React.FC = () => {
                               <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-x-6 gap-y-3 text-xs">
 
                                 <div>
-                                  <span className="block text-[10px] text-gray-400 uppercase font-semibold mb-0.5">Item</span>
+                                  <span className="block text-[10px] text-gray-400 font-semibold mb-0.5">جنس</span>
                                   <span className="font-bold text-gray-800">{it.item.name}</span>
-                                  <span className="text-gray-400 ml-1 text-[10px]">({it.item.code})</span>
+                                  <span className="text-gray-400 mr-1 text-[10px]" dir="ltr">({it.item.code})</span>
                                 </div>
 
                                 <div>
-                                  <span className="block text-[10px] text-gray-400 uppercase font-semibold mb-0.5">Entered Qty</span>
+                                  <span className="block text-[10px] text-gray-400 font-semibold mb-0.5">درج شدہ مقدار</span>
                                   <span className="font-mono font-bold text-gray-700">{it.enteredQuantity} {it.enteredUnitName}</span>
                                 </div>
 
                                 <div>
-                                  <span className="block text-[10px] text-gray-400 uppercase font-semibold mb-0.5">Remaining Stock</span>
+                                  <span className="block text-[10px] text-gray-400 font-semibold mb-0.5">باقی اسٹاک</span>
                                   <span className={`font-mono font-bold ${
                                     parseFloat(it.remainingQuantity || it.enteredQuantity) <= 0
                                       ? 'text-rose-500'
@@ -640,41 +640,41 @@ export const RawMaterialPage: React.FC = () => {
                                     {it.remainingQuantity ?? it.enteredQuantity} {it.enteredUnitName}
                                   </span>
                                   {parseFloat(it.soldQuantity || '0') > 0 && (
-                                    <span className="block text-[9px] text-rose-400 font-medium">Sold: {it.soldQuantity} {it.enteredUnitName}</span>
+                                    <span className="block text-[9px] text-rose-400 font-medium">فروخت شدہ: {it.soldQuantity} {it.enteredUnitName}</span>
                                   )}
                                 </div>
 
                                 <div>
-                                  <span className="block text-[10px] text-gray-400 uppercase font-semibold mb-0.5">Rate / Unit</span>
-                                  <span className={`font-mono font-bold ${parseFloat(it.unitCost) > 0 ? 'text-gray-800' : 'text-rose-400'}`}>
+                                  <span className="block text-[10px] text-gray-400 font-semibold mb-0.5">نرخ / اکائی</span>
+                                  <span className={`font-mono font-bold ${parseFloat(it.unitCost) > 0 ? 'text-gray-800' : 'text-rose-400'}`} dir="ltr">
                                     Rs. {parseFloat(it.unitCost).toFixed(2)}
                                   </span>
                                   {parseFloat(it.unitCost) === 0 && (
-                                    <span className="ml-1 text-[10px] text-rose-400">(edit to fix)</span>
+                                    <span className="mr-1 text-[10px] text-rose-400">(درست کرنے کے لیے ترمیم کریں)</span>
                                   )}
                                 </div>
 
                                 <div>
-                                  <span className="block text-[10px] text-gray-400 uppercase font-semibold mb-0.5">Base Value</span>
-                                  <span className="font-mono text-gray-700">Rs. {baseVal.toFixed(2)}</span>
+                                  <span className="block text-[10px] text-gray-400 font-semibold mb-0.5">بنیادی رقم</span>
+                                  <span className="font-mono text-gray-700" dir="ltr">Rs. {baseVal.toFixed(2)}</span>
                                 </div>
 
                                 <div>
-                                  <span className="block text-[10px] text-gray-400 uppercase font-semibold mb-0.5">
-                                    Extra Charges{extraChargesNote ? ` (${extraChargesNote})` : ''}
+                                  <span className="block text-[10px] text-gray-400 font-semibold mb-0.5">
+                                    اضافی اخراجات{extraChargesNote ? ` (${extraChargesNote})` : ''}
                                   </span>
                                   {extraVal > 0
-                                    ? <span className="font-mono text-amber-600 font-bold">+ Rs. {extraVal.toFixed(2)}</span>
+                                    ? <span className="font-mono text-amber-600 font-bold" dir="ltr">+ Rs. {extraVal.toFixed(2)}</span>
                                     : <span className="text-gray-300">—</span>}
                                 </div>
 
                                 <div>
-                                  <span className="block text-[10px] text-gray-400 uppercase font-semibold mb-0.5">Line Total</span>
-                                  <span className="font-mono font-bold text-brand-600">Rs. {lineTotal.toFixed(2)}</span>
+                                  <span className="block text-[10px] text-gray-400 font-semibold mb-0.5">سطر کا کل</span>
+                                  <span className="font-mono font-bold text-brand-600" dir="ltr">Rs. {lineTotal.toFixed(2)}</span>
                                 </div>
 
                                 <div>
-                                  <span className="block text-[10px] text-gray-400 uppercase font-semibold mb-0.5">Payment / Supplier</span>
+                                  <span className="block text-[10px] text-gray-400 font-semibold mb-0.5">ادائیگی / بیوپاری</span>
                                   <div className="flex flex-col gap-1">
                                     {paymentType
                                       ? <span className={`inline-block text-[10px] font-bold px-1.5 py-0.5 rounded ${PAYMENT_BADGE[paymentType] ?? 'bg-gray-100 text-gray-600'}`}>
@@ -683,27 +683,27 @@ export const RawMaterialPage: React.FC = () => {
                                       : <span className="text-gray-300 text-[10px]">—</span>}
                                     {it.supplier
                                       ? <span className="text-gray-700 font-semibold">{it.supplier.name}</span>
-                                      : <span className="text-gray-300">No supplier</span>}
+                                      : <span className="text-gray-300">کوئی بیوپاری نہیں</span>}
                                   </div>
                                 </div>
 
                                 <div className="col-span-2 md:col-span-4 lg:col-span-8 border-t border-gray-200 pt-2 mt-1 flex gap-6 flex-wrap items-center">
                                   <div>
-                                    <span className="text-[10px] text-gray-400 uppercase font-semibold">Batch #</span>
-                                    <span className="ml-2 font-mono text-gray-600 text-[11px]">{it.batchNumber}</span>
+                                    <span className="text-[10px] text-gray-400 font-semibold">بیچ نمبر:</span>
+                                    <span className="mr-2 font-mono text-gray-600 text-[11px]" dir="ltr">{it.batchNumber}</span>
                                   </div>
                                   <div>
-                                    <span className="text-[10px] text-gray-400 uppercase font-semibold">Batch Status:</span>
-                                    <span className={`ml-2 text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                                    <span className="text-[10px] text-gray-400 font-semibold">بیچ کی حالت:</span>
+                                    <span className={`mr-2 text-[10px] font-bold px-1.5 py-0.5 rounded ${
                                       it.batchStatus === 'EXHAUSTED' ? 'bg-rose-100 text-rose-600' : 'bg-green-100 text-green-700'
                                     }`}>
-                                      {it.batchStatus ?? 'ACTIVE'}
+                                      {it.batchStatus === 'EXHAUSTED' ? 'ختم' : 'فعال'}
                                     </span>
                                   </div>
                                   {userNote && (
                                     <div>
-                                      <span className="text-[10px] text-gray-400 uppercase font-semibold">Note</span>
-                                      <span className="ml-2 text-gray-600 text-[11px]">{userNote}</span>
+                                      <span className="text-[10px] text-gray-400 font-semibold">نوٹ:</span>
+                                      <span className="mr-2 text-gray-600 text-[11px]">{userNote}</span>
                                     </div>
                                   )}
                                 </div>
@@ -721,12 +721,12 @@ export const RawMaterialPage: React.FC = () => {
                           <td colSpan={6} className="py-4 px-6">
                             {/* Entry-level notes */}
                             <div className="mb-4">
-                              <label className="form-label">Entry Notes</label>
+                              <label className="form-label">اندراج کا نوٹ</label>
                               <input
                                 type="text"
                                 value={editEntryNotes}
                                 onChange={(e) => setEditEntryNotes(e.target.value)}
-                                placeholder="Reference / notes for this entry"
+                                placeholder="اس اندراج کا حوالہ یا نوٹ"
                                 className="form-input max-w-md"
                               />
                             </div>
@@ -743,7 +743,7 @@ export const RawMaterialPage: React.FC = () => {
                                     <div className="flex items-center gap-2 pb-2 border-b border-gray-100">
                                       <span className="text-xs font-bold text-gray-700">{line.itemName}</span>
                                       <span className="text-[10px] text-gray-400">{line.quantity} {line.unitName}</span>
-                                      <span className="ml-auto font-mono font-bold text-brand-600 text-sm">
+                                      <span className="mr-auto font-mono font-bold text-brand-600 text-sm" dir="ltr">
                                         Rs. {editTotal.toFixed(2)}
                                       </span>
                                     </div>
@@ -751,7 +751,7 @@ export const RawMaterialPage: React.FC = () => {
                                     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 items-end">
                                       {/* Rate */}
                                       <div>
-                                        <label className="form-label">Rate / {line.unitName}</label>
+                                        <label className="form-label">نرخ / {line.unitName}</label>
                                         <input
                                           type="number" step="any" min="0"
                                           value={line.purchaseRate}
@@ -763,7 +763,7 @@ export const RawMaterialPage: React.FC = () => {
 
                                       {/* Extra Charges */}
                                       <div>
-                                        <label className="form-label">Extra Charges (Rs.)</label>
+                                        <label className="form-label">اضافی اخراجات (روپے)</label>
                                         <input
                                           type="number" step="any" min="0"
                                           value={line.extraCharges}
@@ -775,39 +775,39 @@ export const RawMaterialPage: React.FC = () => {
 
                                       {/* Extra charges label */}
                                       <div>
-                                        <label className="form-label">Charge Description</label>
+                                        <label className="form-label">اخراجات کی تفصیل</label>
                                         <input
                                           type="text"
                                           value={line.extraChargesNote}
                                           onChange={(e) => updateEditLine(li, 'extraChargesNote', e.target.value)}
                                           className="form-input"
-                                          placeholder="e.g. Bilti"
+                                          placeholder="مثلاً بلٹی، کرایہ"
                                         />
                                       </div>
 
                                       {/* Payment Type */}
                                       <div>
-                                        <label className="form-label">Payment Type</label>
+                                        <label className="form-label">ادائیگی کی قسم</label>
                                         <select
                                           value={line.paymentType}
                                           onChange={(e) => updateEditLine(li, 'paymentType', e.target.value)}
                                           className="form-select"
                                         >
-                                          <option value="DEBIT">Naqad</option>
-                                          <option value="CREDIT">Credit (Udhaar)</option>
-                                          <option value="OPENING_STOCK">Opening Stock</option>
+                                          <option value="DEBIT">نقد</option>
+                                          <option value="CREDIT">ادھار</option>
+                                          <option value="OPENING_STOCK">ابتدائی اسٹاک</option>
                                         </select>
                                       </div>
 
                                       {/* Supplier */}
                                       <div>
-                                        <label className="form-label">Supplier</label>
+                                        <label className="form-label">بیوپاری / سپلائر</label>
                                         <select
                                           value={line.supplierId}
                                           onChange={(e) => updateEditLine(li, 'supplierId', e.target.value)}
                                           className="form-select"
                                         >
-                                          <option value="">— No supplier —</option>
+                                          <option value="">— کوئی بیوپاری نہیں —</option>
                                           {suppliers.map((s) => (
                                             <option key={s.id} value={s.id}>{s.name} ({s.code})</option>
                                           ))}
@@ -816,13 +816,13 @@ export const RawMaterialPage: React.FC = () => {
 
                                       {/* Notes */}
                                       <div>
-                                        <label className="form-label">Note</label>
+                                        <label className="form-label">نوٹ</label>
                                         <input
                                           type="text"
                                           value={line.userNote}
                                           onChange={(e) => updateEditLine(li, 'userNote', e.target.value)}
                                           className="form-input"
-                                          placeholder="Optional remark"
+                                          placeholder="اختیاری تفصیل"
                                         />
                                       </div>
                                     </div>
@@ -840,14 +840,14 @@ export const RawMaterialPage: React.FC = () => {
                                 className="btn-primary px-6 py-2.5"
                               >
                                 <Save className="w-4 h-4" />
-                                {loading ? 'Saving…' : 'Save Changes'}
+                                {loading ? 'محفوظ ہو رہا ہے…' : 'تبدیلیاں محفوظ کریں'}
                               </button>
                               <button
                                 type="button"
                                 onClick={() => { setEditEntryId(null); setEditLines([]); }}
                                 className="btn-secondary px-5 py-2.5"
                               >
-                                <X className="w-4 h-4" />Cancel
+                                <X className="w-4 h-4" />منسوخ کریں
                               </button>
                             </div>
                           </td>
@@ -871,15 +871,15 @@ export const RawMaterialPage: React.FC = () => {
         <div className="card p-5">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <label className="form-label">Entry Date (تاریخ اندراج)</label>
+              <label className="form-label">تاریخ اندراج</label>
               <input type="date" required value={entryDate} onChange={(e) => setEntryDate(e.target.value)} className="form-input" />
             </div>
             <div className="md:col-span-2">
-              <label className="form-label">Notes / Reference (تفصیل / نوٹ — اختیاری)</label>
+              <label className="form-label">تفصیل / نوٹ (اختیاری)</label>
               <input
                 type="text" value={entryNotes}
                 onChange={(e) => setEntryNotes(e.target.value)}
-                placeholder="e.g. Physical stock verified (تفصیل لکھیں)"
+                placeholder="مثلاً گودام اسٹاک کی تصدیق یا حوالہ"
                 className="form-input"
               />
             </div>
@@ -893,17 +893,17 @@ export const RawMaterialPage: React.FC = () => {
             <div className="bg-brand-600/5 border-b border-brand-600/15 px-5 py-3 flex items-center justify-between">
               <div className="flex items-center gap-2.5 flex-wrap">
                 <div className="w-6 h-6 rounded-full bg-brand-600 text-white text-xs font-bold flex items-center justify-center flex-shrink-0">{idx + 1}</div>
-                <span className="text-sm font-bold text-brand-700">{f.materialName.trim() || `Raw Material #${idx + 1}`}</span>
+                <span className="text-sm font-bold text-brand-700">{f.materialName.trim() || `خام مال #${idx + 1}`}</span>
                 {f.materialName.trim() && (
                   f.selectedItemId
-                    ? <span className="badge-green text-[10px]">Existing item</span>
-                    : <span className="badge-amber text-[10px]">New item — will be created</span>
+                    ? <span className="badge-green text-[10px]">موجودہ جنس</span>
+                    : <span className="badge-amber text-[10px]">نئی جنس — خودکار شامل ہوگی</span>
                 )}
                 {f.quantity && f.purchaseRate && (
                   <span className="text-xs text-gray-500">
-                    Total: <span className="text-brand-600 font-mono font-bold">Rs. {totalValue(f)}</span>
+                    کل: <span className="text-brand-600 font-mono font-bold" dir="ltr">Rs. {totalValue(f)}</span>
                     {parseFloat(f.extraCharges) > 0 && (
-                      <span className="text-amber-600 ml-1 text-[10px]">(+{parseFloat(f.extraCharges).toFixed(2)} extra)</span>
+                      <span className="text-amber-600 mr-1 text-[10px]" dir="ltr">(+{parseFloat(f.extraCharges).toFixed(2)} اضافی)</span>
                     )}
                   </span>
                 )}
@@ -920,9 +920,9 @@ export const RawMaterialPage: React.FC = () => {
               {/* Row 1: Name / Qty / Unit / Rate */}
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
                 <div>
-                  <label className="form-label">Material Name * (جنس کا نام *)</label>
+                  <label className="form-label">جنس کا نام *</label>
                   <input type="text" required list={`items-list-${idx}`}
-                    placeholder="e.g. Red Chilli (نام لکھیں)" value={f.materialName}
+                    placeholder="مثلاً گندم، چاول، لال مرچ" value={f.materialName}
                     onChange={(e) => handleNameChange(idx, e.target.value)}
                     className="form-input" autoComplete="off" />
                   <datalist id={`items-list-${idx}`}>
@@ -930,29 +930,29 @@ export const RawMaterialPage: React.FC = () => {
                   </datalist>
                 </div>
                 <div>
-                  <label className="form-label">Quantity * (مقدار / وزن *)</label>
-                  <input type="number" step="any" min="0.001" required placeholder="e.g. 50"
+                  <label className="form-label">مقدار / وزن *</label>
+                  <input type="number" step="any" min="0.001" required placeholder="مثلاً 50"
                     value={f.quantity} onChange={(e) => updateForm(idx, 'quantity', e.target.value)}
                     className="form-input font-mono" />
                 </div>
                 <div>
-                  <label className="form-label">Unit * (اکائی *)</label>
+                  <label className="form-label">اکائی *</label>
                   <select required value={f.selectedUnitId}
                     onChange={(e) => updateForm(idx, 'selectedUnitId', Number(e.target.value))}
                     className="form-select">
-                    <option value={0} disabled>— Select unit (اکائی چنیں) —</option>
-                    {units.map((u) => <option key={u.id} value={u.id}>{u.name}{u.isBaseUnit ? ' (Base)' : ''}</option>)}
+                    <option value={0} disabled>— اکائی منتخب کریں —</option>
+                    {units.map((u) => <option key={u.id} value={u.id}>{u.name}{u.isBaseUnit ? ' (بنیادی)' : ''}</option>)}
                   </select>
                 </div>
                 <div>
                   <label className="form-label">
-                    Rate (نرخ Rs./{units.find((u) => u.id === f.selectedUnitId)?.symbol || 'unit'})
-                    {f.paymentType !== 'OPENING_STOCK' && <span className="text-rose-500 ml-1">*</span>}
+                    نرخ (روپے / {units.find((u) => u.id === f.selectedUnitId)?.symbol || 'اکائی'})
+                    {f.paymentType !== 'OPENING_STOCK' && <span className="text-rose-500 mr-1">*</span>}
                   </label>
                   <input
                     type="number" step="any" min="0"
                     required={f.paymentType !== 'OPENING_STOCK'}
-                    placeholder="e.g. 150.00"
+                    placeholder="مثلاً 150.00"
                     value={f.purchaseRate}
                     onChange={(e) => updateForm(idx, 'purchaseRate', e.target.value)}
                     className="form-input font-mono"
@@ -964,24 +964,24 @@ export const RawMaterialPage: React.FC = () => {
               <div className="border border-dashed border-amber-300 rounded-xl p-4 bg-amber-50/40 space-y-3">
                 <div className="flex items-center gap-2">
                   <Truck className="w-4 h-4 text-amber-500" />
-                  <span className="text-xs font-bold text-amber-700 uppercase tracking-wide">Extra Charges (اضافی اخراجات) — Bilti, Freight, Misc</span>
+                  <span className="text-xs font-bold text-amber-700">اضافی اخراجات — بلٹی، کرایہ، مزدوری</span>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
                   <div>
-                    <label className="form-label">Amount (رقم Rs.)</label>
-                    <input type="number" step="any" min="0" placeholder="e.g. 500.00"
+                    <label className="form-label">رقم (روپے)</label>
+                    <input type="number" step="any" min="0" placeholder="مثلاً 500.00"
                       value={f.extraCharges} onChange={(e) => updateForm(idx, 'extraCharges', e.target.value)}
                       className="form-input font-mono" />
                   </div>
                   <div>
-                    <label className="form-label">Description (تفصیل)</label>
-                    <input type="text" placeholder="e.g. Bilti, Freight, Loading"
+                    <label className="form-label">تفصیل</label>
+                    <input type="text" placeholder="مثلاً بلٹی، کرایہ، لوڈنگ"
                       value={f.extraChargesNote} onChange={(e) => updateForm(idx, 'extraChargesNote', e.target.value)}
                       className="form-input" />
                   </div>
                   <div>
-                    <label className="form-label">Total Value (کل رقم)</label>
-                    <div className="form-input bg-gray-50 font-mono font-bold text-gray-700 cursor-default">
+                    <label className="form-label">کل رقم</label>
+                    <div className="form-input bg-gray-50 font-mono font-bold text-gray-700 cursor-default" dir="ltr">
                       Rs. {totalValue(f)}
                       {parseFloat(f.extraCharges) > 0 && (
                         <span className="text-amber-500 text-xs ml-1">(+{parseFloat(f.extraCharges).toFixed(2)})</span>
@@ -994,12 +994,12 @@ export const RawMaterialPage: React.FC = () => {
               {/* Row 3: Payment + Batch */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
                 <div>
-                  <label className="form-label">Payment Type * (ادائیگی کی قسم *)</label>
+                  <label className="form-label">ادائیگی کی قسم *</label>
                   <div className="flex gap-2">
                     {([
-                      { value: 'CREDIT', label: 'Credit (ادھار)', cls: 'bg-sky-600 border-sky-600' },
-                      { value: 'DEBIT', label: 'Naqad (نقد)', cls: 'bg-brand-600 border-brand-600' },
-                      { value: 'OPENING_STOCK', label: 'Opening Stock (ابتدائی مال)', cls: 'bg-amber-500 border-amber-500' },
+                      { value: 'CREDIT', label: 'ادھار', cls: 'bg-sky-600 border-sky-600' },
+                      { value: 'DEBIT', label: 'نقد', cls: 'bg-brand-600 border-brand-600' },
+                      { value: 'OPENING_STOCK', label: 'ابتدائی اسٹاک', cls: 'bg-amber-500 border-amber-500' },
                     ] as { value: PaymentType; label: string; cls: string }[]).map(({ value, label, cls }) => (
                       <button key={value} type="button" onClick={() => updateForm(idx, 'paymentType', value)}
                         className={`flex-1 py-2.5 rounded-lg text-xs font-bold border-2 transition-all ${f.paymentType === value ? `${cls} text-white shadow-sm` : 'bg-white text-gray-500 border-gray-200 hover:border-gray-400'}`}>
@@ -1009,7 +1009,7 @@ export const RawMaterialPage: React.FC = () => {
                   </div>
                 </div>
                 <div>
-                  <label className="form-label">Batch / Tag # (بیچ نمبر)</label>
+                  <label className="form-label">بیچ نمبر</label>
                   <input type="text" required value={f.batchNumber}
                     onChange={(e) => updateForm(idx, 'batchNumber', e.target.value)}
                     className="form-input font-mono" />
@@ -1021,13 +1021,13 @@ export const RawMaterialPage: React.FC = () => {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <User className="w-4 h-4 text-gray-400" />
-                    <span className="text-xs font-bold text-gray-600 uppercase tracking-wide">Supplier (سپلائر / بیوپاری)</span>
+                    <span className="text-xs font-bold text-gray-600">بیوپاری / سپلائر</span>
                   </div>
                   <div className="flex items-center gap-1 bg-gray-100 rounded-lg p-0.5">
                     {(['existing', 'new'] as SupplierMode[]).map((mode) => (
                       <button key={mode} type="button" onClick={() => updateForm(idx, 'supplierMode', mode)}
                         className={`px-3 py-1.5 rounded-md text-xs font-semibold transition ${f.supplierMode === mode ? 'bg-white text-brand-700 shadow-sm border border-gray-200' : 'text-gray-500 hover:text-gray-700'}`}>
-                        {mode === 'existing' ? 'Existing Supplier (پرانا)' : '+ Add New (نیا)'}
+                        {mode === 'existing' ? 'موجودہ بیوپاری' : '+ نیا بیوپاری'}
                       </button>
                     ))}
                   </div>
@@ -1038,10 +1038,10 @@ export const RawMaterialPage: React.FC = () => {
                     <select value={f.existingSupplierId}
                       onChange={(e) => updateForm(idx, 'existingSupplierId', e.target.value)}
                       className="form-select">
-                      <option value="">— No supplier / Cash purchase —</option>
+                      <option value="">— کوئی بیوپاری نہیں / نقد خریداری —</option>
                       {suppliers.map((s) => (
                         <option key={s.id} value={s.id}>
-                          {s.name} ({s.code}){s.phone ? ` • ${s.phone}` : ''}{s.currentBalanceOwn ? ` • Bal: Rs.${parseFloat(s.currentBalanceOwn).toFixed(2)}` : ''}
+                          {s.name} ({s.code}){s.phone ? ` • ${s.phone}` : ''}{s.currentBalanceOwn ? ` • بقایا: Rs.${parseFloat(s.currentBalanceOwn).toFixed(2)}` : ''}
                         </option>
                       ))}
                     </select>
@@ -1051,24 +1051,24 @@ export const RawMaterialPage: React.FC = () => {
                 {f.supplierMode === 'new' && (
                   <div className="bg-brand-600/5 border border-brand-600/20 rounded-xl p-4 space-y-3">
                     <p className="text-xs text-brand-700 font-semibold flex items-center gap-1.5">
-                      <Plus className="w-3.5 h-3.5" />New supplier will be registered automatically on submit
+                      <Plus className="w-3.5 h-3.5" />محفوظ کرنے پر نیا بیوپاری خودکار رجسٹر ہو جائے گا
                     </p>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                       <div>
-                        <label className="form-label">Supplier Name *</label>
-                        <input type="text" required={f.supplierMode === 'new'} placeholder="e.g. Ahmed Traders"
+                        <label className="form-label">بیوپاری کا نام *</label>
+                        <input type="text" required={f.supplierMode === 'new'} placeholder="مثلاً احمد ٹریڈرز"
                           value={f.newSupplierName} onChange={(e) => updateForm(idx, 'newSupplierName', e.target.value)}
                           className="form-input" />
                       </div>
                       <div>
-                        <label className="form-label">Phone</label>
-                        <input type="text" placeholder="0300-1234567"
+                        <label className="form-label">فون نمبر</label>
+                        <input type="text" placeholder="0300-1234567" dir="ltr"
                           value={f.newSupplierPhone} onChange={(e) => updateForm(idx, 'newSupplierPhone', e.target.value)}
                           className="form-input" />
                       </div>
                       <div>
-                        <label className="form-label">Address</label>
-                        <input type="text" placeholder="Main Market, Lahore"
+                        <label className="form-label">پتہ</label>
+                        <input type="text" placeholder="غلہ منڈی، لاہور"
                           value={f.newSupplierAddress} onChange={(e) => updateForm(idx, 'newSupplierAddress', e.target.value)}
                           className="form-input" />
                       </div>
@@ -1087,20 +1087,20 @@ export const RawMaterialPage: React.FC = () => {
             setForms((prev) => [...prev, { ...blankForm(), selectedUnitId: baseUnit?.id ?? 0 }]);
           }}
           className="w-full py-3 border-2 border-dashed border-gray-300 rounded-xl text-sm font-semibold text-gray-500 hover:border-brand-400 hover:text-brand-600 hover:bg-brand-600/5 transition-all flex items-center justify-center gap-2">
-          <Plus className="w-4 h-4" />Add Another Raw Material (مزید خام مال شامل کریں)
+          <Plus className="w-4 h-4" />مزید خام مال شامل کریں
         </button>
 
         {/* Submit bar */}
         <div className="flex items-center justify-between bg-white border border-gray-200 rounded-xl px-5 py-4 shadow-sm">
           <div className="text-sm text-gray-500">
-            <span className="font-semibold text-gray-800">{forms.length}</span> line{forms.length !== 1 ? 's' : ''} •
-            Grand Total (میزان): <span className="font-mono font-bold text-brand-600 text-base">
+            <span className="font-semibold text-gray-800">{forms.length}</span> اندراجات •
+            کل میزان: <span className="font-mono font-bold text-brand-600 text-base" dir="ltr">
               Rs. {forms.reduce((acc, f) => acc + (parseFloat(totalValue(f)) || 0), 0).toFixed(2)}
             </span>
           </div>
           <button type="submit" disabled={loading} className="btn-primary px-8 py-3 text-sm">
             <Package className="w-4 h-4" />
-            {loading ? 'Saving… (محفوظ ہو رہا ہے…)' : 'Confirm & Add Raw Material (محفوظ کریں)'}
+            {loading ? 'محفوظ ہو رہا ہے…' : 'تصدیق اور خام مال شامل کریں'}
           </button>
         </div>
       </form>

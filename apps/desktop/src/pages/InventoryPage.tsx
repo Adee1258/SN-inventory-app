@@ -61,9 +61,9 @@ export const InventoryPage: React.FC = () => {
   const handleDeleteItem = (id: number, name: string) => {
     setConfirmDialog({
       isOpen: true,
-      title: 'Delete Product',
-      message: `Delete unused product "${name}"?\n\nThis will remove it completely from inventory and sales.`,
-      confirmLabel: 'Yes, Delete Product',
+      title: 'جنس حذف کریں',
+      message: `کیا آپ غیر استعمال شدہ جنس "${name}" کو حذف کرنا چاہتے ہیں؟\n\nیہ اسٹاک اور فروخت کی فہرست سے مکمل طور پر ہٹا دی جائے گی۔`,
+      confirmLabel: 'جی ہاں، حذف کریں',
       isDestructive: true,
       onConfirm: async () => {
         // Optimistic UI update: instantly remove from view
@@ -72,11 +72,11 @@ export const InventoryPage: React.FC = () => {
         setStatusMsg(null);
         try {
           await api.delete(`/items/${id}`);
-          setStatusMsg({ type: 'success', text: `Product "${name}" deleted successfully.` });
+          setStatusMsg({ type: 'success', text: `جنس "${name}" کامیابی سے حذف کر دی گئی۔` });
           loadData();
         } catch (err: unknown) {
           setSummary(backup); // Rollback on error
-          setStatusMsg({ type: 'error', text: err instanceof Error ? err.message : 'Failed to delete product' });
+          setStatusMsg({ type: 'error', text: err instanceof Error ? err.message : 'جنس حذف کرنے میں ناکامی ہوئی' });
         }
       },
     });
@@ -85,9 +85,9 @@ export const InventoryPage: React.FC = () => {
   const handleCleanupOrphans = () => {
     setConfirmDialog({
       isOpen: true,
-      title: 'Clean Up Unused Products',
-      message: 'Clean up all unused products?\n\nThis will permanently remove all test products that have 0 stock and no transaction history.',
-      confirmLabel: 'Yes, Clean Up',
+      title: 'غیر استعمال شدہ اجناس صاف کریں',
+      message: 'کیا تمام غیر استعمال شدہ اجناس صاف کر دی جائیں؟\n\nیہ وہ تمام تجرباتی اجناس مستقل طور پر حذف کر دے گا جن کا اسٹاک صفر ہے اور کوئی لین دین موجود نہیں۔',
+      confirmLabel: 'جی ہاں، صاف کریں',
       isDestructive: false,
       onConfirm: async () => {
         setLoading(true);
@@ -97,7 +97,7 @@ export const InventoryPage: React.FC = () => {
           setStatusMsg({ type: 'success', text: res.message });
           await loadData();
         } catch (err: unknown) {
-          setStatusMsg({ type: 'error', text: err instanceof Error ? err.message : 'Cleanup failed' });
+          setStatusMsg({ type: 'error', text: err instanceof Error ? err.message : 'صفائی میں ناکامی ہوئی' });
         } finally {
           setLoading(false);
         }
@@ -137,10 +137,10 @@ export const InventoryPage: React.FC = () => {
         <div>
           <h1 className="page-title">
             <Warehouse className="w-5 h-5 text-brand-400" />
-            Physical Inventory &amp; FIFO Batches (اسٹاک اور بیچز)
+            موجودہ اسٹاک اور بیچز کا ریکارڈ
           </h1>
           <p className="page-subtitle">
-            Real-time stock statement (موجودہ اسٹاک کی تفصیل) • Own stock (اپنا مال) &amp; Consignment (کمیشن مال)
+            موجودہ اسٹاک کی تفصیل • ذاتی مال اور کمیشن (امانت) مال
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -149,14 +149,14 @@ export const InventoryPage: React.FC = () => {
             onClick={handleCleanupOrphans}
             disabled={loading}
             className="btn-secondary text-rose-600 hover:text-rose-700 hover:bg-rose-50"
-            title="Clean up test products that have 0 stock and no transactions"
+            title="صفر اسٹاک اور بغیر لین دین والی فالتو اجناس حذف کریں"
           >
             <Trash2 className="w-3.5 h-3.5" />
-            Clean Unused (فالتو چیزیں ہٹائیں)
+            فالتو اجناس ہٹائیں
           </button>
           <button onClick={loadData} className="btn-secondary">
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            Refresh Stock (تازہ کریں)
+            اسٹاک تازہ کریں
           </button>
         </div>
       </div>
@@ -176,8 +176,10 @@ export const InventoryPage: React.FC = () => {
             <Boxes className="w-5 h-5 text-white" />
           </div>
           <div>
-            <span className="text-[10px] text-gray-400 uppercase tracking-wide font-semibold">Own Stock (اپنا مال)</span>
-            <div className="font-mono font-bold text-base text-brand-400">{totalOwn.toFixed(2)} KG</div>
+            <span className="text-[11px] text-gray-400 font-semibold">ذاتی مال (اپنا اسٹاک)</span>
+            <div className="font-bold text-base text-brand-400">
+              <span className="font-mono" dir="ltr">{totalOwn.toFixed(2)}</span> کلوگرام
+            </div>
           </div>
         </div>
         <div className="card p-4 flex items-center gap-3">
@@ -185,8 +187,10 @@ export const InventoryPage: React.FC = () => {
             <Layers className="w-5 h-5 text-white" />
           </div>
           <div>
-            <span className="text-[10px] text-gray-400 uppercase tracking-wide font-semibold">Consignment (کمیشن مال)</span>
-            <div className="font-mono font-bold text-base text-amber-400">{totalConsignment.toFixed(2)} KG</div>
+            <span className="text-[11px] text-gray-400 font-semibold">کمیشن مال (امانت)</span>
+            <div className="font-bold text-base text-amber-400">
+              <span className="font-mono" dir="ltr">{totalConsignment.toFixed(2)}</span> کلوگرام
+            </div>
           </div>
         </div>
         <div className="card p-4 flex items-center gap-3">
@@ -194,8 +198,8 @@ export const InventoryPage: React.FC = () => {
             <TrendingUp className="w-5 h-5 text-white" />
           </div>
           <div>
-            <span className="text-[10px] text-gray-400 uppercase tracking-wide font-semibold">FIFO Valuation (کل مالیت)</span>
-            <div className="font-mono font-bold text-base text-sky-400">Rs. {totalValuation.toFixed(2)}</div>
+            <span className="text-[11px] text-gray-400 font-semibold">اسٹاک کی کل مالیت</span>
+            <div className="font-mono font-bold text-base text-sky-400" dir="ltr">Rs. {totalValuation.toFixed(2)}</div>
           </div>
         </div>
       </div>
@@ -207,15 +211,15 @@ export const InventoryPage: React.FC = () => {
             onClick={() => setActiveTab('summary')}
             className={`tab-btn ${activeTab === 'summary' ? 'tab-btn-active' : 'tab-btn-inactive'}`}
           >
-            <Boxes className="w-3.5 h-3.5 inline mr-1.5" />
-            Stock Summary (اسٹاک خلاصہ)
+            <Boxes className="w-3.5 h-3.5 inline ml-1.5" />
+            اسٹاک خلاصہ
           </button>
           <button
             onClick={() => setActiveTab('batches')}
             className={`tab-btn ${activeTab === 'batches' ? 'tab-btn-active' : 'tab-btn-inactive'}`}
           >
-            <Package className="w-3.5 h-3.5 inline mr-1.5" />
-            FIFO Batches (بیچز)
+            <Package className="w-3.5 h-3.5 inline ml-1.5" />
+            اسٹاک بیچز
           </button>
         </div>
 
@@ -226,19 +230,19 @@ export const InventoryPage: React.FC = () => {
               onChange={(e) => setOwnershipFilter(e.target.value as any)}
               className="form-select w-44 py-1.5 text-xs"
             >
-              <option value="ALL">All (تمام اقسام)</option>
-              <option value="OWN">Own Stock (اپنا مال)</option>
-              <option value="CONSIGNMENT">Consignment (کمیشن)</option>
+              <option value="ALL">تمام اقسام</option>
+              <option value="OWN">ذاتی مال</option>
+              <option value="CONSIGNMENT">کمیشن مال</option>
             </select>
           )}
           <div className="relative flex-1 md:w-64">
-            <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-2.5" />
+            <Search className="w-3.5 h-3.5 text-gray-400 absolute right-3 top-2.5 pointer-events-none" />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search item, batch… (تلاش کریں)"
-              className="form-input pl-9 py-1.5 text-xs"
+              placeholder="جنس یا بیچ نمبر تلاش کریں…"
+              className="form-input pr-9 py-1.5 text-xs"
             />
           </div>
         </div>
@@ -250,42 +254,42 @@ export const InventoryPage: React.FC = () => {
           <table className="table-base">
             <thead className="table-head">
               <tr>
-                <th className="table-th">Commodity Item (جنس)</th>
-                <th className="table-th">Category (قسم)</th>
-                <th className="table-th text-right">Total Physical (کل وزن)</th>
-                <th className="table-th text-right text-brand-400">Own Stock (اپنا مال)</th>
-                <th className="table-th text-right text-brand-400">Value (مالیت)</th>
-                <th className="table-th text-amber-400 text-right">Consignment (کمیشن)</th>
-                <th className="table-th text-center">Batches (بیچ)</th>
-                <th className="table-th text-center w-16">Action (عمل)</th>
+                <th className="table-th">جنس کا نام</th>
+                <th className="table-th">قسم</th>
+                <th className="table-th text-left">کل وزن</th>
+                <th className="table-th text-left text-brand-400">ذاتی مال</th>
+                <th className="table-th text-left text-brand-400">مالیت</th>
+                <th className="table-th text-amber-400 text-left">کمیشن مال</th>
+                <th className="table-th text-center">بیچز</th>
+                <th className="table-th text-center w-16">عمل</th>
               </tr>
             </thead>
             <tbody>
               {filteredSummary.length === 0 ? (
-                <tr><td colSpan={8} className="table-td text-center text-gray-400 italic py-8">No inventory records found.</td></tr>
+                <tr><td colSpan={8} className="table-td text-center text-gray-400 italic py-8">اسٹاک کا کوئی ریکارڈ موجود نہیں ہے۔</td></tr>
               ) : filteredSummary.map((item) => (
                 <tr key={item.itemId} className="table-row">
                   <td className="table-td">
                     <div className="font-medium text-gray-800">{item.itemName}</div>
-                    <span className="text-[10px] text-gray-400 font-mono">{item.itemCode}</span>
+                    <span className="text-[10px] text-gray-400 font-mono" dir="ltr">{item.itemCode}</span>
                   </td>
                   <td className="table-td">
-                    <span className="badge-gray">{item.categoryName || 'Commodity'}</span>
+                    <span className="badge-gray">{item.categoryName || 'جنس'}</span>
                   </td>
-                  <td className="table-td text-right font-mono font-bold text-gray-900">
+                  <td className="table-td text-left font-mono font-bold text-gray-900">
                     {item.totalPhysicalBaseQty}
-                    <span className="text-[10px] text-gray-400 ml-1">{item.baseUnit}</span>
+                    <span className="text-[10px] text-gray-400 mr-1">{item.baseUnit}</span>
                   </td>
-                  <td className="table-td text-right font-mono font-bold text-brand-400">
+                  <td className="table-td text-left font-mono font-bold text-brand-400">
                     {item.ownStockBaseQty}
-                    <span className="text-[10px] text-gray-400 ml-1">{item.baseUnit}</span>
+                    <span className="text-[10px] text-gray-400 mr-1">{item.baseUnit}</span>
                   </td>
-                  <td className="table-td text-right font-mono font-bold text-brand-400">
+                  <td className="table-td text-left font-mono font-bold text-brand-400" dir="ltr">
                     Rs. {item.ownStockValuation}
                   </td>
-                  <td className="table-td text-right font-mono font-bold text-amber-400">
+                  <td className="table-td text-left font-mono font-bold text-amber-400">
                     {item.consignmentStockBaseQty}
-                    <span className="text-[10px] text-gray-400 ml-1">{item.baseUnit}</span>
+                    <span className="text-[10px] text-gray-400 mr-1">{item.baseUnit}</span>
                   </td>
                   <td className="table-td text-center">
                     <span className="badge-blue">{item.activeBatchCount}</span>
@@ -296,7 +300,7 @@ export const InventoryPage: React.FC = () => {
                         type="button"
                         onClick={() => handleDeleteItem(item.itemId, item.itemName)}
                         className="p-1 rounded text-gray-400 hover:text-rose-500 hover:bg-rose-50 transition"
-                        title={`Delete unused product "${item.itemName}"`}
+                        title={`غیر استعمال شدہ جنس "${item.itemName}" حذف کریں`}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -317,48 +321,48 @@ export const InventoryPage: React.FC = () => {
           <table className="table-base">
             <thead className="table-head">
               <tr>
-                <th className="table-th">Batch # (بیچ نمبر)</th>
-                <th className="table-th">Commodity (جنس)</th>
-                <th className="table-th">Ownership (ملکیت)</th>
-                <th className="table-th">Supplier (سپلائر)</th>
-                <th className="table-th">Received (تاریخ)</th>
-                <th className="table-th text-right">Initial Qty (شروع)</th>
-                <th className="table-th text-right">Remaining (باقی)</th>
-                <th className="table-th text-right">Landed Cost (لاگت)</th>
-                <th className="table-th text-center">Status (حالت)</th>
+                <th className="table-th">بیچ نمبر</th>
+                <th className="table-th">جنس</th>
+                <th className="table-th">ملکیت</th>
+                <th className="table-th">بیوپاری / سپلائر</th>
+                <th className="table-th">تاریخ وصولی</th>
+                <th className="table-th text-left">ابتدائی مقدار</th>
+                <th className="table-th text-left">باقی مقدار</th>
+                <th className="table-th text-left">فی اکائی لاگت</th>
+                <th className="table-th text-center">حالت</th>
               </tr>
             </thead>
             <tbody>
               {filteredBatches.length === 0 ? (
-                <tr><td colSpan={9} className="table-td text-center text-gray-400 italic py-8">No batches found.</td></tr>
+                <tr><td colSpan={9} className="table-td text-center text-gray-400 italic py-8">کوئی بیچ موجود نہیں ہے۔</td></tr>
               ) : filteredBatches.map((b) => (
                 <tr key={b.id} className="table-row">
-                  <td className="table-td font-mono font-bold text-brand-400 text-[11px]">{b.batchNumber}</td>
+                  <td className="table-td font-mono font-bold text-brand-400 text-[11px]" dir="ltr">{b.batchNumber}</td>
                   <td className="table-td text-gray-800 font-medium">{b.item?.name}</td>
                   <td className="table-td">
                     <span className={b.ownershipType === 'OWN' ? 'badge-green' : 'badge-amber'}>
-                      {b.ownershipType}
+                      {b.ownershipType === 'OWN' ? 'ذاتی مال' : 'کمیشن مال'}
                     </span>
                   </td>
                   <td className="table-td text-gray-500 text-[11px]">
                     {b.supplier ? `${b.supplier.name} (${b.supplier.code})` : '—'}
                   </td>
-                  <td className="table-td text-gray-400 text-[11px]">
-                    {new Date(b.receivedDate).toLocaleDateString()}
+                  <td className="table-td text-gray-400 text-[11px]" dir="ltr">
+                    {new Date(b.receivedDate).toLocaleDateString('en-PK')}
                   </td>
-                  <td className="table-td text-right font-mono text-gray-700">
+                  <td className="table-td text-left font-mono text-gray-700">
                     {b.initialBaseQty} <span className="text-gray-400 text-[10px]">{b.baseUnitName}</span>
                   </td>
-                  <td className="table-td text-right font-mono font-bold text-gray-900">
+                  <td className="table-td text-left font-mono font-bold text-gray-900">
                     {b.remainingBaseQty} <span className="text-gray-400 text-[10px]">{b.baseUnitName}</span>
                   </td>
-                  <td className="table-td text-right font-mono text-sky-400">
+                  <td className="table-td text-left font-mono text-sky-400" dir="ltr">
                     {b.ownershipType === 'OWN' ? `Rs. ${b.unitCost}` : '—'}
                   </td>
                   <td className="table-td text-center">
                     <span className="inline-flex items-center gap-1 badge-green">
                       <span className="w-1.5 h-1.5 rounded-full bg-brand-400 animate-pulse" />
-                      {b.status || 'ACTIVE'}
+                      {b.status === 'EXHAUSTED' ? 'ختم' : b.status === 'ACTIVE' || !b.status ? 'فعال' : b.status}
                     </span>
                   </td>
                 </tr>
