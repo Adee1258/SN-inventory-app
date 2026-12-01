@@ -3,9 +3,11 @@ import {
   Percent, CheckCircle, AlertCircle, Package,
   TrendingUp, Receipt, Trash2, Plus, RefreshCw,
   BadgeCheck, BarChart3, Wallet, ChevronDown,
-  ChevronUp, User, Search, Filter, Phone, MapPin, Users, Edit2, DollarSign
+  ChevronUp, User, Search, Filter, Phone, MapPin, Users, Edit2, DollarSign,
+  Eye, Printer
 } from 'lucide-react';
 import { api } from '../api/client.js';
+import { InvoiceModal } from '../components/invoices/InvoiceModal.js';
 
 /* ─────────────────────────────────────────────────────────────
    Types
@@ -24,7 +26,41 @@ interface ExistingItem {
   name: string;
   code: string;
   baseUnit: { id: number; name: string; symbol?: string };
+  conversions?: Array<{
+    unitId: number;
+    unit: { id: number; name: string };
+    multiplierToBase: string;
+  }>;
+  consignmentStockRemaining?: string;
 }
+
+interface CommissionLine {
+  itemName: string;
+  selectedItemId: number;
+  bags: string;
+  grossWeight: string;
+  tareWeight: string;
+  enteredQuantity: string;
+  unitId: number;
+  unitName: string;
+  ratePerEnteredUnit: string;
+  extraChargesAmount: string;
+  extraChargesNote: string;
+}
+
+const blankCommissionLine = (defaultUnitId = 0, defaultUnitName = 'KG'): CommissionLine => ({
+  itemName: '',
+  selectedItemId: 0,
+  bags: '',
+  grossWeight: '',
+  tareWeight: '',
+  enteredQuantity: '',
+  unitId: defaultUnitId,
+  unitName: defaultUnitName,
+  ratePerEnteredUnit: '',
+  extraChargesAmount: '0',
+  extraChargesNote: '',
+});
 
 interface Unit {
   id: number;
@@ -71,9 +107,14 @@ interface SupplierSection {
       id: number;
       itemId: number;
       itemName: string;
+      itemCode?: string;
       enteredQuantity: string;
       enteredUnitName: string;
+      baseQuantity?: string;
+      baseUnitName?: string;
+      conversionFactorSnap?: string;
       referenceRate: string;
+      notes?: string;
       totalItemValue: string;
     }[];
   }[];
@@ -167,21 +208,24 @@ export const CommissionPage: React.FC = () => {
   const [supPhone, setSupPhone] = useState('');
   const [supAddr, setSupAddr] = useState('');
 
-  const [itmMode, setItmMode] = useState<'existing' | 'new'>('existing');
-  const [itmId, setItmId] = useState(0);
-  const [itmName, setItmName] = useState('');
-  const [selectedUnitId, setSelectedUnitId] = useState<number>(0);
-  const [unitName, setUnitName] = useState('KG');
-  const [qty_, setQty] = useState('');
-  const [price, setPrice] = useState('');
+  const [lines, setLines] = useState<CommissionLine[]>([blankCommissionLine()]);
+  const [openDropdown, setOpenDropdown] = useState<number | null>(null);
   const [extra, setExtra] = useState('');
   const [desc, setDesc] = useState('Bilti');
   const [comPct, setComPct] = useState('2');
   const [iDate, setIDate] = useState(new Date().toISOString().split('T')[0]);
 
+  /* ── Auto-Invoice / Receipt Modal State ── */
+  const [selectedInvoiceForModal, setSelectedInvoiceForModal] = useState<any | null>(null);
+  const [isInvoiceModalOpen, setIsInvoiceModalOpen] = useState(false);
+
   /* ── Edit Receipt Modal State ── */
   const [editReceipt, setEditReceipt] = useState<{
-    id: number; receiptNumber: string; receiptDate: string; notes: string; referenceRate: string;
+    id: number;
+    receiptNumber: string;
+    receiptDate: string;
+    notes: string;
+    items: Array<{ id: number; itemName: string; enteredUnitName: string; referenceRate: string }>;
   } | null>(null);
   const [editLoading, setEditLoading] = useState(false);
 
@@ -211,12 +255,16 @@ export const CommissionPage: React.FC = () => {
       setItems(i);
       setUnits(u);
 
-      if (s.length) setSupId(s[0].id);
-      if (i.length) setItmId(i[0].id);
+      if (s.length) setSupId((prev) => prev || s[0].id);
       if (u.length) {
         const base = u.find((x) => x.isBaseUnit) || u[0];
-        setSelectedUnitId(base.id);
-        setUnitName(base.name);
+        setLines((prev) =>
+          prev.map((l) => ({
+            ...l,
+            unitId: l.unitId || base.id,
+            unitName: l.unitName || base.name,
+          }))
+        );
       }
     } catch { }
   }, []);
@@ -256,45 +304,215 @@ export const CommissionPage: React.FC = () => {
     setTimeout(() => setMsg(null), 6000);
   };
 
-  /* Auto-computed total */
-  const autoTotal = ((parseFloat(qty_) || 0) * (parseFloat(price) || 0) + (parseFloat(extra) || 0)).toFixed(2);
+  /* ─────────────────── line helpers (same weight/mann logic as Purchase & Sale) ─────────────────── */
+  const addLine = () => {
+    const baseUnit = units.find((u) => u.isBaseUnit) ?? units[0];
+    setLines((prev) => [...prev, blankCommissionLine(baseUnit?.id ?? 0, baseUnit?.name ?? 'KG')]);
+  };
 
-  /* ── Submit intake ── */
+  const removeLine = (idx: number) => {
+    if (lines.length > 1) setLines((prev) => prev.filter((_, i) => i !== idx));
+  };
+
+  const updateLine = (idx: number, patch: Partial<CommissionLine>) =>
+    setLines((prev) => prev.map((l, i) => (i === idx ? { ...l, ...patch } : l)));
+
+  /* Bags / Gross / Tare -> auto Net Weight (KG), supports point/decimal weights */
+  const handleBagsChange = (idx: number, val: string) => {
+    const line = lines[idx];
+    const bagsNum = parseFloat(val) || 0;
+    const grossNum = parseFloat(line.grossWeight) || 0;
+    const patch: Partial<CommissionLine> = { bags: val, tareWeight: val };
+    if (line.grossWeight !== '' && grossNum > 0) {
+      patch.enteredQuantity = Math.max(0, grossNum - bagsNum).toFixed(4).replace(/\.?0+$/, '');
+    }
+    updateLine(idx, patch);
+  };
+
+  const handleGrossChange = (idx: number, val: string) => {
+    const line = lines[idx];
+    const grossNum = parseFloat(val) || 0;
+    const tareNum = parseFloat(line.tareWeight) || 0;
+    const patch: Partial<CommissionLine> = { grossWeight: val };
+    if (val !== '') {
+      patch.enteredQuantity = Math.max(0, grossNum - tareNum).toFixed(4).replace(/\.?0+$/, '');
+    }
+    updateLine(idx, patch);
+  };
+
+  const handleTareChange = (idx: number, val: string) => {
+    const line = lines[idx];
+    const grossNum = parseFloat(line.grossWeight) || 0;
+    const tareNum = parseFloat(val) || 0;
+    const patch: Partial<CommissionLine> = { tareWeight: val };
+    if (line.grossWeight !== '' && grossNum > 0) {
+      patch.enteredQuantity = Math.max(0, grossNum - tareNum).toFixed(4).replace(/\.?0+$/, '');
+    }
+    updateLine(idx, patch);
+  };
+
+  const selectItem = (idx: number, item: ExistingItem) => {
+    updateLine(idx, {
+      itemName: item.name,
+      selectedItemId: item.id,
+      unitId: item.baseUnit.id,
+      unitName: item.baseUnit.name,
+    });
+    setOpenDropdown(null);
+  };
+
+  const handleUnitChange = (idx: number, unitId: number) => {
+    const line = lines[idx];
+    const u = units.find((x) => x.id === unitId);
+    let uName = u?.name || '';
+    if (line.selectedItemId > 0) {
+      const item = items.find((i) => i.id === line.selectedItemId);
+      if (item) {
+        if (unitId === item.baseUnit.id) uName = item.baseUnit.name;
+        else {
+          const conv = item.conversions?.find((c) => c.unitId === unitId);
+          if (conv) uName = conv.unit.name;
+        }
+      }
+    }
+    updateLine(idx, { unitId, unitName: uName });
+  };
+
+  /* unit multiplier helper (e.g. 40 for MANN, 50 for BAG, 1 for KG) */
+  const getLineUnitMultiplier = (line: CommissionLine): number => {
+    if (!line.unitId) return 1;
+    if (line.selectedItemId > 0) {
+      const item = items.find((i) => i.id === line.selectedItemId);
+      if (item) {
+        if (line.unitId === item.baseUnit.id) return 1;
+        const conv = item.conversions?.find((c) => c.unitId === line.unitId);
+        if (conv) return parseFloat(conv.multiplierToBase) || 1;
+      }
+    }
+    const u = units.find((x) => x.id === line.unitId);
+    if (u) {
+      if (u.isBaseUnit) return 1;
+      const code = u.code.toUpperCase();
+      if (code === 'MANN') return 40;
+      if (code === 'BAG') return 50;
+    }
+    for (const it of items) {
+      const conv = it.conversions?.find((c) => c.unitId === line.unitId);
+      if (conv) return parseFloat(conv.multiplierToBase) || 1;
+    }
+    return 1;
+  };
+
+  /* Auto-computed totals across all lines */
+  const totalBagsCount = lines.reduce((acc, l) => acc + (parseFloat(l.bags) || 0), 0);
+  const totalNetWeightKg = lines.reduce((acc, l) => acc + (parseFloat(l.enteredQuantity) || 0), 0);
+  const itemsSubtotal = lines.reduce((acc, l) => {
+    const mult = getLineUnitMultiplier(l);
+    const weightKg = parseFloat(l.enteredQuantity) || 0;
+    const unitQty = mult > 1 ? weightKg / mult : weightKg;
+    return acc + unitQty * (parseFloat(l.ratePerEnteredUnit) || 0);
+  }, 0);
+  const totalLineExtra = lines.reduce((acc, l) => acc + (parseFloat(l.extraChargesAmount) || 0), 0);
+  const headerExtraNum = parseFloat(extra) || 0;
+  const totalAllExtra = totalLineExtra + headerExtraNum;
+  const autoTotal = (itemsSubtotal + totalAllExtra).toFixed(2);
+
+  /* ── Submit multi-item intake ── */
   const handleIntake = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
     setMsg(null);
+
+    if (supMode === 'existing' && !supId) {
+      flash(false, 'Baraye meharbani supplier muntakhib karein.');
+      return;
+    }
+    if (supMode === 'new' && !supName.trim()) {
+      flash(false, 'Supplier ka naam likhna zaroori hai.');
+      return;
+    }
+
+    for (let i = 0; i < lines.length; i++) {
+      const l = lines[i];
+      if (!l.itemName.trim()) {
+        flash(false, `Item #${i + 1}: Item ka naam likhna zaroori hai.`);
+        return;
+      }
+      const qty = parseFloat(l.enteredQuantity);
+      if (!(qty > 0)) {
+        flash(false, `Item #${i + 1} (${l.itemName}): Weight / Quantity 0 se bari honi chahiye.`);
+        return;
+      }
+    }
+
+    setLoading(true);
     try {
+      const payloadItems = lines.map((l) => {
+        const mult = getLineUnitMultiplier(l);
+        const weightKg = parseFloat(l.enteredQuantity) || 0;
+        const unitQty = mult > 1 ? weightKg / mult : weightKg;
+
+        const existingExact =
+          l.selectedItemId > 0
+            ? items.find((it) => it.id === l.selectedItemId)
+            : items.find((it) => it.name.trim().toLowerCase() === l.itemName.trim().toLowerCase());
+
+        const lineWeightNote =
+          (parseFloat(l.bags) || 0) > 0 || (parseFloat(l.grossWeight) || 0) > 0
+            ? `${l.bags || '0'} Bags | Gross ${l.grossWeight || l.enteredQuantity} KG - Tare ${l.tareWeight || '0'} KG = Net ${l.enteredQuantity} KG`
+            : undefined;
+
+        return {
+          itemMode: existingExact ? 'existing' : 'new',
+          itemId: existingExact ? existingExact.id : undefined,
+          itemName: l.itemName.trim(),
+          unitId: l.unitId > 0 ? l.unitId : undefined,
+          unitName: l.unitName.trim() || undefined,
+          enteredQuantity: unitQty.toFixed(6),
+          pricePerUnit:
+            l.ratePerEnteredUnit && parseFloat(l.ratePerEnteredUnit) > 0
+              ? l.ratePerEnteredUnit
+              : undefined,
+          extraCharges:
+            l.extraChargesAmount && parseFloat(l.extraChargesAmount) > 0
+              ? l.extraChargesAmount
+              : undefined,
+          extraChargesNote: l.extraChargesNote.trim() || undefined,
+          notes: lineWeightNote,
+        };
+      });
+
       const res = await api.post<{
         supplierName: string;
         itemName: string;
+        itemsCount: number;
         receiptNumber: string;
         quantity: string;
         unit: string;
         commissionPercentage: string;
+        invoice?: any;
       }>('/commission/intake', {
         supplierMode: supMode,
         supplierId: supMode === 'existing' ? supId : undefined,
         supplierName: supMode === 'new' ? supName.trim() : undefined,
         supplierPhone: supMode === 'new' ? supPhone.trim() : undefined,
         supplierAddress: supMode === 'new' ? supAddr.trim() : undefined,
-        itemMode: itmMode,
-        itemId: itmMode === 'existing' ? itmId : undefined,
-        itemName: itmMode === 'new' ? itmName.trim() : undefined,
-        unitId: selectedUnitId > 0 ? selectedUnitId : undefined,
-        unitName: unitName.trim() || undefined,
-        quantity: qty_,
-        pricePerUnit: price || undefined,
         extraCharges: extra || undefined,
         description: desc || undefined,
         commissionPercentage: comPct,
         intakeDate: iDate,
+        items: payloadItems,
       });
 
-      flash(true, `✅ Maal Daakhil Ho Gaya! Supplier: ${res.supplierName} | Item: ${res.itemName} (${res.quantity} ${res.unit}) | Receipt: ${res.receiptNumber}`);
-      setItmName('');
-      setQty('');
-      setPrice('');
+      flash(
+        true,
+        `✅ Maal Daakhil Ho Gaya! Supplier: ${res.supplierName} | ${res.itemsCount || payloadItems.length} Item(s): ${res.itemName} (Total ${res.quantity} ${res.unit}) | Receipt: ${res.receiptNumber}`
+      );
+      if (res.invoice) {
+        setSelectedInvoiceForModal(res.invoice);
+        setIsInvoiceModalOpen(true);
+      }
+      const baseUnit = units.find((u) => u.isBaseUnit) ?? units[0];
+      setLines([blankCommissionLine(baseUnit?.id ?? 0, baseUnit?.name ?? 'KG')]);
       setExtra('');
       setDesc('Bilti');
       if (supMode === 'new') {
@@ -311,14 +529,53 @@ export const CommissionPage: React.FC = () => {
     }
   };
 
+  /* ── View / Print Past Consignment Receipt in InvoiceModal ── */
+  const openViewReceipt = (
+    sup: SupplierSection,
+    r: NonNullable<SupplierSection['receipts']>[number]
+  ) => {
+    setSelectedInvoiceForModal({
+      id: r.id,
+      invoiceNumber: r.receiptNumber,
+      invoiceDate: r.receiptDate,
+      commissionPercentage: sup.commissionPercentage,
+      netLandedAmount: r.totalValue || '0.00',
+      notes: r.notes || undefined,
+      supplier: {
+        name: sup.supplierName,
+        phone: sup.supplierPhone,
+        address: sup.supplierAddress,
+        code: sup.supplierCode,
+      },
+      items: r.items.map((it) => ({
+        id: it.id,
+        enteredQuantity: it.enteredQuantity,
+        enteredUnitName: it.enteredUnitName,
+        baseQuantity: it.baseQuantity,
+        baseUnitName: it.baseUnitName,
+        ratePerEnteredUnit: it.referenceRate,
+        netAmount: it.totalItemValue,
+        ownershipType: 'CONSIGNMENT',
+        notes: it.notes,
+        item: { name: it.itemName, code: it.itemCode || '' },
+      })),
+    });
+    setIsInvoiceModalOpen(true);
+  };
+
   /* ── Edit Receipt: open modal ── */
-  const openEditReceipt = (r: { id: number; receiptNumber: string; receiptDate: string; notes?: string; totalValue: string }) => {
+  const openEditReceipt = (r: NonNullable<SupplierSection['receipts']>[number]) => {
     setEditReceipt({
       id: r.id,
       receiptNumber: r.receiptNumber,
       receiptDate: r.receiptDate,
       notes: r.notes || '',
-      referenceRate: '',
+      items: r.items.map((it) => ({
+        id: it.id,
+        itemName: it.itemName,
+        enteredUnitName: it.enteredUnitName,
+        referenceRate: it.referenceRate && parseFloat(it.referenceRate) > 0 ? it.referenceRate : '',
+      })),
     });
   };
 
@@ -328,10 +585,14 @@ export const CommissionPage: React.FC = () => {
     if (!editReceipt) return;
     setEditLoading(true);
     try {
+      const itemRates = editReceipt.items
+        .filter((it) => it.referenceRate.trim() !== '')
+        .map((it) => ({ id: it.id, referenceRate: it.referenceRate.trim() }));
+
       await api.put(`/commission/receipts/${editReceipt.id}`, {
         receiptDate: editReceipt.receiptDate,
         notes: editReceipt.notes,
-        referenceRate: editReceipt.referenceRate || undefined,
+        itemRates: itemRates.length > 0 ? itemRates : undefined,
       });
       flash(true, `✅ Receipt ${editReceipt.receiptNumber} update ho gayi!`);
       setEditReceipt(null);
@@ -572,7 +833,7 @@ export const CommissionPage: React.FC = () => {
      RENDER
   ═════════════════════════════════════════════════════════════ */
   return (
-    <div className="page-wrapper max-w-7xl mx-auto space-y-6">
+    <div className="page-wrapper max-w-7xl mx-auto space-y-6" onClick={() => setOpenDropdown(null)}>
 
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-gray-200 pb-4">
@@ -586,13 +847,25 @@ export const CommissionPage: React.FC = () => {
           </p>
         </div>
 
-        {/* Global summary badge */}
-        {summary && (
-          <div className="flex items-center gap-2 bg-green-50 border border-green-200 px-3.5 py-1.5 rounded-xl shadow-xs">
-            <span className="text-xs text-green-800 font-medium">Total Commission (کل کمیشن):</span>
-            <span className="text-sm font-mono font-bold text-green-700">{rs(summary.totalCommissionEarned)}</span>
-          </div>
-        )}
+        {/* Global summary badge + last receipt print button */}
+        <div className="flex items-center gap-2 flex-wrap">
+          {selectedInvoiceForModal && (
+            <button
+              type="button"
+              onClick={() => setIsInvoiceModalOpen(true)}
+              className="btn-secondary flex items-center gap-1.5 text-xs border-green-300 text-green-700 hover:bg-green-50"
+            >
+              <Printer className="w-3.5 h-3.5 text-green-600" />
+              Print Receipt #{selectedInvoiceForModal.invoiceNumber}
+            </button>
+          )}
+          {summary && (
+            <div className="flex items-center gap-2 bg-green-50 border border-green-200 px-3.5 py-1.5 rounded-xl shadow-xs">
+              <span className="text-xs text-green-800 font-medium">Total Commission (کل کمیشن):</span>
+              <span className="text-sm font-mono font-bold text-green-700">{rs(summary.totalCommissionEarned)}</span>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Flash Message */}
@@ -631,10 +904,10 @@ export const CommissionPage: React.FC = () => {
       </div>
 
       {/* ═════════════════════════════════════════════════════════════
-          TAB 1: MAAL DAAKHIL KARO
+          TAB 1: MAAL DAAKHIL KARO (MULTI-ITEM + MANN/WEIGHT LOGIC)
       ═════════════════════════════════════════════════════════════ */}
       {view === 'intake' && (
-        <form onSubmit={handleIntake} className="max-w-3xl space-y-5 animate-fade-in">
+        <form onSubmit={handleIntake} className="max-w-5xl space-y-5 animate-fade-in">
           
           <div className="bg-green-50/80 border border-green-200 rounded-xl p-4 text-xs text-green-900 space-y-1">
             <p className="font-semibold flex items-center gap-1.5 text-sm">
@@ -642,8 +915,8 @@ export const CommissionPage: React.FC = () => {
               Consignment Maal Entry (Purchase me nahi jata!)
             </p>
             <p>
-              Yahan se daakhil kiya hua maal seedha Sale Section me Consignment ke tor par jata hai.
-              Jab ye maal sale hoga to commission khud ba khud count hoga aur supplier ka stock kam hota rahega.
+              Yahan se aik sath multiple items daakhil karein (Bags, Gross/Tare/Net KG aur auto Mann conversion ke sath).
+              Ye maal seedha Sale Section me Consignment ke tor par jata hai.
             </p>
           </div>
 
@@ -730,134 +1003,324 @@ export const CommissionPage: React.FC = () => {
             )}
           </div>
 
-          {/* Item & Quantity Section */}
+          {/* Multi-Item Lines Section (Same Weight / Bags / Tare / Mann Logic as Purchase & Sale) */}
           <div className="card p-5 space-y-4 border border-gray-200 rounded-xl shadow-xs bg-white">
-            <div className="flex items-center justify-between">
-              <h3 className="section-title text-base font-bold text-gray-800 flex items-center gap-2">
-                <Package className="w-4 h-4 text-green-600" /> Item &amp; Stock Details (جنس اور مال کی تفصیل)
-              </h3>
-              <div className="flex bg-gray-100 p-0.5 rounded-lg border border-gray-200">
-                <button
-                  type="button"
-                  onClick={() => setItmMode('existing')}
-                  className={`px-3 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer ${
-                    itmMode === 'existing'
-                      ? 'bg-green-600 text-white shadow-xs'
-                      : 'text-gray-500 hover:text-gray-900'
-                  }`}
-                >
-                  Existing Item (موجودہ جنس)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setItmMode('new')}
-                  className={`px-3 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer ${
-                    itmMode === 'new'
-                      ? 'bg-green-600 text-white shadow-xs'
-                      : 'text-gray-500 hover:text-gray-900'
-                  }`}
-                >
-                  + New Item (نئی جنس)
-                </button>
+            <div className="flex items-center justify-between pb-2 border-b border-gray-200 flex-wrap gap-2">
+              <div className="flex items-center gap-2">
+                <Package className="w-4 h-4 text-green-600" />
+                <h3 className="section-title text-base font-bold text-gray-800">
+                  Consignment Maal Items (جنس اور وزن کی تفصیل)
+                </h3>
+                <span className="text-xs font-mono bg-green-100 text-green-800 px-2 py-0.5 rounded-full font-bold">
+                  {lines.length} item{lines.length > 1 ? 's' : ''}
+                </span>
               </div>
+              <button
+                type="button"
+                onClick={addLine}
+                className="btn-secondary py-1.5 px-3 text-xs flex items-center gap-1.5 border-green-300 text-green-700 hover:bg-green-50"
+              >
+                <Plus className="w-3.5 h-3.5 text-green-600" />
+                + Aur Item Shamil Karein
+              </button>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {itmMode === 'new' ? (
-                <>
-                  <div>
-                    <label className="form-label text-xs font-semibold text-gray-700">Item Name (جنس کا نام) *</label>
-                    <input
-                      required
-                      value={itmName}
-                      onChange={(e) => setItmName(e.target.value)}
-                      placeholder="e.g. Darbar Chili / Basmati Chawal"
-                      className="form-input w-full mt-1"
-                    />
-                  </div>
-                  <div>
-                    <label className="form-label text-xs font-semibold text-gray-700">Unit (اکائی) *</label>
-                    <select
-                      required
-                      value={selectedUnitId}
-                      onChange={(e) => {
-                        const uid = Number(e.target.value);
-                        setSelectedUnitId(uid);
-                        const found = units.find((u) => u.id === uid);
-                        if (found) setUnitName(found.name);
-                      }}
-                      className="form-select w-full mt-1 font-medium"
-                    >
-                      <option value={0} disabled>— Select Unit (اکائی منتخب کریں) —</option>
-                      {units.map((u) => (
-                        <option key={u.id} value={u.id}>
-                          {u.name} ({u.symbol || u.code}){u.isBaseUnit ? ' — Base Unit' : ''}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </>
-              ) : (
-                <div className="sm:col-span-2">
-                  <label className="form-label text-xs font-semibold text-gray-700">Select Item (جنس منتخب کریں) *</label>
-                  <select
-                    required
-                    value={itmId}
-                    onChange={(e) => {
-                      const idVal = Number(e.target.value);
-                      setItmId(idVal);
-                      const found = items.find((i) => i.id === idVal);
-                      if (found?.baseUnit) {
-                        setSelectedUnitId(found.baseUnit.id);
-                        setUnitName(found.baseUnit.name);
-                      }
-                    }}
-                    className="form-select w-full mt-1"
-                  >
-                    <option value={0} disabled>— Select Item (جنس منتخب کریں) —</option>
-                    {items.map((i) => (
-                      <option key={i.id} value={i.id}>
-                        {i.name} ({i.baseUnit?.name || 'KG'})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
+            <div className="space-y-3">
+              {lines.map((line, idx) => {
+                const filteredPool = line.itemName
+                  ? items.filter((i) => i.name.toLowerCase().includes(line.itemName.toLowerCase()))
+                  : items;
 
-              <div>
-                <label className="form-label text-xs font-semibold text-gray-700">Quantity (مقدار / وزن) *</label>
-                <input
-                  required
-                  type="number"
-                  step="any"
-                  min="0.001"
-                  value={qty_}
-                  onChange={(e) => setQty(e.target.value)}
-                  placeholder="e.g. 500"
-                  className="form-input w-full mt-1 font-mono font-bold"
-                />
-              </div>
+                const selectedItem = line.selectedItemId
+                  ? items.find((i) => i.id === line.selectedItemId) ?? null
+                  : null;
 
-              <div>
-                <label className="form-label text-xs font-semibold text-gray-700">
-                  Rate / نرخ (Rs./{units.find((u) => u.id === selectedUnitId)?.symbol || unitName || 'Unit'}) (Optional)
-                </label>
-                <input
-                  type="number"
-                  step="any"
-                  min="0"
-                  value={price}
-                  onChange={(e) => setPrice(e.target.value)}
-                  placeholder="e.g. 150.00"
-                  className="form-input w-full mt-1 font-mono"
-                />
-              </div>
+                const unitMultiplier = getLineUnitMultiplier(line);
+                const rawWeightKg = parseFloat(line.enteredQuantity) || 0;
+                const convertedUnitQty = unitMultiplier > 1 ? rawWeightKg / unitMultiplier : rawWeightKg;
+                const lineRate = parseFloat(line.ratePerEnteredUnit) || 0;
+                const lineExtra = parseFloat(line.extraChargesAmount) || 0;
+                const lineTotal = convertedUnitQty * lineRate + lineExtra;
+
+                return (
+                  <div key={idx} className="border border-gray-200 rounded-xl p-3.5 space-y-3 relative bg-gray-50">
+                    {/* Row Header */}
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px] font-bold text-gray-600 uppercase bg-gray-200 rounded px-2 py-0.5">
+                        Item #{idx + 1}
+                      </span>
+                      {line.selectedItemId > 0 && selectedItem ? (
+                        <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-2 py-0.5 flex items-center gap-1">
+                          <CheckCircle className="w-3 h-3 text-emerald-600" />
+                          Mojooda Item (Base: {selectedItem.baseUnit.name})
+                        </span>
+                      ) : line.itemName.trim() ? (
+                        <span className="text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded px-2 py-0.5 flex items-center gap-1">
+                          <Plus className="w-3 h-3 text-amber-600" />
+                          Naya Item (Auto Create Hoga)
+                        </span>
+                      ) : null}
+
+                      <div className="ml-auto flex items-center gap-2">
+                        <span className="text-xs font-mono font-bold text-green-700">
+                          Rs. {lineTotal.toFixed(2)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => removeLine(idx)}
+                          disabled={lines.length === 1}
+                          className="p-1 rounded hover:bg-rose-50 text-gray-400 hover:text-rose-500 disabled:opacity-20 transition cursor-pointer"
+                          title="Line delete karein"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Main Fields: Item, Unit, Bags, Gross Wt, Tare */}
+                    <div className="grid grid-cols-2 md:grid-cols-6 gap-3 items-end">
+                      {/* Item search with autocomplete */}
+                      <div className="col-span-2 relative">
+                        <label className="form-label">Item / Commodity Name *</label>
+                        <input
+                          type="text"
+                          required
+                          value={line.itemName}
+                          onChange={(e) => {
+                            updateLine(idx, { itemName: e.target.value, selectedItemId: 0 });
+                            setOpenDropdown(idx);
+                          }}
+                          onFocus={() => setOpenDropdown(idx)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setOpenDropdown(idx);
+                          }}
+                          placeholder="Item ka naam likhein ya chunein…"
+                          className={`form-input ${line.selectedItemId ? 'border-green-500 ring-1 ring-green-400/30' : line.itemName ? 'border-amber-400' : ''}`}
+                          autoComplete="off"
+                        />
+
+                        {openDropdown === idx && (
+                          <div
+                            className="absolute z-30 top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-xl shadow-xl max-h-60 overflow-y-auto"
+                            onMouseDown={(e) => e.preventDefault()}
+                          >
+                            {filteredPool.slice(0, 25).map((item) => (
+                              <button
+                                key={item.id}
+                                type="button"
+                                className="w-full text-left px-3 py-2 text-xs hover:bg-green-50 flex items-center justify-between gap-2 border-b border-gray-50 last:border-0"
+                                onClick={() => selectItem(idx, item)}
+                              >
+                                <span className="font-semibold text-gray-800">{item.name}</span>
+                                <span className="text-gray-400 font-mono text-[10px] shrink-0 flex items-center gap-1">
+                                  <span>{item.baseUnit.name}</span>
+                                  {item.conversions && item.conversions.length > 0 && (
+                                    <span className="text-gray-400">
+                                      / {item.conversions.map((c) => c.unit.name).join(' / ')}
+                                    </span>
+                                  )}
+                                </span>
+                              </button>
+                            ))}
+
+                            {line.itemName.trim() && (
+                              <div className="p-2 border-t border-gray-100 bg-green-50/50">
+                                <button
+                                  type="button"
+                                  className="w-full text-left px-2.5 py-1.5 text-xs text-green-700 font-bold hover:bg-green-100/60 rounded flex items-center gap-1.5"
+                                  onClick={() => {
+                                    const baseUnit = units.find((u) => u.isBaseUnit) ?? units[0];
+                                    updateLine(idx, {
+                                      selectedItemId: 0,
+                                      unitId: line.unitId || (baseUnit?.id ?? 0),
+                                      unitName: line.unitName || (baseUnit?.name ?? 'KG'),
+                                    });
+                                    setOpenDropdown(null);
+                                  }}
+                                >
+                                  <Plus className="w-3.5 h-3.5 text-green-600" />
+                                  Naya Item banayein: <span className="underline">"{line.itemName}"</span>
+                                </button>
+                              </div>
+                            )}
+
+                            {filteredPool.length === 0 && !line.itemName.trim() && (
+                              <p className="p-3 text-xs text-gray-400 italic">No matching items found.</p>
+                            )}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Unit */}
+                      <div>
+                        <label className="form-label">Unit *</label>
+                        {line.selectedItemId > 0 && selectedItem ? (
+                          <select
+                            value={line.unitId || selectedItem.baseUnit.id}
+                            onChange={(e) => handleUnitChange(idx, Number(e.target.value))}
+                            className="form-select"
+                          >
+                            <option value={selectedItem.baseUnit.id}>{selectedItem.baseUnit.name} (Base)</option>
+                            {selectedItem.conversions?.map((c) => (
+                              <option key={c.unitId} value={c.unitId}>
+                                {c.unit.name} ({parseFloat(c.multiplierToBase)} KG)
+                              </option>
+                            ))}
+                            {units
+                              .filter((u) => u.id !== selectedItem.baseUnit.id && !selectedItem.conversions?.some((c) => c.unitId === u.id))
+                              .map((u) => (
+                                <option key={u.id} value={u.id}>
+                                  {u.name} (Auto-Convert)
+                                </option>
+                              ))}
+                          </select>
+                        ) : (
+                          <select
+                            value={line.unitId || (units.find((u) => u.isBaseUnit)?.id ?? 0)}
+                            onChange={(e) => handleUnitChange(idx, Number(e.target.value))}
+                            className="form-select"
+                          >
+                            <option value={0} disabled>— Unit Chunein —</option>
+                            {units.map((u) => (
+                              <option key={u.id} value={u.id}>
+                                {u.name} {u.isBaseUnit ? '(Base KG)' : ''}
+                              </option>
+                            ))}
+                          </select>
+                        )}
+                      </div>
+
+                      {/* Bags (Tadad) */}
+                      <div>
+                        <label className="form-label">Bags (تعداد)</label>
+                        <input
+                          type="number"
+                          step="any"
+                          min="0"
+                          value={line.bags}
+                          onChange={(e) => handleBagsChange(idx, e.target.value)}
+                          className="form-input font-mono"
+                          placeholder="0"
+                        />
+                      </div>
+
+                      {/* Gross Weight (KG) */}
+                      <div>
+                        <label className="form-label">Gross Wt ({selectedItem?.baseUnit.name || 'KG'})</label>
+                        <input
+                          type="number"
+                          step="any"
+                          min="0"
+                          value={line.grossWeight}
+                          onChange={(e) => handleGrossChange(idx, e.target.value)}
+                          className="form-input font-mono"
+                          placeholder="0.00"
+                        />
+                      </div>
+
+                      {/* Tare / Kaat (KG) */}
+                      <div>
+                        <label className="form-label">Tare / Kaat (KG)</label>
+                        <input
+                          type="number"
+                          step="any"
+                          min="0"
+                          value={line.tareWeight}
+                          onChange={(e) => handleTareChange(idx, e.target.value)}
+                          className="form-input font-mono text-rose-600"
+                          placeholder="0"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Second Row: Net Weight (KG), Rate, Line Extra, Note */}
+                    <div className="grid grid-cols-2 md:grid-cols-6 gap-3 items-end">
+                      {/* Net Weight (KG) — decimal/point supported */}
+                      <div className="col-span-2 md:col-span-1">
+                        <label className="form-label text-green-700 font-bold">
+                          {unitMultiplier > 1
+                            ? `Net Weight (${selectedItem?.baseUnit.name || 'KG'}) *`
+                            : `Net Qty (${selectedItem?.baseUnit.name || 'KG'}) *`}
+                        </label>
+                        <input
+                          type="number"
+                          step="any"
+                          required
+                          min="0.0001"
+                          value={line.enteredQuantity}
+                          onChange={(e) => updateLine(idx, { enteredQuantity: e.target.value })}
+                          className="form-input font-mono font-bold border-green-300 bg-white"
+                          placeholder="0.000"
+                        />
+                      </div>
+
+                      {/* Rate (Rs. / Unit) */}
+                      <div>
+                        <label className="form-label">
+                          Rate (Rs. / {line.unitName || units.find((u) => u.id === line.unitId)?.symbol || 'unit'})
+                        </label>
+                        <input
+                          type="number"
+                          step="any"
+                          min="0"
+                          value={line.ratePerEnteredUnit}
+                          onChange={(e) => updateLine(idx, { ratePerEnteredUnit: e.target.value })}
+                          className="form-input font-mono font-bold"
+                          placeholder="Optional"
+                        />
+                      </div>
+
+                      {/* Line Extra (Rs.) */}
+                      <div>
+                        <label className="form-label">Line Extra (Rs.)</label>
+                        <input
+                          type="number"
+                          step="any"
+                          min="0"
+                          value={line.extraChargesAmount}
+                          onChange={(e) => updateLine(idx, { extraChargesAmount: e.target.value })}
+                          className="form-input font-mono text-sm"
+                          placeholder="0.00"
+                        />
+                      </div>
+
+                      {/* Line Extra Note */}
+                      <div className="col-span-2 md:col-span-3">
+                        <label className="form-label">Line Extra Note (اختیاری تفصیل)</label>
+                        <input
+                          type="text"
+                          value={line.extraChargesNote}
+                          onChange={(e) => updateLine(idx, { extraChargesNote: e.target.value })}
+                          className="form-input text-sm"
+                          placeholder="e.g. Mazdoori, Tulai, Grade note…"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Live conversion & line calculation hint */}
+                    <div className="flex items-center justify-between text-xs text-gray-500 pt-0.5 flex-wrap gap-2">
+                      <div>
+                        {unitMultiplier > 1 && rawWeightKg > 0 && (
+                          <span className="font-semibold text-green-700">
+                            = {convertedUnitQty.toFixed(4)} {line.unitName} ({rawWeightKg} {selectedItem?.baseUnit.name || 'KG'} ÷ {unitMultiplier})
+                          </span>
+                        )}
+                      </div>
+                      <div>
+                        Line Value = {unitMultiplier > 1 ? `${convertedUnitQty.toFixed(4)} ${line.unitName}` : 'Qty'} × Rate + Extra =&nbsp;
+                        <span className="font-mono font-bold text-gray-800">Rs. {lineTotal.toFixed(2)}</span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
 
-            {/* Extra charges */}
+            {/* Extra charges (Receipt-level Bilti / Freight / etc.) */}
             <div className="border border-green-200 bg-green-50/50 rounded-xl p-4 space-y-3">
               <p className="text-xs font-bold text-green-800 flex items-center gap-1.5 uppercase tracking-wide">
-                📦 Extra Charges (اضافی اخراجات: بلٹی، کرایہ، مزدوری)
+                📦 Receipt Extra Charges (اضافی اخراجات: بلٹی، کرایہ، مزدوری)
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
@@ -888,9 +1351,15 @@ export const CommissionPage: React.FC = () => {
                   </div>
                 </div>
               </div>
-              <p className="text-[11px] text-green-700 italic">
-                * Agar yahan extra charge likhenge to wo automatically Commission Expenses me is supplier ke hisaab me darj ho jayega.
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-green-700">
+                <span className="italic">
+                  * Agar yahan ya line par extra charge likhenge to wo automatically Commission Expenses me is supplier ke hisaab me darj ho jayega.
+                </span>
+                <div className="flex items-center gap-3 font-mono font-semibold text-green-900">
+                  {totalBagsCount > 0 && <span>Bags: {totalBagsCount}</span>}
+                  <span>Total Net Wt: {totalNetWeightKg.toFixed(3).replace(/\.?0+$/, '') || '0'} KG</span>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -936,7 +1405,9 @@ export const CommissionPage: React.FC = () => {
             className="w-full py-3.5 bg-green-600 hover:bg-green-700 text-white font-bold rounded-xl shadow-md transition-all flex items-center justify-center gap-2 text-base cursor-pointer disabled:opacity-50"
           >
             <Plus className="w-5 h-5" />
-            {loading ? 'Saving... (محفوظ ہو رہا ہے)' : 'Submit Consignment Receipt (مال داخل کریں)'}
+            {loading
+              ? 'Saving... (محفوظ ہو رہا ہے)'
+              : `Submit Consignment Receipt (${lines.length} Item${lines.length > 1 ? 's' : ''} داخل کریں)`}
           </button>
         </form>
       )}
@@ -1110,8 +1581,16 @@ export const CommissionPage: React.FC = () => {
                                     <span className="font-bold text-green-700 font-mono mr-2">{r.receiptNumber}</span>
                                     <span className="text-gray-500 mr-2">{r.receiptDate}</span>
                                     {r.items.map((it) => (
-                                      <span key={it.id} className="text-gray-700 mr-2">
-                                        {it.itemName}: <strong className="font-mono">{it.enteredQuantity} {it.enteredUnitName}</strong>
+                                      <span key={it.id} className="inline-block text-gray-700 mr-3 mb-0.5">
+                                        {it.itemName}:{' '}
+                                        <strong className="font-mono">
+                                          {fmtQty(it.enteredQuantity)} {it.enteredUnitName}
+                                        </strong>
+                                        {it.baseQuantity && it.baseUnitName && it.enteredUnitName !== it.baseUnitName && (
+                                          <span className="text-gray-500 font-mono ml-1">
+                                            ({fmtQty(it.baseQuantity)} {it.baseUnitName})
+                                          </span>
+                                        )}
                                         {parseFloat(it.referenceRate) > 0 && (
                                           <span className="text-orange-600 ml-1">
                                             @ Rs. {parseFloat(it.referenceRate).toFixed(2)}/{it.enteredUnitName}
@@ -1123,6 +1602,14 @@ export const CommissionPage: React.FC = () => {
                                     {r.notes && <span className="text-gray-400 italic">{r.notes}</span>}
                                   </div>
                                   <div className="flex items-center gap-2 flex-shrink-0">
+                                    <button
+                                      type="button"
+                                      onClick={(e) => { e.stopPropagation(); openViewReceipt(s, r); }}
+                                      className="px-2.5 py-1 bg-green-50 hover:bg-green-100 border border-green-200 text-green-700 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors"
+                                      title="View / Print Receipt"
+                                    >
+                                      <Eye className="w-3 h-3" /> Bill
+                                    </button>
                                     <button
                                       type="button"
                                       onClick={(e) => { e.stopPropagation(); openEditReceipt(r); }}
@@ -2145,20 +2632,39 @@ export const CommissionPage: React.FC = () => {
                 />
               </div>
 
-              <div>
-                <label className="text-xs font-semibold text-gray-700 block mb-1">
-                  Rate Update (Rs./Unit) <span className="text-gray-400 font-normal">(Optional — sirf tab bharen agar rate change hua)</span>
+              <div className="space-y-2.5">
+                <label className="text-xs font-semibold text-gray-700 block">
+                  Item-wise Rate Update (Rs./Unit) <span className="text-gray-400 font-normal">(Optional)</span>
                 </label>
-                <input
-                  type="number"
-                  step="any"
-                  min="0"
-                  value={editReceipt.referenceRate}
-                  onChange={(e) => setEditReceipt({ ...editReceipt, referenceRate: e.target.value })}
-                  placeholder="e.g. 155.00 (Khali chodein agar rate nahi badla)"
-                  className="form-input w-full font-mono"
-                />
-                <p className="text-[11px] text-orange-600 mt-1">⚠ Rate update karein to sab batches ki reference valuation update ho jayegi</p>
+                {editReceipt.items.map((it, idx) => (
+                  <div key={it.id} className="flex items-center gap-2 bg-gray-50 p-2 rounded-lg border border-gray-200">
+                    <span className="text-xs font-semibold text-gray-800 flex-1 truncate">
+                      {it.itemName} <span className="text-gray-400 font-normal">(/ {it.enteredUnitName})</span>
+                    </span>
+                    <input
+                      type="number"
+                      step="any"
+                      min="0"
+                      value={it.referenceRate}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setEditReceipt((prev) =>
+                          prev
+                            ? {
+                                ...prev,
+                                items: prev.items.map((row, rIdx) =>
+                                  rIdx === idx ? { ...row, referenceRate: val } : row
+                                ),
+                              }
+                            : prev
+                        );
+                      }}
+                      placeholder="Rate"
+                      className="form-input w-32 font-mono text-xs"
+                    />
+                  </div>
+                ))}
+                <p className="text-[11px] text-orange-600">⚠ Rate update karein to batches ki reference valuation update ho jayegi</p>
               </div>
 
               <div>
@@ -2191,6 +2697,14 @@ export const CommissionPage: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* ══ Auto-Invoice / Receipt Modal ══ */}
+      <InvoiceModal
+        isOpen={isInvoiceModalOpen}
+        onClose={() => setIsInvoiceModalOpen(false)}
+        type="commission"
+        invoice={selectedInvoiceForModal}
+      />
 
     </div>
   );

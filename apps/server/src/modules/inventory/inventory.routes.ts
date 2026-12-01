@@ -118,23 +118,33 @@ router.get('/consignment-stock', async (req: Request, res: Response) => {
     return res.status(400).json({ success: false, message: 'supplierId query param is required' });
   }
 
-  const batches = await prisma.stockBatch.findMany({
-    where: {
-      ownershipType: 'CONSIGNMENT',
-      supplierId: BigInt(supplierId as string),
-      remainingBaseQty: { gt: 0 },
-      status: 'ACTIVE',
-    },
-    include: {
-      item: {
-        include: {
-          baseUnit: true,
-          conversions: { include: { unit: true } },
+  const [batches, allUnits, mannSetting, bagSetting] = await Promise.all([
+    prisma.stockBatch.findMany({
+      where: {
+        ownershipType: 'CONSIGNMENT',
+        supplierId: BigInt(supplierId as string),
+        remainingBaseQty: { gt: 0 },
+        status: 'ACTIVE',
+      },
+      include: {
+        item: {
+          include: {
+            baseUnit: true,
+            conversions: { include: { unit: true } },
+          },
         },
       },
-    },
-    orderBy: [{ receivedDate: 'asc' }, { id: 'asc' }],
-  });
+      orderBy: [{ receivedDate: 'asc' }, { id: 'asc' }],
+    }),
+    prisma.unit.findMany(),
+    prisma.appSettings.findUnique({ where: { settingKey: 'mann_default_kg' } }),
+    prisma.appSettings.findUnique({ where: { settingKey: 'bag_default_kg' } }),
+  ]);
+
+  const mannUnit = allUnits.find((u) => u.code.toUpperCase() === 'MANN');
+  const bagUnit = allUnits.find((u) => u.code.toUpperCase() === 'BAG');
+  const mannMultiplier = mannSetting?.settingValue || '40';
+  const bagMultiplier = bagSetting?.settingValue || '50';
 
   // Group by item — sum remaining qty per item
   const itemMap = new Map<string, {
@@ -156,6 +166,26 @@ router.get('/consignment-stock', async (req: Request, res: Response) => {
     if (existing) {
       existing.totalRemainingBaseQty = existing.totalRemainingBaseQty.plus(remaining);
     } else {
+      const convList = batch.item.conversions.map((c) => ({
+        unitId: Number(c.unitId),
+        unit: { id: Number(c.unit.id), name: c.unit.name },
+        multiplierToBase: c.multiplierToBase.toString(),
+      }));
+      if (mannUnit && batch.item.baseUnitId !== mannUnit.id && !convList.some((c) => c.unitId === Number(mannUnit.id))) {
+        convList.push({
+          unitId: Number(mannUnit.id),
+          unit: { id: Number(mannUnit.id), name: mannUnit.name },
+          multiplierToBase: mannMultiplier,
+        });
+      }
+      if (bagUnit && batch.item.baseUnitId !== bagUnit.id && !convList.some((c) => c.unitId === Number(bagUnit.id))) {
+        convList.push({
+          unitId: Number(bagUnit.id),
+          unit: { id: Number(bagUnit.id), name: bagUnit.name },
+          multiplierToBase: bagMultiplier,
+        });
+      }
+
       itemMap.set(key, {
         id: Number(batch.itemId),
         name: batch.item.name,
@@ -164,11 +194,7 @@ router.get('/consignment-stock', async (req: Request, res: Response) => {
         itemName: batch.item.name,
         itemCode: batch.item.code,
         baseUnit: { id: Number(batch.item.baseUnitId), name: batch.item.baseUnit.name },
-        conversions: batch.item.conversions.map((c) => ({
-          unitId: Number(c.unitId),
-          unit: { id: Number(c.unit.id), name: c.unit.name },
-          multiplierToBase: c.multiplierToBase.toString(),
-        })),
+        conversions: convList,
         totalRemainingBaseQty: remaining,
       });
     }

@@ -186,7 +186,12 @@ router.post('/receipts', requireOwnerAuth, async (req: Request, res: Response) =
 
 router.put('/receipts/:id', requireOwnerAuth, async (req: Request, res: Response) => {
   const receiptId = BigInt(req.params.id);
-  const { receiptDate, notes, referenceRate } = req.body;
+  const { receiptDate, notes, referenceRate, itemRates } = req.body as {
+    receiptDate?: string;
+    notes?: string;
+    referenceRate?: string;
+    itemRates?: Array<{ id: number; referenceRate: string }>;
+  };
 
   const result = await dbTx(async (tx) => {
     const receipt = await tx.consignmentReceipt.findUnique({
@@ -205,33 +210,44 @@ router.put('/receipts/:id', requireOwnerAuth, async (req: Request, res: Response
       data: updateData,
     });
 
-    const parsedRate = referenceRate !== undefined && referenceRate !== null && referenceRate !== ''
+    const fallbackRate = referenceRate !== undefined && referenceRate !== null && referenceRate !== ''
       ? toMoney(referenceRate)
       : undefined;
 
+    const perItemRateMap = new Map<string, Decimal>();
+    if (Array.isArray(itemRates)) {
+      for (const ir of itemRates) {
+        if (ir.id && ir.referenceRate !== undefined && ir.referenceRate !== null && ir.referenceRate !== '') {
+          perItemRateMap.set(String(ir.id), toMoney(ir.referenceRate));
+        }
+      }
+    }
+
     // Update receipt items & batches
     for (const item of receipt.items) {
-      if (parsedRate !== undefined) {
+      const effectiveRate = perItemRateMap.get(item.id.toString()) ?? fallbackRate;
+      if (effectiveRate !== undefined) {
         await tx.consignmentReceiptItem.update({
           where: { id: item.id },
-          data: { referenceRate: parsedRate },
+          data: { referenceRate: effectiveRate },
         });
       }
 
-      // Find matching batch
+      // Find matching batch (prefer exact batchNumber if set)
       const batches = await tx.stockBatch.findMany({
         where: {
           sourceType: 'CONSIGNMENT_RECEIPT',
           sourceDocumentId: receipt.id,
           itemId: item.itemId,
+          ...(item.batchNumber ? { batchNumber: item.batchNumber } : {}),
         },
       });
 
       for (const batch of batches) {
         const batchUpdate: Record<string, unknown> = {};
         if (parsedDate) batchUpdate.receivedDate = parsedDate;
-        if (parsedRate !== undefined) {
-          batchUpdate.referenceValuation = parsedRate.times(batch.initialBaseQty);
+        if (effectiveRate !== undefined) {
+          batchUpdate.referenceValuation = effectiveRate.times(item.enteredQuantity);
         }
         if (Object.keys(batchUpdate).length > 0) {
           await tx.stockBatch.update({
@@ -1146,9 +1162,9 @@ router.get('/supplier-dashboard', async (_req: Request, res: Response) => {
           itemId: Number(it.itemId),
           itemName: it.itemName,
           itemCode: it.itemCode,
-          totalReceived: it.totalReceived.toFixed(2),
-          totalSold: it.totalSold.toFixed(2),
-          totalRemaining: it.totalRemaining.toFixed(2),
+          totalReceived: it.totalReceived.toFixed(3),
+          totalSold: it.totalSold.toFixed(3),
+          totalRemaining: it.totalRemaining.toFixed(3),
           referenceRate: avgRefRate.toFixed(2),
           totalReferenceValue: it.totalReferenceValue.toFixed(2),
           unit: it.batchUnit,
@@ -1186,9 +1202,14 @@ router.get('/supplier-dashboard', async (_req: Request, res: Response) => {
           id: Number(it.id),
           itemId: Number(it.itemId),
           itemName: it.item.name,
+          itemCode: it.item.code,
           enteredQuantity: it.enteredQuantity.toString(),
           enteredUnitName: it.enteredUnitName,
+          baseQuantity: it.baseQuantity.toString(),
+          baseUnitName: it.baseUnitName,
+          conversionFactorSnap: it.conversionFactorSnap.toString(),
           referenceRate: it.referenceRate ? it.referenceRate.toString() : '0',
+          notes: it.notes,
           totalItemValue: it.referenceRate
             ? new Decimal(it.enteredQuantity.toString()).times(it.referenceRate.toString()).toFixed(2)
             : '0',
@@ -1215,9 +1236,9 @@ router.get('/supplier-dashboard', async (_req: Request, res: Response) => {
         items,
         receipts,
         totalReferenceValue: totalReferenceVal.toFixed(2),
-        totalReceivedQty: totalRecQty.toFixed(2),
-        totalSoldQty: totalSoldQty.toFixed(2),
-        totalRemainingQty: totalRemQty.toFixed(2),
+        totalReceivedQty: totalRecQty.toFixed(3),
+        totalSoldQty: totalSoldQty.toFixed(3),
+        totalRemainingQty: totalRemQty.toFixed(3),
         totalSoldAmount: totalSoldAmount.toFixed(4),
         totalCommissionEarned: totalCommissionEarned.toFixed(4),
         totalSupplierPayable: totalSupplierPayable.toFixed(4),
@@ -1336,39 +1357,61 @@ router.delete('/expenses/:id', requireOwnerAuth, async (req: Request, res: Respo
 });
 
 // =========================================================
-// COMMISSION INTAKE — single smart form endpoint
-// Supplier (new/existing) + Item (new/existing) + receipt + agreement — sab ek saath
+// COMMISSION INTAKE — multi-item smart form endpoint
+// Supplier (new/existing) + 1 or more Items (new/existing) + unit conversions (Mann/KG/Bag) + receipt + agreement
 // =========================================================
+interface IntakeLineInput {
+  itemMode?: 'existing' | 'new';
+  itemId?: number | string;
+  itemName?: string;
+  unitId?: number | string;
+  unitName?: string;
+  quantity?: string | number;
+  enteredQuantity?: string | number;
+  pricePerUnit?: string | number;
+  extraCharges?: string | number;
+  extraChargesNote?: string;
+  notes?: string;
+}
+
 router.post('/intake', requireOwnerAuth, async (req: Request, res: Response) => {
-  const {
-    supplierMode,        // 'existing' | 'new'
-    supplierId: supId,   // when mode = existing
-    supplierName,        // when mode = new
-    supplierPhone,       // when mode = new (optional)
-    supplierAddress,     // when mode = new (optional)
+  const body = req.body as Record<string, unknown>;
+  const supplierMode = body.supplierMode as string;
+  const supId = body.supplierId as string | number | undefined;
+  const supplierName = body.supplierName as string | undefined;
+  const supplierPhone = body.supplierPhone as string | undefined;
+  const supplierAddress = body.supplierAddress as string | undefined;
+  const extraCharges = body.extraCharges as string | number | undefined;
+  const description = body.description as string | undefined;
+  const commissionPercentage = String(body.commissionPercentage ?? '');
+  const intakeDate = body.intakeDate as string | undefined;
+  const notes = body.notes as string | undefined;
 
-    itemMode,            // 'existing' | 'new'
-    itemId: itmId,       // when mode = existing
-    itemName,            // when mode = new
-    unitId: uId,         // when unit is selected from list
-    unitName,            // when unit name is sent
+  const rawLines: IntakeLineInput[] = Array.isArray(body.items) && body.items.length > 0
+    ? (body.items as IntakeLineInput[])
+    : [{
+        itemMode: body.itemMode as 'existing' | 'new' | undefined,
+        itemId: body.itemId as string | number | undefined,
+        itemName: body.itemName as string | undefined,
+        unitId: body.unitId as string | number | undefined,
+        unitName: body.unitName as string | undefined,
+        quantity: body.quantity as string | number | undefined,
+        enteredQuantity: body.enteredQuantity as string | number | undefined,
+        pricePerUnit: body.pricePerUnit as string | number | undefined,
+      }];
 
-    quantity,
-    pricePerUnit,        // optional reference rate
-    extraCharges,        // optional, informational
-    description,
-
-    commissionPercentage,
-    intakeDate,
-  } = req.body as Record<string, string>;
-
-  if (!quantity || isNaN(parseFloat(quantity)) || parseFloat(quantity) <= 0)
-    throw new Error('Quantity sahi nahi hai');
-  if (!commissionPercentage || isNaN(parseFloat(commissionPercentage)))
+  if (!commissionPercentage || isNaN(parseFloat(commissionPercentage)) || parseFloat(commissionPercentage) <= 0) {
     throw new Error('Commission % sahi nahi hai');
+  }
+
+  for (let i = 0; i < rawLines.length; i++) {
+    const qtyVal = rawLines[i].enteredQuantity ?? rawLines[i].quantity;
+    if (!qtyVal || isNaN(parseFloat(String(qtyVal))) || parseFloat(String(qtyVal)) <= 0) {
+      throw new Error(`Item #${i + 1}: Quantity sahi nahi hai`);
+    }
+  }
 
   const result = await dbTx(async (tx) => {
-
     // ── 1. Resolve Supplier ──────────────────────────────
     let supplier;
     if (supplierMode === 'existing' && supId) {
@@ -1396,93 +1439,18 @@ router.post('/intake', requireOwnerAuth, async (req: Request, res: Response) => 
       }
     }
 
-    // ── 2. Resolve Unit (Safe from 409 unique code conflicts) ──────
-    let resolvedUnit = null;
-    if (uId && !isNaN(Number(uId)) && Number(uId) > 0) {
-      resolvedUnit = await tx.unit.findUnique({ where: { id: BigInt(uId) } });
-    }
-    if (!resolvedUnit) {
-      const uSearch = ((unitName ?? 'KG').trim()) || 'KG';
-      resolvedUnit = await tx.unit.findFirst({
-        where: {
-          OR: [
-            { code: { equals: uSearch } },
-            { name: { equals: uSearch } },
-            { symbol: { equals: uSearch } },
-          ],
-        },
-      });
-    }
-    if (!resolvedUnit) {
-      const safeCode = ('U-' + Date.now().toString().slice(-6) + '-' + Math.floor(Math.random() * 100)).toUpperCase();
-      resolvedUnit = await tx.unit.create({
-        data: {
-          code: safeCode,
-          name: unitName?.trim() || 'KG',
-          symbol: (unitName?.trim() || 'KG').substring(0, 5),
-          isBaseUnit: false,
-        },
-      });
-    }
+    // Load default base unit (KG) & MANN/BAG settings once
+    const [baseKgUnit, mannUnit, bagUnit, mannSetting, bagSetting] = await Promise.all([
+      tx.unit.findFirst({ where: { isBaseUnit: true } }),
+      tx.unit.findFirst({ where: { code: 'MANN' } }),
+      tx.unit.findFirst({ where: { code: 'BAG' } }),
+      tx.appSettings.findUnique({ where: { settingKey: 'mann_default_kg' } }),
+      tx.appSettings.findUnique({ where: { settingKey: 'bag_default_kg' } }),
+    ]);
+    const defaultMannKg = mannSetting?.settingValue || '40';
+    const defaultBagKg = bagSetting?.settingValue || '50';
 
-    // ── 3. Resolve Item ──────────────────────────────────
-    let item;
-    if (itemMode === 'existing' && itmId) {
-      item = await tx.item.findUnique({
-        where: { id: BigInt(itmId) },
-        include: { baseUnit: true, conversions: { include: { unit: true } } },
-      });
-      if (!item) throw new Error('Item nahi mila');
-    } else {
-      if (!itemName?.trim()) throw new Error('Item ka naam likhein');
-      item = await tx.item.findFirst({
-        where: { name: { equals: itemName.trim() } },
-        include: { baseUnit: true, conversions: { include: { unit: true } } },
-      });
-      if (!item) {
-        // ensure default category exists
-        let cat = await tx.itemCategory.findFirst({ where: { code: 'CONSIGN' } });
-        if (!cat) {
-          cat = await tx.itemCategory.create({
-            data: { code: 'CONSIGN', name: 'Consignment Items' },
-          });
-        }
-        const itemCode = 'ITM-' + Date.now().toString().slice(-6) + '-' + Math.floor(Math.random() * 1000);
-        item = await tx.item.create({
-          data: {
-            code: itemCode,
-            name: itemName.trim(),
-            categoryId: cat.id,
-            baseUnitId: resolvedUnit.id,
-            isActive: true,
-          },
-          include: { baseUnit: true, conversions: { include: { unit: true } } },
-        });
-      }
-    }
-
-    // ── 4. Upsert Commission Agreement ───────────────────
-    const existingAgreement = await tx.commissionAgreement.findFirst({
-      where: { supplierId: supplier.id, itemId: item.id, isActive: true },
-    });
-    if (existingAgreement) {
-      await tx.commissionAgreement.update({
-        where: { id: existingAgreement.id },
-        data: { commissionPercentage: new Decimal(commissionPercentage) },
-      });
-    } else {
-      await tx.commissionAgreement.create({
-        data: {
-          supplierId: supplier.id,
-          itemId: item.id,
-          commissionPercentage: new Decimal(commissionPercentage),
-          effectiveStartDate: intakeDate ? new Date(intakeDate) : new Date(),
-          isActive: true,
-        },
-      });
-    }
-
-    // ── 5. Auto-number receipt (Safe from collisions) ────────────
+    // ── 2. Auto-number receipt (Safe from collisions) ────────────
     const seq = await tx.documentSequence.upsert({
       where: { sequenceType: 'CONSIGNMENT_RECEIPT' },
       update: { currentNumber: { increment: 1 } },
@@ -1505,102 +1473,357 @@ router.post('/intake', requireOwnerAuth, async (req: Request, res: Response) => 
         receiptNumber,
         supplierId: supplier.id,
         receiptDate,
-        notes: description || null,
+        notes: notes?.trim() || description?.trim() || null,
       },
     });
 
-    // ── 6. Receipt item + stock batch + movement ──────────
-    const baseQty = new Decimal(quantity);
-    const batchNumber = `CONS-${supplier.code}-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+    const createdItemsSummary: Array<{
+      id: number;
+      itemName: string;
+      itemCode: string;
+      enteredQuantity: string;
+      enteredUnitName: string;
+      baseQuantity: string;
+      baseUnitName: string;
+      ratePerEnteredUnit: string;
+      netAmount: string;
+      notes: string | null;
+    }> = [];
+    const invoiceExtraCharges: Array<{ label: string; amount: string }> = [];
+    let totalLineExtraExpenses = new Decimal(0);
+    let totalItemsEstimatedValue = new Decimal(0);
 
-    // extra charges stored in notes (informational only, not in financials)
-    const notesText = [
-      description || '',
-      extraCharges && parseFloat(extraCharges) > 0 ? `Extra charges: Rs.${extraCharges}` : '',
-    ].filter(Boolean).join(' | ') || null;
+    // ── 3. Process Each Item Line ──────────────────────────────
+    for (let idx = 0; idx < rawLines.length; idx++) {
+      const line = rawLines[idx];
+      const qtyRaw = String(line.enteredQuantity ?? line.quantity ?? '0');
 
-    const unitDisplayName = resolvedUnit ? resolvedUnit.name : item.baseUnit.name;
+      // Resolve Unit
+      let resolvedUnit = null;
+      if (line.unitId && !isNaN(Number(line.unitId)) && Number(line.unitId) > 0) {
+        resolvedUnit = await tx.unit.findUnique({ where: { id: BigInt(line.unitId) } });
+      }
+      if (!resolvedUnit) {
+        const uSearch = ((line.unitName ?? 'KG').trim()) || 'KG';
+        resolvedUnit = await tx.unit.findFirst({
+          where: {
+            OR: [
+              { code: { equals: uSearch } },
+              { name: { equals: uSearch } },
+              { symbol: { equals: uSearch } },
+            ],
+          },
+        });
+      }
+      if (!resolvedUnit) {
+        const safeCode = ('U-' + Date.now().toString().slice(-6) + '-' + Math.floor(Math.random() * 100)).toUpperCase();
+        resolvedUnit = await tx.unit.create({
+          data: {
+            code: safeCode,
+            name: line.unitName?.trim() || 'KG',
+            symbol: (line.unitName?.trim() || 'KG').substring(0, 5),
+            isBaseUnit: false,
+          },
+        });
+      }
 
-    await tx.consignmentReceiptItem.create({
-      data: {
-        consignmentReceiptId: receipt.id,
-        itemId: item.id,
-        enteredQuantity: baseQty,
+      // Resolve or Create Item (ALWAYS keep baseUnitId = KG when creating)
+      let item;
+      const lineItmId = line.itemId ? Number(line.itemId) : 0;
+      if ((line.itemMode === 'existing' || lineItmId > 0) && lineItmId > 0) {
+        item = await tx.item.findUnique({
+          where: { id: BigInt(lineItmId) },
+          include: { baseUnit: true, conversions: { include: { unit: true } } },
+        });
+        if (!item) throw new Error(`Item #${idx + 1}: Item nahi mila`);
+      } else {
+        if (!line.itemName?.trim()) throw new Error(`Item #${idx + 1}: Item ka naam likhein`);
+        item = await tx.item.findFirst({
+          where: { name: { equals: line.itemName.trim() } },
+          include: { baseUnit: true, conversions: { include: { unit: true } } },
+        });
+        if (!item) {
+          let cat = await tx.itemCategory.findFirst({ where: { code: 'CONSIGN' } });
+          if (!cat) {
+            cat = await tx.itemCategory.create({
+              data: { code: 'CONSIGN', name: 'Consignment Items' },
+            });
+          }
+          const itemCode = 'ITM-' + Date.now().toString().slice(-6) + '-' + Math.floor(Math.random() * 1000);
+          const trueBaseUnitId = baseKgUnit ? baseKgUnit.id : resolvedUnit.id;
+          const newItem = await tx.item.create({
+            data: {
+              code: itemCode,
+              name: line.itemName.trim(),
+              categoryId: cat.id,
+              baseUnitId: trueBaseUnitId,
+              isActive: true,
+            },
+          });
+
+          // Auto-create MANN & BAG conversions for new consignment item
+          if (mannUnit && trueBaseUnitId !== mannUnit.id) {
+            await tx.itemUnitConversion.create({
+              data: {
+                itemId: newItem.id,
+                unitId: mannUnit.id,
+                multiplierToBase: new Decimal(defaultMannKg),
+              },
+            });
+          }
+          if (bagUnit && trueBaseUnitId !== bagUnit.id) {
+            await tx.itemUnitConversion.create({
+              data: {
+                itemId: newItem.id,
+                unitId: bagUnit.id,
+                multiplierToBase: new Decimal(defaultBagKg),
+              },
+            });
+          }
+          if (
+            resolvedUnit.id !== trueBaseUnitId &&
+            resolvedUnit.id !== mannUnit?.id &&
+            resolvedUnit.id !== bagUnit?.id
+          ) {
+            await tx.itemUnitConversion.create({
+              data: {
+                itemId: newItem.id,
+                unitId: resolvedUnit.id,
+                multiplierToBase: new Decimal(defaultMannKg),
+              },
+            });
+          }
+
+          item = await tx.item.findUniqueOrThrow({
+            where: { id: newItem.id },
+            include: { baseUnit: true, conversions: { include: { unit: true } } },
+          });
+        }
+      }
+
+      // Determine conversion multiplier (same logic as purchases.routes.ts & sales.routes.ts)
+      let multiplier = new Decimal(1);
+      let unitDisplayName = item.baseUnit.name;
+
+      if (resolvedUnit.id !== item.baseUnitId) {
+        const conv = item.conversions.find((c) => c.unitId === resolvedUnit.id);
+        if (conv) {
+          multiplier = new Decimal(conv.multiplierToBase);
+          unitDisplayName = conv.unit.name;
+        } else {
+          unitDisplayName = resolvedUnit.name;
+          const uCode = resolvedUnit.code.toUpperCase();
+          if (uCode === 'MANN') {
+            multiplier = new Decimal(defaultMannKg);
+          } else if (uCode === 'BAG') {
+            multiplier = new Decimal(defaultBagKg);
+          } else {
+            multiplier = new Decimal(defaultMannKg);
+          }
+          // Save conversion so SalePage also gets it directly
+          await tx.itemUnitConversion.upsert({
+            where: { itemId_unitId: { itemId: item.id, unitId: resolvedUnit.id } },
+            update: { multiplierToBase: multiplier },
+            create: { itemId: item.id, unitId: resolvedUnit.id, multiplierToBase: multiplier },
+          });
+        }
+      }
+
+      const conversion = calculateBaseQuantity(qtyRaw, multiplier, item.baseUnit.name);
+      const enteredQtyDec = toQuantity(conversion.enteredQuantity);
+      const baseQtyDec = toQuantity(conversion.baseQuantity);
+      const factorSnap = new Decimal(conversion.multiplierToBase);
+
+      // Upsert Commission Agreement for this supplier + item
+      const existingAgreement = await tx.commissionAgreement.findFirst({
+        where: { supplierId: supplier.id, itemId: item.id, isActive: true },
+      });
+      if (existingAgreement) {
+        await tx.commissionAgreement.update({
+          where: { id: existingAgreement.id },
+          data: { commissionPercentage: new Decimal(commissionPercentage) },
+        });
+      } else {
+        await tx.commissionAgreement.create({
+          data: {
+            supplierId: supplier.id,
+            itemId: item.id,
+            commissionPercentage: new Decimal(commissionPercentage),
+            effectiveStartDate: receiptDate,
+            isActive: true,
+          },
+        });
+      }
+
+      const batchNumber = `CONS-${supplier.code}-${Date.now()}-${idx}-${Math.floor(Math.random() * 1000)}`;
+      const lineExtraAmt = line.extraCharges && parseFloat(String(line.extraCharges)) > 0
+        ? toMoney(String(line.extraCharges))
+        : new Decimal(0);
+
+      const lineNotesParts: string[] = [];
+      if (line.notes?.trim()) lineNotesParts.push(line.notes.trim());
+      if (lineExtraAmt.greaterThan(0)) {
+        lineNotesParts.push(`${line.extraChargesNote?.trim() || 'Extra charges'}: Rs.${lineExtraAmt.toFixed(2)}`);
+      }
+      const lineNotesText = lineNotesParts.join(' | ') || null;
+
+      const hasRefRate = line.pricePerUnit !== undefined && line.pricePerUnit !== '' && parseFloat(String(line.pricePerUnit)) > 0;
+      const refRateDec = hasRefRate ? toMoney(String(line.pricePerUnit)) : null;
+
+      const createdReceiptItem = await tx.consignmentReceiptItem.create({
+        data: {
+          consignmentReceiptId: receipt.id,
+          itemId: item.id,
+          enteredQuantity: enteredQtyDec,
+          enteredUnitName: unitDisplayName,
+          conversionFactorSnap: factorSnap,
+          baseQuantity: baseQtyDec,
+          baseUnitName: conversion.baseUnit,
+          referenceRate: refRateDec,
+          batchNumber,
+          notes: lineNotesText,
+        },
+      });
+
+      const batch = await tx.stockBatch.create({
+        data: {
+          batchNumber,
+          itemId: item.id,
+          ownershipType: 'CONSIGNMENT',
+          sourceType: 'CONSIGNMENT_RECEIPT',
+          sourceDocumentId: receipt.id,
+          supplierId: supplier.id,
+          receivedDate: receiptDate,
+          initialBaseQty: baseQtyDec,
+          remainingBaseQty: baseQtyDec,
+          baseUnitName: conversion.baseUnit,
+          unitCost: new Decimal(0),
+          referenceValuation: refRateDec ? toMoney(refRateDec.times(enteredQtyDec)) : null,
+          status: 'ACTIVE',
+        },
+      });
+
+      await tx.stockMovement.create({
+        data: {
+          batchId: batch.id,
+          itemId: item.id,
+          ownershipType: 'CONSIGNMENT',
+          supplierId: supplier.id,
+          movementType: 'CONSIGNMENT_IN',
+          enteredQuantity: enteredQtyDec,
+          enteredUnitName: unitDisplayName,
+          conversionFactorSnap: factorSnap,
+          baseQuantity: baseQtyDec,
+          baseUnitName: conversion.baseUnit,
+          referenceType: 'CONSIGNMENT_RECEIPT',
+          referenceId: receipt.id,
+          referenceNumber: receiptNumber,
+          movementDate: receiptDate,
+        },
+      });
+
+      if (lineExtraAmt.greaterThan(0)) {
+        totalLineExtraExpenses = totalLineExtraExpenses.plus(lineExtraAmt);
+        const extraLabel = `${line.extraChargesNote?.trim() || 'Line Extra'} (${item.name})`;
+        invoiceExtraCharges.push({ label: extraLabel, amount: lineExtraAmt.toFixed(2) });
+        await tx.commissionExpense.create({
+          data: {
+            expenseDate: receiptDate,
+            description: `${line.extraChargesNote?.trim() || 'Line Extra'} - ${item.name} (${receiptNumber} - ${supplier.name})`,
+            amount: lineExtraAmt,
+            category: 'TRANSPORT',
+            notes: `SUPPLIER_ID:${supplier.id}|SUPPLIER_NAME:${supplier.name}`,
+          },
+        });
+      }
+
+      const lineVal = refRateDec ? toMoney(refRateDec.times(enteredQtyDec)) : new Decimal(0);
+      totalItemsEstimatedValue = totalItemsEstimatedValue.plus(lineVal);
+
+      createdItemsSummary.push({
+        id: Number(createdReceiptItem.id),
+        itemName: item.name,
+        itemCode: item.code,
+        enteredQuantity: enteredQtyDec.toFixed(3),
         enteredUnitName: unitDisplayName,
-        conversionFactorSnap: new Decimal(1),
-        baseQuantity: baseQty,
-        baseUnitName: item.baseUnit.name,
-        referenceRate: pricePerUnit && parseFloat(pricePerUnit) > 0 ? toMoney(pricePerUnit) : null,
-        batchNumber,
-        notes: notesText,
-      },
-    });
+        baseQuantity: baseQtyDec.toFixed(3),
+        baseUnitName: conversion.baseUnit,
+        ratePerEnteredUnit: refRateDec ? refRateDec.toFixed(2) : '0.00',
+        netAmount: lineVal.toFixed(2),
+        notes: lineNotesText,
+      });
+    }
 
-    const batch = await tx.stockBatch.create({
-      data: {
-        batchNumber,
-        itemId: item.id,
-        ownershipType: 'CONSIGNMENT',
-        sourceType: 'CONSIGNMENT_RECEIPT',
-        sourceDocumentId: receipt.id,
-        supplierId: supplier.id,
-        receivedDate: receiptDate,
-        initialBaseQty: baseQty,
-        remainingBaseQty: baseQty,
-        baseUnitName: item.baseUnit.name,
-        unitCost: new Decimal(0),
-        referenceValuation: pricePerUnit && parseFloat(pricePerUnit) > 0
-          ? toMoney(new Decimal(pricePerUnit).times(quantity))
-          : null,
-        status: 'ACTIVE',
-      },
-    });
-
-    await tx.stockMovement.create({
-      data: {
-        batchId: batch.id,
-        itemId: item.id,
-        ownershipType: 'CONSIGNMENT',
-        supplierId: supplier.id,
-        movementType: 'CONSIGNMENT_IN',
-        enteredQuantity: baseQty,
-        enteredUnitName: item.baseUnit.name,
-        conversionFactorSnap: new Decimal(1),
-        baseQuantity: baseQty,
-        baseUnitName: item.baseUnit.name,
-        referenceType: 'CONSIGNMENT_RECEIPT',
-        referenceId: receipt.id,
-        referenceNumber: receiptNumber,
-        movementDate: receiptDate,
-      },
-    });
-
-    // Auto-record extra charges (like Bilti/Freight) as a Commission Expense tied to this supplier & deduct from supplier balance
-    if (extraCharges && parseFloat(extraCharges) > 0) {
-      const extraAmt = toMoney(extraCharges);
+    // Header-level extra charges (Bilti / Freight / etc.)
+    let totalHeaderExtra = new Decimal(0);
+    if (extraCharges && parseFloat(String(extraCharges)) > 0) {
+      totalHeaderExtra = toMoney(String(extraCharges));
+      invoiceExtraCharges.push({
+        label: description?.trim() || 'Bilti / Extra Charges',
+        amount: totalHeaderExtra.toFixed(2),
+      });
       await tx.commissionExpense.create({
         data: {
           expenseDate: receiptDate,
-          description: `${description || 'Bilti'} (${receiptNumber} - ${supplier.name})`,
-          amount: extraAmt,
+          description: `${description?.trim() || 'Bilti'} (${receiptNumber} - ${supplier.name})`,
+          amount: totalHeaderExtra,
           category: 'TRANSPORT',
           notes: `SUPPLIER_ID:${supplier.id}|SUPPLIER_NAME:${supplier.name}`,
         },
       });
+    }
+
+    const totalExpensesToDeduct = totalLineExtraExpenses.plus(totalHeaderExtra);
+    if (totalExpensesToDeduct.greaterThan(0)) {
       await tx.supplier.update({
         where: { id: supplier.id },
-        data: { currentBalanceConsignment: { decrement: extraAmt } },
+        data: { currentBalanceConsignment: { decrement: totalExpensesToDeduct } },
       });
     }
+
+    const totalBaseQty = createdItemsSummary.reduce(
+      (acc, it) => acc.plus(it.baseQuantity),
+      new Decimal(0)
+    );
+    const grandEstimatedTotal = totalItemsEstimatedValue.plus(totalExpensesToDeduct);
 
     return {
       supplierId: Number(supplier.id),
       supplierName: supplier.name,
-      itemName: item.name,
+      itemName: createdItemsSummary.map((x) => x.itemName).join(', '),
+      itemsCount: createdItemsSummary.length,
+      items: createdItemsSummary,
       receiptNumber,
-      quantity: baseQty.toFixed(3),
-      unit: item.baseUnit.name,
+      quantity: totalBaseQty.toFixed(3),
+      unit: createdItemsSummary[0]?.baseUnitName || 'KG',
       commissionPercentage,
+      invoice: {
+        id: Number(receipt.id),
+        invoiceNumber: receiptNumber,
+        invoiceDate: receiptDate.toISOString(),
+        commissionPercentage,
+        netLandedAmount: grandEstimatedTotal.toFixed(2),
+        notes: notes?.trim() || description?.trim() || undefined,
+        extraCharges: invoiceExtraCharges,
+        supplier: {
+          name: supplier.name,
+          phone: supplier.phone || undefined,
+          address: supplier.address || undefined,
+          code: supplier.code,
+        },
+        items: createdItemsSummary.map((it) => ({
+          id: it.id,
+          enteredQuantity: it.enteredQuantity,
+          enteredUnitName: it.enteredUnitName,
+          baseQuantity: it.baseQuantity,
+          baseUnitName: it.baseUnitName,
+          ratePerEnteredUnit: it.ratePerEnteredUnit,
+          netAmount: it.netAmount,
+          ownershipType: 'CONSIGNMENT',
+          notes: it.notes || undefined,
+          item: { name: it.itemName, code: it.itemCode },
+        })),
+      },
     };
   });
 

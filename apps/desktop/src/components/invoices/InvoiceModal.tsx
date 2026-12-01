@@ -5,12 +5,13 @@ import { exportToCsv, printDocument } from '../../utils/exportUtils.js';
 export interface InvoiceModalProps {
   isOpen: boolean;
   onClose: () => void;
-  type: 'sale' | 'purchase';
+  type: 'sale' | 'purchase' | 'commission';
   invoice: {
     id: number;
     invoiceNumber: string;
     invoiceDate: string;
-    paymentMethod: string;
+    paymentMethod?: string;
+    commissionPercentage?: string;
     grossAmount?: string;
     discountAmount?: string;
     netInvoiceAmount?: string;
@@ -18,6 +19,7 @@ export interface InvoiceModalProps {
     paidAmount?: string;
     remainingBalance?: string;
     notes?: string;
+    extraCharges?: Array<{ label: string; amount: string }>;
     customer?: { name: string; phone?: string; address?: string; code?: string };
     supplier?: { name: string; phone?: string; address?: string; code?: string };
     items?: Array<{
@@ -27,11 +29,11 @@ export interface InvoiceModalProps {
       baseQuantity?: string;
       baseUnitName?: string;
       ratePerEnteredUnit?: string;
-      grossAmount?: string;
       discountAmount?: string;
       netAmount?: string;
       landedCost?: string;
       ownershipType?: string;
+      notes?: string;
       item?: { name: string; code: string };
     }>;
   } | null;
@@ -41,10 +43,36 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, typ
   if (!isOpen || !invoice) return null;
 
   const isSale = type === 'sale';
+  const isCommission = type === 'commission';
   const party = isSale ? invoice.customer : invoice.supplier;
   const netTotal = isSale ? invoice.netInvoiceAmount : invoice.netLandedAmount;
 
   const handleDownloadCsv = () => {
+    if (isCommission) {
+      const headers = ['S.No', 'Commodity Item', 'Unit', 'Quantity', 'Base Qty (KG)', 'Deal Rate (Rs.)', 'Deal Value (Rs.)'];
+      const rows = (invoice.items || []).map((it, idx) => [
+        idx + 1,
+        it.item?.name || 'Item',
+        it.enteredUnitName || 'KG',
+        it.enteredQuantity,
+        it.baseQuantity || it.enteredQuantity,
+        it.ratePerEnteredUnit && parseFloat(it.ratePerEnteredUnit) > 0 ? it.ratePerEnteredUnit : '0.00',
+        it.netAmount || '0.00',
+      ]);
+      rows.push([]);
+      if (invoice.commissionPercentage) {
+        rows.push(['', '', '', '', '', 'Commission %:', `${invoice.commissionPercentage}%`]);
+      }
+      if (invoice.extraCharges && invoice.extraCharges.length > 0) {
+        invoice.extraCharges.forEach((ec) => {
+          rows.push(['', '', '', '', '', `${ec.label}:`, ec.amount]);
+        });
+      }
+      rows.push(['', '', '', '', '', 'Estimated Total:', netTotal || '0.00']);
+      exportToCsv(`${invoice.invoiceNumber}_Commission_Receipt`, headers, rows);
+      return;
+    }
+
     const headers = ['S.No', 'Commodity Item', 'Ownership', 'Quantity', 'Unit', 'Rate (Rs.)', 'Discount (Rs.)', 'Total (Rs.)'];
     const rows = (invoice.items || []).map((it, idx) => [
       idx + 1,
@@ -75,7 +103,11 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, typ
               {invoice.invoiceNumber}
             </span>
             <span className="text-xs text-gray-500 font-medium">
-              {isSale ? 'Customer Sales Invoice (فروخت بل)' : 'Supplier Purchase Bill (خریداری بل)'}
+              {isSale
+                ? 'Customer Sales Invoice (فروخت بل)'
+                : isCommission
+                  ? 'Consignment Receipt (کمیشن / امانت رسید)'
+                  : 'Supplier Purchase Bill (خریداری بل)'}
             </span>
           </div>
 
@@ -119,7 +151,11 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, typ
             </div>
             <div className="text-right">
               <span className="inline-block px-3 py-1 bg-slate-900 text-white font-bold text-xs uppercase tracking-wider rounded">
-                {isSale ? 'Sale Bill (فروخت بل)' : 'Purchase Bill (خریداری بل)'}
+                {isSale
+                  ? 'Sale Bill (فروخت بل)'
+                  : isCommission
+                    ? 'Commission Receipt (امانت رسید)'
+                    : 'Purchase Bill (خریداری بل)'}
               </span>
               <p className="mt-1 font-mono font-bold text-sm text-slate-900">{invoice.invoiceNumber}</p>
               <p className="text-gray-400 text-[11px]">Date (تاریخ): {new Date(invoice.invoiceDate).toLocaleDateString()}</p>
@@ -130,16 +166,28 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, typ
           <div className="grid grid-cols-2 gap-4 p-3 bg-slate-50 rounded-lg border border-slate-200 mb-5">
             <div>
               <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider">
-                {isSale ? 'Billed To / Customer (گاہک):' : 'Billed From / Supplier (سپلائر):'}
+                {isSale
+                  ? 'Billed To / Customer (گاہک):'
+                  : isCommission
+                    ? 'Received From / Supplier (سپلائر / بیوپاری):'
+                    : 'Billed From / Supplier (سپلائر):'}
               </span>
               <h3 className="text-sm font-bold text-slate-900 mt-0.5">{party?.name || 'Walk-in / Cash Party'}</h3>
               {party?.phone && <p className="text-slate-600 text-[11px]">Phone (فون): {party.phone}</p>}
               {party?.address && <p className="text-slate-600 text-[11px]">Address (پتہ): {party.address}</p>}
             </div>
             <div className="text-right">
-              <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider">Payment Details (ادائیگی):</span>
-              <p className="text-xs font-bold text-slate-800 mt-0.5">Method (طریقہ): {invoice.paymentMethod}</p>
-              {invoice.notes && <p className="text-[11px] text-gray-400 italic mt-1">Note (نوٹ): {invoice.notes}</p>}
+              <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider">
+                {isCommission ? 'Consignment Terms (کمیشن تفصیل):' : 'Payment Details (ادائیگی):'}
+              </span>
+              {isCommission ? (
+                <p className="text-xs font-bold text-emerald-800 mt-0.5">
+                  Commission Rate (کمیشن): {invoice.commissionPercentage || '—'}%
+                </p>
+              ) : (
+                <p className="text-xs font-bold text-slate-800 mt-0.5">Method (طریقہ): {invoice.paymentMethod}</p>
+              )}
+              {invoice.notes && <p className="text-[11px] text-gray-500 italic mt-1">Note (نوٹ): {invoice.notes}</p>}
             </div>
           </div>
 
@@ -151,9 +199,9 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, typ
                 <th className="py-2 px-2">Commodity Item (جنس)</th>
                 <th className="py-2 px-2 text-center">Unit (اکائی)</th>
                 <th className="py-2 px-2 text-right">Quantity (وزن / مقدار)</th>
-                <th className="py-2 px-2 text-right">Rate (نرخ)</th>
-                <th className="py-2 px-2 text-right">Discount (رعایت)</th>
-                <th className="py-2 px-2 text-right">Total (رقم)</th>
+                <th className="py-2 px-2 text-right">{isCommission ? 'Deal Rate (نرخ)' : 'Rate (نرخ)'}</th>
+                {!isCommission && <th className="py-2 px-2 text-right">Discount (رعایت)</th>}
+                <th className="py-2 px-2 text-right">{isCommission ? 'Deal Value (رقم)' : 'Total (رقم)'}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
@@ -161,26 +209,37 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, typ
                 <tr key={it.id || idx}>
                   <td className="py-2 px-2 text-center font-mono text-gray-400">{idx + 1}</td>
                   <td className="py-2 px-2 font-bold text-slate-900">
-                    {it.item?.name || 'Commodity Item'}
-                    {it.ownershipType === 'CONSIGNMENT' && (
-                      <span className="ml-1 text-[9px] font-semibold text-amber-700 bg-amber-100 px-1 py-0.2 rounded">
-                        Commission
-                      </span>
-                    )}
+                    <div>
+                      {it.item?.name || 'Commodity Item'}
+                      {(it.ownershipType === 'CONSIGNMENT' || isCommission) && (
+                        <span className="ml-1 text-[9px] font-semibold text-amber-700 bg-amber-100 px-1 py-0.2 rounded">
+                          Commission
+                        </span>
+                      )}
+                    </div>
+                    {it.notes && <div className="text-[10px] font-normal text-slate-500 mt-0.5">{it.notes}</div>}
                   </td>
                   <td className="py-2 px-2 text-center text-slate-600">{it.enteredUnitName || 'KG'}</td>
                   <td className="py-2 px-2 text-right font-mono font-medium">
-                    <div>{parseFloat(it.enteredQuantity || '0').toFixed(2)}</div>
+                    <div>{parseFloat(it.enteredQuantity || '0').toFixed(3).replace(/\.?0+$/, '') || '0'}</div>
                     {it.baseQuantity && it.enteredUnitName && it.baseUnitName && it.enteredUnitName !== it.baseUnitName && (
                       <div className="text-[10px] text-slate-500">
                         ({parseFloat(it.baseQuantity).toFixed(2)} {it.baseUnitName})
                       </div>
                     )}
                   </td>
-                  <td className="py-2 px-2 text-right font-mono font-medium">{it.ratePerEnteredUnit || '0.00'}</td>
-                  <td className="py-2 px-2 text-right font-mono text-gray-400">{it.discountAmount || '0.00'}</td>
+                  <td className="py-2 px-2 text-right font-mono font-medium">
+                    {isCommission && !(parseFloat(it.ratePerEnteredUnit || '0') > 0)
+                      ? '—'
+                      : parseFloat(it.ratePerEnteredUnit || '0').toFixed(2)}
+                  </td>
+                  {!isCommission && (
+                    <td className="py-2 px-2 text-right font-mono text-gray-400">{it.discountAmount || '0.00'}</td>
+                  )}
                   <td className="py-2 px-2 text-right font-mono font-bold text-slate-900">
-                    {it.netAmount || it.landedCost || '0.00'}
+                    {isCommission && !(parseFloat(it.netAmount || '0') > 0)
+                      ? '—'
+                      : parseFloat(it.netAmount || it.landedCost || '0').toFixed(2)}
                   </td>
                 </tr>
               ))}
@@ -195,22 +254,29 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, typ
                   (acc, it) => acc + (parseFloat(it.netAmount || it.landedCost || '0') || 0),
                   0
                 );
-                const expenseMatches = invoice.notes
+                const explicitExtras = invoice.extraCharges || [];
+                const expenseMatches = explicitExtras.length === 0 && invoice.notes
                   ? Array.from(
                       invoice.notes.matchAll(
                         /(Bardana|Commission|Tulai|Rerhi Kiraya|Loading|Other Expense|Extra Charges|Extra)(?:\s*\(([^)]+)\))?:\s*Rs\.([\d.]+)/g
                       )
                     )
                   : [];
-                const hasExpenses = expenseMatches.length > 0;
+                const hasExpenses = explicitExtras.length > 0 || expenseMatches.length > 0;
                 return (
                   <>
-                    {hasExpenses && (
+                    {(hasExpenses || isCommission) && itemsSum > 0 && (
                       <div className="flex justify-between text-slate-600">
-                        <span>Items Subtotal:</span>
+                        <span>{isCommission ? 'Items Deal Value:' : 'Items Subtotal:'}</span>
                         <span className="font-mono">Rs. {itemsSum.toFixed(2)}</span>
                       </div>
                     )}
+                    {explicitExtras.map((ec, i) => (
+                      <div key={`ex-${i}`} className="flex justify-between text-slate-600">
+                        <span>+ {ec.label}:</span>
+                        <span className="font-mono">Rs. {parseFloat(ec.amount || '0').toFixed(2)}</span>
+                      </div>
+                    ))}
                     {expenseMatches.map((m, i) => {
                       const label = m[1] === 'Extra' && m[2] ? m[2] : `${m[1]}${m[2] ? ` (${m[2]})` : ''}`;
                       return (
@@ -220,7 +286,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, typ
                         </div>
                       );
                     })}
-                    {!hasExpenses && invoice.grossAmount && (
+                    {!hasExpenses && !isCommission && invoice.grossAmount && (
                       <div className="flex justify-between text-slate-600">
                         <span>Gross Total:</span>
                         <span className="font-mono">Rs. {invoice.grossAmount}</span>
@@ -236,17 +302,21 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, typ
                 </div>
               )}
               <div className="flex justify-between text-sm font-black text-slate-900 border-t border-slate-300 pt-1">
-                <span>Net Payable (میزان):</span>
-                <span className="font-mono">Rs. {netTotal || '0.00'}</span>
+                <span>{isCommission ? 'Estimated Total (میزان):' : 'Net Payable (میزان):'}</span>
+                <span className="font-mono">Rs. {parseFloat(netTotal || '0').toFixed(2)}</span>
               </div>
-              <div className="flex justify-between text-slate-600">
-                <span>Paid Amount (وصول / ادا شدہ):</span>
-                <span className="font-mono text-emerald-700 font-bold">Rs. {invoice.paidAmount || '0.00'}</span>
-              </div>
-              <div className="flex justify-between font-bold text-slate-900 border-t border-slate-200 pt-1">
-                <span>Remaining Balance (باقی رقم):</span>
-                <span className="font-mono text-rose-700 font-bold">Rs. {invoice.remainingBalance || '0.00'}</span>
-              </div>
+              {!isCommission && (
+                <>
+                  <div className="flex justify-between text-slate-600">
+                    <span>Paid Amount (وصول / ادا شدہ):</span>
+                    <span className="font-mono text-emerald-700 font-bold">Rs. {invoice.paidAmount || '0.00'}</span>
+                  </div>
+                  <div className="flex justify-between font-bold text-slate-900 border-t border-slate-200 pt-1">
+                    <span>Remaining Balance (باقی رقم):</span>
+                    <span className="font-mono text-rose-700 font-bold">Rs. {invoice.remainingBalance || '0.00'}</span>
+                  </div>
+                </>
+              )}
             </div>
           </div>
 
@@ -258,7 +328,11 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, typ
             </div>
             <div>
               <div className="border-b border-slate-400 w-44 mx-auto mb-1"></div>
-              <span>Customer / Receiver (دستخط وصول کنندہ)</span>
+              <span>
+                {isCommission
+                  ? 'Supplier / Broker (دستخط سپلائر)'
+                  : 'Customer / Receiver (دستخط وصول کنندہ)'}
+              </span>
             </div>
           </div>
         </div>
