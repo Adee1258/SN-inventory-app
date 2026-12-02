@@ -36,6 +36,9 @@ interface DashboardMetrics {
     ownStockValuation: string;
     consignmentStockBaseQty: string;
     totalPhysicalBaseQty: string;
+    ownStockBags?: string;
+    consignmentStockBags?: string;
+    totalPhysicalBags?: string;
   };
   receivables: { totalCustomerReceivables: string };
   payables: {
@@ -234,7 +237,11 @@ export const DashboardPage: React.FC = () => {
             <StatCard
               label="امانت / کمیشن مال"
               value={metrics.inventory.consignmentStockBaseQty}
-              sub="کمیشن اسٹاک"
+              sub={
+                parseFloat(metrics.inventory.consignmentStockBags || '0') > 0
+                  ? `باقی تعداد: ${parseFloat(metrics.inventory.consignmentStockBags || '0')}`
+                  : 'کمیشن اسٹاک'
+              }
               sub2="سپلائر کی ملکیت"
               icon={Package}
               gradient="from-teal-500 to-emerald-600"
@@ -343,6 +350,9 @@ export const DashboardPage: React.FC = () => {
                   <div className="text-xl font-bold text-brand-400 font-mono">
                     {metrics.inventory.ownStockBaseQty}
                     <span className="text-xs text-gray-500 mr-1">کلوگرام</span>
+                    {parseFloat(metrics.inventory.ownStockBags || '0') > 0 && (
+                      <span className="text-xs text-gray-600 mr-2">({parseFloat(metrics.inventory.ownStockBags || '0')} تعداد)</span>
+                    )}
                   </div>
                   <div className="text-xs text-gray-500 mt-1">
                     مالیت:&nbsp;
@@ -360,6 +370,9 @@ export const DashboardPage: React.FC = () => {
                   <div className="text-xl font-bold text-amber-400 font-mono">
                     {metrics.inventory.consignmentStockBaseQty}
                     <span className="text-xs text-gray-500 mr-1">کلوگرام</span>
+                    {parseFloat(metrics.inventory.consignmentStockBags || '0') > 0 && (
+                      <span className="text-xs text-gray-600 mr-2">({parseFloat(metrics.inventory.consignmentStockBags || '0')} تعداد)</span>
+                    )}
                   </div>
                   <div className="text-xs text-gray-400 mt-1">
                     فروخت پر بیوپاری کو ادائیگی واجب ہوگی

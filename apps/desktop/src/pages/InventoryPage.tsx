@@ -12,9 +12,12 @@ interface InventorySummaryItem {
   totalPhysicalBaseQty: string;
   ownStockBaseQty: string;
   consignmentStockBaseQty: string;
+  totalPhysicalBags?: string;
+  ownStockBags?: string;
+  consignmentStockBags?: string;
   ownStockValuation: string;
   activeBatchCount: number;
-  supplierConsignmentBreakdown: Array<{ supplierId: string; supplierName: string; baseQty: string }>;
+  supplierConsignmentBreakdown: Array<{ supplierId: string; supplierName: string; baseQty: string; bagsQty?: string }>;
 }
 
 interface StockBatch {
@@ -26,6 +29,8 @@ interface StockBatch {
   initialBaseQty: string;
   remainingBaseQty: string;
   baseUnitName: string;
+  initialBags?: string;
+  remainingBags?: string;
   unitCost: string;
   status: string;
   item: { name: string; code: string };
@@ -128,6 +133,8 @@ export const InventoryPage: React.FC = () => {
   /* ── Summary stats ── */
   const totalOwn = summary.reduce((a, s) => a + parseFloat(s.ownStockBaseQty || '0'), 0);
   const totalConsignment = summary.reduce((a, s) => a + parseFloat(s.consignmentStockBaseQty || '0'), 0);
+  const totalOwnBags = summary.reduce((a, s) => a + parseFloat(s.ownStockBags || '0'), 0);
+  const totalConsignmentBags = summary.reduce((a, s) => a + parseFloat(s.consignmentStockBags || '0'), 0);
   const totalValuation = summary.reduce((a, s) => a + parseFloat(s.ownStockValuation || '0'), 0);
 
   return (
@@ -180,6 +187,9 @@ export const InventoryPage: React.FC = () => {
             <div className="font-bold text-base text-brand-400">
               <span className="font-mono" dir="ltr">{totalOwn.toFixed(2)}</span> کلوگرام
             </div>
+            {totalOwnBags > 0 && (
+              <div className="text-[11px] text-gray-500 font-mono">تعداد: {totalOwnBags}</div>
+            )}
           </div>
         </div>
         <div className="card p-4 flex items-center gap-3">
@@ -191,6 +201,9 @@ export const InventoryPage: React.FC = () => {
             <div className="font-bold text-base text-amber-400">
               <span className="font-mono" dir="ltr">{totalConsignment.toFixed(2)}</span> کلوگرام
             </div>
+            {totalConsignmentBags > 0 && (
+              <div className="text-[11px] text-gray-500 font-mono">تعداد: {totalConsignmentBags}</div>
+            )}
           </div>
         </div>
         <div className="card p-4 flex items-center gap-3">
@@ -260,14 +273,19 @@ export const InventoryPage: React.FC = () => {
                 <th className="table-th text-left text-brand-400">ذاتی مال</th>
                 <th className="table-th text-left text-brand-400">مالیت</th>
                 <th className="table-th text-amber-400 text-left">کمیشن مال</th>
+                <th className="table-th text-center">تعداد (کل / اپنا / کمیشن)</th>
                 <th className="table-th text-center">بیچز</th>
                 <th className="table-th text-center w-16">عمل</th>
               </tr>
             </thead>
             <tbody>
               {filteredSummary.length === 0 ? (
-                <tr><td colSpan={8} className="table-td text-center text-gray-400 italic py-8">اسٹاک کا کوئی ریکارڈ موجود نہیں ہے۔</td></tr>
-              ) : filteredSummary.map((item) => (
+                <tr><td colSpan={9} className="table-td text-center text-gray-400 italic py-8">اسٹاک کا کوئی ریکارڈ موجود نہیں ہے۔</td></tr>
+              ) : filteredSummary.map((item) => {
+                const totBags = parseFloat(item.totalPhysicalBags || '0');
+                const ownBags = parseFloat(item.ownStockBags || '0');
+                const consBags = parseFloat(item.consignmentStockBags || '0');
+                return (
                 <tr key={item.itemId} className="table-row">
                   <td className="table-td">
                     <div className="font-medium text-gray-800">{item.itemName}</div>
@@ -291,6 +309,19 @@ export const InventoryPage: React.FC = () => {
                     {item.consignmentStockBaseQty}
                     <span className="text-[10px] text-gray-400 mr-1">{item.baseUnit}</span>
                   </td>
+                  <td className="table-td text-center font-mono text-xs">
+                    {totBags > 0 ? (
+                      <div className="inline-flex items-center gap-1 bg-gray-50 border border-gray-200 rounded px-2 py-0.5">
+                        <strong className="text-gray-900">{totBags}</strong>
+                        <span className="text-gray-300">|</span>
+                        <span className="text-brand-600">{ownBags}</span>
+                        <span className="text-gray-300">/</span>
+                        <span className="text-amber-600">{consBags}</span>
+                      </div>
+                    ) : (
+                      <span className="text-gray-300">—</span>
+                    )}
+                  </td>
                   <td className="table-td text-center">
                     <span className="badge-blue">{item.activeBatchCount}</span>
                   </td>
@@ -309,7 +340,8 @@ export const InventoryPage: React.FC = () => {
                     )}
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -328,14 +360,18 @@ export const InventoryPage: React.FC = () => {
                 <th className="table-th">تاریخ وصولی</th>
                 <th className="table-th text-left">ابتدائی مقدار</th>
                 <th className="table-th text-left">باقی مقدار</th>
+                <th className="table-th text-center">تعداد (آیا / باقی)</th>
                 <th className="table-th text-left">فی اکائی لاگت</th>
                 <th className="table-th text-center">حالت</th>
               </tr>
             </thead>
             <tbody>
               {filteredBatches.length === 0 ? (
-                <tr><td colSpan={9} className="table-td text-center text-gray-400 italic py-8">کوئی بیچ موجود نہیں ہے۔</td></tr>
-              ) : filteredBatches.map((b) => (
+                <tr><td colSpan={10} className="table-td text-center text-gray-400 italic py-8">کوئی بیچ موجود نہیں ہے۔</td></tr>
+              ) : filteredBatches.map((b) => {
+                const initBags = parseFloat(b.initialBags || '0');
+                const remBags = parseFloat(b.remainingBags || '0');
+                return (
                 <tr key={b.id} className="table-row">
                   <td className="table-td font-mono font-bold text-brand-400 text-[11px]" dir="ltr">{b.batchNumber}</td>
                   <td className="table-td text-gray-800 font-medium">{b.item?.name}</td>
@@ -356,6 +392,15 @@ export const InventoryPage: React.FC = () => {
                   <td className="table-td text-left font-mono font-bold text-gray-900">
                     {b.remainingBaseQty} <span className="text-gray-400 text-[10px]">{b.baseUnitName}</span>
                   </td>
+                  <td className="table-td text-center font-mono text-xs">
+                    {initBags > 0 ? (
+                      <span className="inline-flex items-center gap-1 bg-amber-50 border border-amber-200 text-amber-800 rounded px-2 py-0.5 font-semibold">
+                        {remBags} / {initBags}
+                      </span>
+                    ) : (
+                      <span className="text-gray-300">—</span>
+                    )}
+                  </td>
                   <td className="table-td text-left font-mono text-sky-400" dir="ltr">
                     {b.ownershipType === 'OWN' ? `Rs. ${b.unitCost}` : '—'}
                   </td>
@@ -366,7 +411,8 @@ export const InventoryPage: React.FC = () => {
                     </span>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>

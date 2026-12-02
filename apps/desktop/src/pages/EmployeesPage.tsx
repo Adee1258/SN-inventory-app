@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { api } from '../api/client.js';
 import { ConfirmModal, type ConfirmDialogState } from '../components/common/ConfirmModal.js';
+import { DecimalInput } from '../components/common/DecimalInput.js';
 
 interface EmployeeAdvanceItem {
   id: string;
@@ -500,9 +501,7 @@ export const EmployeesPage: React.FC = () => {
                 </div>
                 <div>
                   <label className="form-label text-xs font-semibold text-gray-700">ماہانہ تنخواہ (روپے) *</label>
-                  <input
-                    type="number"
-                    step="any"
+                  <DecimalInput
                     required
                     value={salary}
                     onChange={(e) => setSalary(e.target.value)}
@@ -513,9 +512,8 @@ export const EmployeesPage: React.FC = () => {
                   <label className="form-label text-xs font-semibold text-gray-700">
                     سابقہ بقایا / پرانا ایڈوانس (روپے)
                   </label>
-                  <input
-                    type="number"
-                    step="any"
+                  <DecimalInput
+                    allowNegative
                     value={openingBalance}
                     onChange={(e) => setOpeningBalance(e.target.value)}
                     placeholder="0.00"
@@ -629,9 +627,7 @@ export const EmployeesPage: React.FC = () => {
 
               <div>
                 <label className="form-label text-xs font-semibold text-gray-700">رقم (روپے) *</label>
-                <input
-                  type="number"
-                  step="any"
+                <DecimalInput
                   required
                   placeholder="مثلاً 5000"
                   value={advanceAmount}

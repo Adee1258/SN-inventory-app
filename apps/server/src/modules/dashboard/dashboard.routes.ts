@@ -53,14 +53,19 @@ router.get('/metrics', async (_req: Request, res: Response) => {
   let ownStockBaseQty = new Decimal(0);
   let ownStockValuation = new Decimal(0);
   let consignmentStockBaseQty = new Decimal(0);
+  let ownStockBags = new Decimal(0);
+  let consignmentStockBags = new Decimal(0);
 
   for (const b of activeBatches) {
     const rem = toQuantity(b.remainingBaseQty.toString());
+    const remBags = toQuantity((b.remainingBags ?? 0).toString());
     if (b.ownershipType === 'OWN') {
       ownStockBaseQty = ownStockBaseQty.plus(rem);
+      ownStockBags = ownStockBags.plus(remBags);
       ownStockValuation = ownStockValuation.plus(rem.times(toMoney(b.unitCost.toString())));
     } else {
       consignmentStockBaseQty = consignmentStockBaseQty.plus(rem);
+      consignmentStockBags = consignmentStockBags.plus(remBags);
     }
   }
 
@@ -128,6 +133,9 @@ router.get('/metrics', async (_req: Request, res: Response) => {
         ownStockValuation: formatMoney(ownStockValuation),
         consignmentStockBaseQty: formatQuantity(consignmentStockBaseQty),
         totalPhysicalBaseQty: formatQuantity(ownStockBaseQty.plus(consignmentStockBaseQty)),
+        ownStockBags: formatQuantity(ownStockBags),
+        consignmentStockBags: formatQuantity(consignmentStockBags),
+        totalPhysicalBags: formatQuantity(ownStockBags.plus(consignmentStockBags)),
       },
       receivables: {
         totalCustomerReceivables: formatMoney(totalReceivables),

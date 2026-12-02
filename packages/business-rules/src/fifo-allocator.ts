@@ -8,6 +8,8 @@ export interface EligibleBatchInput {
   supplierId?: number | null;
   receivedDate: string | Date;
   remainingBaseQty: Decimal.Value;
+  initialBags?: Decimal.Value;
+  remainingBags?: Decimal.Value;
   unitCost: Decimal.Value; // Landed cost for OWN, 0 for CONSIGNMENT
 }
 
@@ -15,14 +17,17 @@ export interface FifoAllocationLine {
   batchId: number;
   batchNumber: string;
   allocatedBaseQty: string;
+  allocatedBags: string;
   unitCost: string;
   totalCost: string;
   newRemainingBaseQty: string;
+  newRemainingBags: string;
   isExhausted: boolean;
 }
 
 export interface FifoAllocationResult {
   totalAllocatedBaseQty: string;
+  totalAllocatedBags: string;
   totalCogs: string; // Zero for CONSIGNMENT
   allocations: FifoAllocationLine[];
 }
@@ -36,13 +41,16 @@ export function allocateFifo(
   batches: EligibleBatchInput[],
   requestedBaseQty: Decimal.Value,
   expectedOwnership: StockOwnershipType,
-  expectedSupplierId?: number | null
+  expectedSupplierId?: number | null,
+  requestedBags?: Decimal.Value
 ): FifoAllocationResult {
   const reqQtyDec = toQuantity(requestedBaseQty);
+  const reqBagsDec = requestedBags !== undefined && requestedBags !== '' ? toQuantity(requestedBags) : new Decimal(0);
 
-  if (reqQtyDec.isZero()) {
+  if (reqQtyDec.isZero() && reqBagsDec.isZero()) {
     return {
       totalAllocatedBaseQty: '0.000000',
+      totalAllocatedBags: '0.000000',
       totalCogs: '0.0000',
       allocations: [],
     };
@@ -50,6 +58,9 @@ export function allocateFifo(
 
   if (reqQtyDec.isNegative()) {
     throw new Error(`Requested allocation quantity cannot be negative: ${requestedBaseQty}`);
+  }
+  if (reqBagsDec.isNegative()) {
+    throw new Error(`Requested allocation bags cannot be negative: ${requestedBags}`);
   }
 
   // Filter batches matching exact ownership and supplier restriction
@@ -85,11 +96,28 @@ export function allocateFifo(
     );
   }
 
+  const anyBatchTracksBags = eligible.some((b) =>
+    toQuantity(b.initialBags ?? b.remainingBags ?? 0).greaterThan(0)
+  );
+  const totalAvailableBags = eligible.reduce(
+    (acc, b) => acc.plus(toQuantity(b.remainingBags ?? 0)),
+    new Decimal(0)
+  );
+
+  if (reqBagsDec.greaterThan(0) && anyBatchTracksBags && totalAvailableBags.lessThan(reqBagsDec)) {
+    throw new Error(
+      `INSUFFICIENT_BAGS: اسٹاک میں اتنی تعداد موجود نہیں ہے — مطلوب: ${parseFloat(
+        formatQuantity(reqBagsDec)
+      )}, دستیاب: ${parseFloat(formatQuantity(totalAvailableBags))}`
+    );
+  }
+
   let qtyRemainingToAllocate = reqQtyDec;
   let accumulatedCogs = new Decimal(0);
   const allocations: FifoAllocationLine[] = [];
 
   for (const batch of eligible) {
+    if (qtyRemainingToAllocate.isZero()) break;
     const batchRemaining = toQuantity(batch.remainingBaseQty);
     if (batchRemaining.isZero() || batchRemaining.isNegative()) continue;
 
@@ -114,23 +142,79 @@ export function allocateFifo(
     accumulatedCogs = accumulatedCogs.plus(lineCost);
     qtyRemainingToAllocate = qtyRemainingToAllocate.minus(takeQty);
 
+    const batchRemBags = toQuantity(batch.remainingBags ?? 0);
+
     allocations.push({
       batchId: batch.id,
       batchNumber: batch.batchNumber,
       allocatedBaseQty: formatQuantity(takeQty),
+      allocatedBags: '0.000000',
       unitCost: formatMoney(unitCostDec),
       totalCost: formatMoney(lineCost),
       newRemainingBaseQty: formatQuantity(newRemaining),
+      newRemainingBags: formatQuantity(batchRemBags),
       isExhausted,
     });
+  }
 
-    if (qtyRemainingToAllocate.isZero()) {
-      break;
+  // Allocate bags in deterministic FIFO order
+  let bagsRemainingToAllocate = anyBatchTracksBags ? reqBagsDec : new Decimal(0);
+  let totalAllocatedBagsDec = new Decimal(0);
+  const allocatedBatchIds = new Set<number>();
+
+  for (const alloc of allocations) {
+    allocatedBatchIds.add(alloc.batchId);
+    if (bagsRemainingToAllocate.isZero()) continue;
+    const batch = eligible.find((b) => b.id === alloc.batchId);
+    if (!batch) continue;
+    const batchRemBags = toQuantity(batch.remainingBags ?? 0);
+    if (batchRemBags.isZero() || batchRemBags.isNegative()) continue;
+
+    const takeBags = batchRemBags.lessThanOrEqualTo(bagsRemainingToAllocate)
+      ? batchRemBags
+      : bagsRemainingToAllocate;
+    const newRemBags = batchRemBags.minus(takeBags);
+
+    alloc.allocatedBags = formatQuantity(takeBags);
+    alloc.newRemainingBags = formatQuantity(newRemBags);
+    bagsRemainingToAllocate = bagsRemainingToAllocate.minus(takeBags);
+    totalAllocatedBagsDec = totalAllocatedBagsDec.plus(takeBags);
+  }
+
+  // If weight was satisfied by earlier batch(es) but bags span into subsequent eligible batch(es)
+  if (bagsRemainingToAllocate.greaterThan(0)) {
+    for (const batch of eligible) {
+      if (bagsRemainingToAllocate.isZero()) break;
+      if (allocatedBatchIds.has(batch.id)) continue;
+      const batchRemBags = toQuantity(batch.remainingBags ?? 0);
+      if (batchRemBags.isZero() || batchRemBags.isNegative()) continue;
+
+      const takeBags = batchRemBags.lessThanOrEqualTo(bagsRemainingToAllocate)
+        ? batchRemBags
+        : bagsRemainingToAllocate;
+      const newRemBags = batchRemBags.minus(takeBags);
+      const batchRemQty = toQuantity(batch.remainingBaseQty);
+
+      allocations.push({
+        batchId: batch.id,
+        batchNumber: batch.batchNumber,
+        allocatedBaseQty: '0.000000',
+        allocatedBags: formatQuantity(takeBags),
+        unitCost: formatMoney(toMoney(batch.unitCost)),
+        totalCost: '0.0000',
+        newRemainingBaseQty: formatQuantity(batchRemQty),
+        newRemainingBags: formatQuantity(newRemBags),
+        isExhausted: batchRemQty.isZero(),
+      });
+
+      bagsRemainingToAllocate = bagsRemainingToAllocate.minus(takeBags);
+      totalAllocatedBagsDec = totalAllocatedBagsDec.plus(takeBags);
     }
   }
 
   return {
     totalAllocatedBaseQty: formatQuantity(reqQtyDec),
+    totalAllocatedBags: formatQuantity(totalAllocatedBagsDec),
     totalCogs: formatMoney(accumulatedCogs),
     allocations,
   };

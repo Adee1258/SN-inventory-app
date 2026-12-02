@@ -113,6 +113,7 @@ router.post('/receipts', requireOwnerAuth, async (req: Request, res: Response) =
 
       const conversion = calculateBaseQuantity(line.enteredQuantity, multiplier, item.baseUnit.name);
       const baseQtyDec = toQuantity(conversion.baseQuantity);
+      const bagsDec = toQuantity(line.bags || '0');
       const batchNumber = line.batchNumber || `CONS-${supplier.code}-${Date.now()}`;
 
       await tx.consignmentReceiptItem.create({
@@ -124,6 +125,7 @@ router.post('/receipts', requireOwnerAuth, async (req: Request, res: Response) =
           conversionFactorSnap: new Decimal(conversion.multiplierToBase),
           baseQuantity: baseQtyDec,
           baseUnitName: conversion.baseUnit,
+          bags: bagsDec,
           referenceRate: line.referenceRate ? toMoney(line.referenceRate) : null,
           batchNumber,
           notes: line.notes,
@@ -144,6 +146,8 @@ router.post('/receipts', requireOwnerAuth, async (req: Request, res: Response) =
           initialBaseQty: baseQtyDec,
           remainingBaseQty: baseQtyDec,
           baseUnitName: conversion.baseUnit,
+          initialBags: bagsDec,
+          remainingBags: bagsDec,
           unitCost: new Decimal(0),
           referenceValuation: line.referenceRate ? toMoney(line.referenceRate) : null,
           status: 'ACTIVE',
@@ -162,6 +166,7 @@ router.post('/receipts', requireOwnerAuth, async (req: Request, res: Response) =
           conversionFactorSnap: new Decimal(conversion.multiplierToBase),
           baseQuantity: baseQtyDec,
           baseUnitName: conversion.baseUnit,
+          bags: bagsDec,
           referenceType: 'CONSIGNMENT_RECEIPT',
           referenceId: receipt.id,
           referenceNumber: receipt.receiptNumber,
@@ -861,8 +866,12 @@ router.post('/returns', requireOwnerAuth, async (req: Request, res: Response) =>
       }
 
       const returnQty = toQuantity(item.baseQuantity);
+      const returnBags = toQuantity(item.bags || '0');
       if (new Decimal(batch.remainingBaseQty).lessThan(returnQty)) {
         throw new Error(`Insufficient quantity in batch ${batch.batchNumber} to return. Available: ${batch.remainingBaseQty}, Requested: ${returnQty}`);
+      }
+      if (returnBags.greaterThan(0) && new Decimal(batch.initialBags).greaterThan(0) && new Decimal(batch.remainingBags).lessThan(returnBags)) {
+        throw new Error(`Insufficient bags in batch ${batch.batchNumber} to return. Available: ${batch.remainingBags}, Requested: ${returnBags}`);
       }
 
       await tx.consignmentReturnItem.create({
@@ -870,14 +879,17 @@ router.post('/returns', requireOwnerAuth, async (req: Request, res: Response) =>
           consignmentReturnId: consignmentReturn.id,
           batchId: batch.id,
           baseQuantity: returnQty,
+          bags: returnBags,
         },
       });
 
       const newRemaining = new Decimal(batch.remainingBaseQty).minus(returnQty);
+      const newRemainingBags = Decimal.max(0, new Decimal(batch.remainingBags).minus(returnBags));
       await tx.stockBatch.update({
         where: { id: batch.id },
         data: {
           remainingBaseQty: newRemaining,
+          remainingBags: newRemainingBags,
           status: newRemaining.equals(0) ? 'EXHAUSTED' : 'ACTIVE',
         },
       });
@@ -894,6 +906,7 @@ router.post('/returns', requireOwnerAuth, async (req: Request, res: Response) =>
           conversionFactorSnap: new Decimal(1),
           baseQuantity: returnQty,
           baseUnitName: 'KG',
+          bags: returnBags,
           referenceType: 'CONSIGNMENT_RETURN',
           referenceId: consignmentReturn.id,
           referenceNumber: returnNumber,
@@ -1070,6 +1083,9 @@ router.get('/supplier-dashboard', async (_req: Request, res: Response) => {
       totalReceived: Decimal;
       totalRemaining: Decimal;
       totalSold: Decimal;
+      totalReceivedBags: Decimal;
+      totalRemainingBags: Decimal;
+      totalSoldBags: Decimal;
       totalReferenceValue: Decimal;
       batchUnit: string;
     }> = {};
@@ -1084,6 +1100,9 @@ router.get('/supplier-dashboard', async (_req: Request, res: Response) => {
           totalReceived: new Decimal(0),
           totalRemaining: new Decimal(0),
           totalSold: new Decimal(0),
+          totalReceivedBags: new Decimal(0),
+          totalRemainingBags: new Decimal(0),
+          totalSoldBags: new Decimal(0),
           totalReferenceValue: new Decimal(0),
           batchUnit: batch.baseUnitName,
         };
@@ -1092,6 +1111,13 @@ router.get('/supplier-dashboard', async (_req: Request, res: Response) => {
       itemMap[key].totalRemaining = itemMap[key].totalRemaining.plus(batch.remainingBaseQty);
       itemMap[key].totalSold = itemMap[key].totalSold.plus(
         new Decimal(batch.initialBaseQty).minus(batch.remainingBaseQty)
+      );
+      const initBags = new Decimal(batch.initialBags || 0);
+      const remBags = new Decimal(batch.remainingBags || 0);
+      itemMap[key].totalReceivedBags = itemMap[key].totalReceivedBags.plus(initBags);
+      itemMap[key].totalRemainingBags = itemMap[key].totalRemainingBags.plus(remBags);
+      itemMap[key].totalSoldBags = itemMap[key].totalSoldBags.plus(
+        Decimal.max(0, initBags.minus(remBags))
       );
       if (batch.referenceValuation) {
         itemMap[key].totalReferenceValue = itemMap[key].totalReferenceValue.plus(batch.referenceValuation);
@@ -1165,6 +1191,9 @@ router.get('/supplier-dashboard', async (_req: Request, res: Response) => {
           totalReceived: it.totalReceived.toFixed(3),
           totalSold: it.totalSold.toFixed(3),
           totalRemaining: it.totalRemaining.toFixed(3),
+          totalReceivedBags: it.totalReceivedBags.toFixed(3),
+          totalSoldBags: it.totalSoldBags.toFixed(3),
+          totalRemainingBags: it.totalRemainingBags.toFixed(3),
           referenceRate: avgRefRate.toFixed(2),
           totalReferenceValue: it.totalReferenceValue.toFixed(2),
           unit: it.batchUnit,
@@ -1175,6 +1204,9 @@ router.get('/supplier-dashboard', async (_req: Request, res: Response) => {
     const totalRecQty = items.reduce((acc, i) => acc + parseFloat(i.totalReceived), 0);
     const totalSoldQty = items.reduce((acc, i) => acc + parseFloat(i.totalSold), 0);
     const totalRemQty = items.reduce((acc, i) => acc + parseFloat(i.totalRemaining), 0);
+    const totalRecBags = items.reduce((acc, i) => acc + parseFloat(i.totalReceivedBags), 0);
+    const totalSoldBags = items.reduce((acc, i) => acc + parseFloat(i.totalSoldBags), 0);
+    const totalRemBags = items.reduce((acc, i) => acc + parseFloat(i.totalRemainingBags), 0);
     const totalReferenceVal = items.reduce((acc, i) => acc + parseFloat(i.totalReferenceValue), 0);
 
     // Fetch this supplier's individual consignment receipts (for edit / delete / viewing)
@@ -1207,6 +1239,7 @@ router.get('/supplier-dashboard', async (_req: Request, res: Response) => {
           enteredUnitName: it.enteredUnitName,
           baseQuantity: it.baseQuantity.toString(),
           baseUnitName: it.baseUnitName,
+          bags: it.bags.toString(),
           conversionFactorSnap: it.conversionFactorSnap.toString(),
           referenceRate: it.referenceRate ? it.referenceRate.toString() : '0',
           notes: it.notes,
@@ -1239,6 +1272,9 @@ router.get('/supplier-dashboard', async (_req: Request, res: Response) => {
         totalReceivedQty: totalRecQty.toFixed(3),
         totalSoldQty: totalSoldQty.toFixed(3),
         totalRemainingQty: totalRemQty.toFixed(3),
+        totalReceivedBags: totalRecBags.toFixed(3),
+        totalSoldBags: totalSoldBags.toFixed(3),
+        totalRemainingBags: totalRemBags.toFixed(3),
         totalSoldAmount: totalSoldAmount.toFixed(4),
         totalCommissionEarned: totalCommissionEarned.toFixed(4),
         totalSupplierPayable: totalSupplierPayable.toFixed(4),
@@ -1368,6 +1404,7 @@ interface IntakeLineInput {
   unitName?: string;
   quantity?: string | number;
   enteredQuantity?: string | number;
+  bags?: string | number;
   pricePerUnit?: string | number;
   extraCharges?: string | number;
   extraChargesNote?: string;
@@ -1397,6 +1434,7 @@ router.post('/intake', requireOwnerAuth, async (req: Request, res: Response) => 
         unitName: body.unitName as string | undefined,
         quantity: body.quantity as string | number | undefined,
         enteredQuantity: body.enteredQuantity as string | number | undefined,
+        bags: body.bags as string | number | undefined,
         pricePerUnit: body.pricePerUnit as string | number | undefined,
       }];
 
@@ -1485,6 +1523,7 @@ router.post('/intake', requireOwnerAuth, async (req: Request, res: Response) => 
       enteredUnitName: string;
       baseQuantity: string;
       baseUnitName: string;
+      bags: string;
       ratePerEnteredUnit: string;
       netAmount: string;
       notes: string | null;
@@ -1633,6 +1672,10 @@ router.post('/intake', requireOwnerAuth, async (req: Request, res: Response) => 
       const enteredQtyDec = toQuantity(conversion.enteredQuantity);
       const baseQtyDec = toQuantity(conversion.baseQuantity);
       const factorSnap = new Decimal(conversion.multiplierToBase);
+      const bagsRaw = line.bags !== undefined && line.bags !== '' && parseFloat(String(line.bags)) > 0
+        ? String(line.bags)
+        : '0';
+      const bagsDec = toQuantity(bagsRaw);
 
       // Upsert Commission Agreement for this supplier + item
       const existingAgreement = await tx.commissionAgreement.findFirst({
@@ -1679,6 +1722,7 @@ router.post('/intake', requireOwnerAuth, async (req: Request, res: Response) => 
           conversionFactorSnap: factorSnap,
           baseQuantity: baseQtyDec,
           baseUnitName: conversion.baseUnit,
+          bags: bagsDec,
           referenceRate: refRateDec,
           batchNumber,
           notes: lineNotesText,
@@ -1697,6 +1741,8 @@ router.post('/intake', requireOwnerAuth, async (req: Request, res: Response) => 
           initialBaseQty: baseQtyDec,
           remainingBaseQty: baseQtyDec,
           baseUnitName: conversion.baseUnit,
+          initialBags: bagsDec,
+          remainingBags: bagsDec,
           unitCost: new Decimal(0),
           referenceValuation: refRateDec ? toMoney(refRateDec.times(enteredQtyDec)) : null,
           status: 'ACTIVE',
@@ -1715,6 +1761,7 @@ router.post('/intake', requireOwnerAuth, async (req: Request, res: Response) => 
           conversionFactorSnap: factorSnap,
           baseQuantity: baseQtyDec,
           baseUnitName: conversion.baseUnit,
+          bags: bagsDec,
           referenceType: 'CONSIGNMENT_RECEIPT',
           referenceId: receipt.id,
           referenceNumber: receiptNumber,
@@ -1748,6 +1795,7 @@ router.post('/intake', requireOwnerAuth, async (req: Request, res: Response) => 
         enteredUnitName: unitDisplayName,
         baseQuantity: baseQtyDec.toFixed(3),
         baseUnitName: conversion.baseUnit,
+        bags: bagsDec.toFixed(3),
         ratePerEnteredUnit: refRateDec ? refRateDec.toFixed(2) : '0.00',
         netAmount: lineVal.toFixed(2),
         notes: lineNotesText,
@@ -1785,6 +1833,10 @@ router.post('/intake', requireOwnerAuth, async (req: Request, res: Response) => 
       (acc, it) => acc.plus(it.baseQuantity),
       new Decimal(0)
     );
+    const totalBags = createdItemsSummary.reduce(
+      (acc, it) => acc.plus(it.bags),
+      new Decimal(0)
+    );
     const grandEstimatedTotal = totalItemsEstimatedValue.plus(totalExpensesToDeduct);
 
     return {
@@ -1795,6 +1847,7 @@ router.post('/intake', requireOwnerAuth, async (req: Request, res: Response) => 
       items: createdItemsSummary,
       receiptNumber,
       quantity: totalBaseQty.toFixed(3),
+      totalBags: totalBags.toFixed(3),
       unit: createdItemsSummary[0]?.baseUnitName || 'KG',
       commissionPercentage,
       invoice: {
@@ -1817,6 +1870,7 @@ router.post('/intake', requireOwnerAuth, async (req: Request, res: Response) => 
           enteredUnitName: it.enteredUnitName,
           baseQuantity: it.baseQuantity,
           baseUnitName: it.baseUnitName,
+          bags: it.bags,
           ratePerEnteredUnit: it.ratePerEnteredUnit,
           netAmount: it.netAmount,
           ownershipType: 'CONSIGNMENT',

@@ -25,6 +25,7 @@ import {
 import { api } from '../api/client.js';
 import { InvoiceModal } from '../components/invoices/InvoiceModal.js';
 import { ConfirmModal, type ConfirmDialogState } from '../components/common/ConfirmModal.js';
+import { DecimalInput } from '../components/common/DecimalInput.js';
 
 /* ─── Types ─── */
 interface ItemBase {
@@ -40,11 +41,15 @@ interface ItemBase {
   ownStockRemaining?: string;
   consignmentStockRemaining?: string;
   totalStockRemaining?: string;
+  ownBagsRemaining?: string;
+  consignmentBagsRemaining?: string;
+  totalBagsRemaining?: string;
 }
 
 // Item returned from /inventory/consignment-stock?supplierId=X
 interface CommissionStockItem extends ItemBase {
   totalRemainingBaseQty: string; // formatted e.g. "120.000000"
+  totalRemainingBags?: string;
 }
 
 interface Customer {
@@ -78,6 +83,7 @@ interface RecentSaleRecord {
     id: number;
     enteredQuantity: string;
     enteredUnitName: string;
+    bags?: string;
     ratePerEnteredUnit: string;
     grossAmount: string;
     discountAmount: string;
@@ -440,6 +446,7 @@ export const SalePage: React.FC = () => {
             supplierId: l.ownershipType === 'CONSIGNMENT' ? Number(l.supplierId) : undefined,
             enteredQuantity: unitQty.toFixed(6),
             unitId: Number(l.unitId),
+            bags: l.bags && parseFloat(l.bags) > 0 ? l.bags : '0',
             ratePerEnteredUnit: l.ratePerEnteredUnit,
             discountAmount: l.discountAmount || '0.00',
           };
@@ -686,26 +693,30 @@ export const SalePage: React.FC = () => {
                                   <tr>
                                     <th className="px-3 py-2">#</th>
                                     <th className="px-3 py-2">جنس</th>
-                                    <th className="px-3 py-2">قسم</th>
-                                    <th className="px-3 py-2 text-left">مقدار</th>
-                                    <th className="px-3 py-2">اکائی</th>
-                                    <th className="px-3 py-2 text-left">نرخ</th>
-                                    <th className="px-3 py-2 text-left">رعایت</th>
-                                    <th className="px-3 py-2 text-left">صافی رقم</th>
-                                  </tr>
-                                </thead>
-                                <tbody className="divide-y divide-gray-100">
-                                  {(s.items || []).map((it, i) => (
-                                    <tr key={it.id || i} className="hover:bg-gray-50">
-                                      <td className="px-3 py-2 text-gray-400">{i + 1}</td>
-                                      <td className="px-3 py-2 font-semibold text-gray-800">{it.item?.name ?? '—'}</td>
-                                      <td className="px-3 py-2">
-                                        <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${it.ownershipType === 'CONSIGNMENT' ? 'bg-amber-100 text-amber-700' : 'bg-blue-100 text-blue-700'}`}>
-                                          {it.ownershipType === 'CONSIGNMENT' ? 'کمیشن' : 'اپنا مال'}
-                                        </span>
-                                      </td>
-                                      <td className="px-3 py-2 text-left font-mono">{it.enteredQuantity}</td>
-                                      <td className="px-3 py-2 text-gray-500">{it.enteredUnitName}</td>
+                                      <th className="px-3 py-2">قسم</th>
+                                      <th className="px-3 py-2 text-left">مقدار</th>
+                                      <th className="px-3 py-2">اکائی</th>
+                                      <th className="px-3 py-2 text-center">تعداد</th>
+                                      <th className="px-3 py-2 text-left">نرخ</th>
+                                      <th className="px-3 py-2 text-left">رعایت</th>
+                                      <th className="px-3 py-2 text-left">صافی رقم</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody className="divide-y divide-gray-100">
+                                    {(s.items || []).map((it, i) => (
+                                      <tr key={it.id || i} className="hover:bg-gray-50">
+                                        <td className="px-3 py-2 text-gray-400">{i + 1}</td>
+                                        <td className="px-3 py-2 font-semibold text-gray-800">{it.item?.name ?? '—'}</td>
+                                        <td className="px-3 py-2">
+                                          <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${it.ownershipType === 'CONSIGNMENT' ? 'bg-amber-100 text-amber-700' : 'bg-blue-100 text-blue-700'}`}>
+                                            {it.ownershipType === 'CONSIGNMENT' ? 'کمیشن' : 'اپنا مال'}
+                                          </span>
+                                        </td>
+                                        <td className="px-3 py-2 text-left font-mono">{it.enteredQuantity}</td>
+                                        <td className="px-3 py-2 text-gray-500">{it.enteredUnitName}</td>
+                                        <td className="px-3 py-2 text-center font-mono text-amber-700 font-semibold">
+                                          {parseFloat(it.bags || '0') > 0 ? parseFloat(it.bags || '0') : '—'}
+                                        </td>
                                       <td className="px-3 py-2 text-left font-mono">Rs. {parseFloat(it.ratePerEnteredUnit || '0').toFixed(2)}</td>
                                       <td className="px-3 py-2 text-left font-mono text-rose-400">
                                         {parseFloat(it.discountAmount || '0') > 0 ? `Rs. ${parseFloat(it.discountAmount).toFixed(2)}` : '—'}
@@ -843,7 +854,7 @@ export const SalePage: React.FC = () => {
                 </div>
                 <div>
                   <label className="form-label">سابقہ بقایا (روپے)</label>
-                  <input type="number" step="any" value={newCustBalance} onChange={(e) => setNewCustBalance(e.target.value)} className="form-input font-mono" />
+                  <DecimalInput allowNegative value={newCustBalance} onChange={(e) => setNewCustBalance(e.target.value)} className="form-input font-mono" />
                 </div>
               </div>
               <button type="button" onClick={handleCreateCustomer} disabled={!newCustName.trim() || creatingCust} className="btn-primary">
@@ -872,7 +883,7 @@ export const SalePage: React.FC = () => {
           {paymentMethod === 'PARTIAL' && (
             <div>
               <label className="form-label">وصول شدہ رقم (روپے)</label>
-              <input type="number" step="any" value={paidAmount} onChange={(e) => setPaidAmount(e.target.value)} className="form-input font-mono" placeholder="0.00" />
+              <DecimalInput value={paidAmount} onChange={(e) => setPaidAmount(e.target.value)} className="form-input font-mono" placeholder="0.00" />
             </div>
           )}
           <div>
@@ -925,9 +936,12 @@ export const SalePage: React.FC = () => {
               ? itemPool.find((i) => i.id === line.selectedItemId) ?? null
               : null;
 
-            /* commission stock shows qty in base unit */
+            /* commission stock shows qty + bags in base unit */
             const commissionQty = isCommission && selectedItem
               ? (selectedItem as CommissionStockItem).totalRemainingBaseQty
+              : null;
+            const commissionBags = isCommission && selectedItem
+              ? (selectedItem as CommissionStockItem).totalRemainingBags
               : null;
 
             const unitMultiplier = getLineUnitMultiplier(line);
@@ -1039,6 +1053,9 @@ export const SalePage: React.FC = () => {
                             const qty = isCommission
                               ? (item as CommissionStockItem).totalRemainingBaseQty
                               : (item as ItemBase).ownStockRemaining;
+                            const bagsQty = isCommission
+                              ? (item as CommissionStockItem).totalRemainingBags
+                              : (item as ItemBase).ownBagsRemaining;
                             return (
                               <button key={item.id} type="button"
                                 className="w-full text-right px-3 py-2 text-xs hover:bg-brand-600/10 flex items-center justify-between gap-2 border-b border-gray-50 last:border-0"
@@ -1048,6 +1065,11 @@ export const SalePage: React.FC = () => {
                                   {qty !== undefined && (
                                     <span className={`font-bold ${parseFloat(qty) <= 0 ? 'text-rose-500' : 'text-green-600'}`}>
                                       {parseFloat(qty).toFixed(1)} {item.baseUnit.name} دستیاب
+                                    </span>
+                                  )}
+                                  {bagsQty !== undefined && parseFloat(bagsQty) > 0 && (
+                                    <span className="font-bold text-amber-700 bg-amber-50 border border-amber-200 px-1 rounded">
+                                      {parseFloat(bagsQty)} تعداد
                                     </span>
                                   )}
                                   {qty === undefined && item.baseUnit.name}
@@ -1068,6 +1090,9 @@ export const SalePage: React.FC = () => {
                     {isCommission && commissionQty && line.selectedItemId > 0 && (
                       <span className="text-[10px] text-green-600 font-semibold mt-0.5 block">
                         دستیاب کمیشن اسٹاک: {parseFloat(commissionQty).toFixed(2)} {selectedItem?.baseUnit.name}
+                        {commissionBags && parseFloat(commissionBags) > 0 && (
+                          <span className="text-amber-700 font-bold mr-2">• باقی تعداد: {parseFloat(commissionBags)}</span>
+                        )}
                       </span>
                     )}
                     {!isCommission && line.selectedItemId > 0 && selectedItem && (
@@ -1075,6 +1100,9 @@ export const SalePage: React.FC = () => {
                         parseFloat((selectedItem as ItemBase).ownStockRemaining || '0') <= 0 ? 'text-rose-500' : 'text-green-600'
                       }`}>
                         دستیاب اپنا مال: {parseFloat((selectedItem as ItemBase).ownStockRemaining || '0').toFixed(2)} {selectedItem.baseUnit.name}
+                        {parseFloat((selectedItem as ItemBase).ownBagsRemaining || '0') > 0 && (
+                          <span className="text-amber-700 font-bold mr-2">• باقی تعداد: {parseFloat((selectedItem as ItemBase).ownBagsRemaining || '0')}</span>
+                        )}
                       </span>
                     )}
                   </div>
@@ -1100,7 +1128,7 @@ export const SalePage: React.FC = () => {
                   {/* Bags (Tadad) */}
                   <div>
                     <label className="form-label">تعداد (بوریاں)</label>
-                    <input type="number" step="any" min="0"
+                    <DecimalInput min="0"
                       value={line.bags}
                       onChange={(e) => handleBagsChange(idx, e.target.value)}
                       className="form-input font-mono" placeholder="0" />
@@ -1109,7 +1137,7 @@ export const SalePage: React.FC = () => {
                   {/* Gross Weight (KG) */}
                   <div>
                     <label className="form-label">کل وزن ({selectedItem?.baseUnit.name || 'کلوگرام'})</label>
-                    <input type="number" step="any" min="0"
+                    <DecimalInput min="0"
                       value={line.grossWeight}
                       onChange={(e) => handleGrossChange(idx, e.target.value)}
                       className="form-input font-mono" placeholder="0.00" />
@@ -1118,7 +1146,7 @@ export const SalePage: React.FC = () => {
                   {/* Tare / Kaat (KG) */}
                   <div>
                     <label className="form-label">کاٹ / باردانہ (کلوگرام)</label>
-                    <input type="number" step="any" min="0"
+                    <DecimalInput min="0"
                       value={line.tareWeight}
                       onChange={(e) => handleTareChange(idx, e.target.value)}
                       className="form-input font-mono text-rose-600" placeholder="0" />
@@ -1134,7 +1162,7 @@ export const SalePage: React.FC = () => {
                         ? `صافی وزن (${selectedItem?.baseUnit.name || 'کلوگرام'}) *`
                         : `صافی مقدار (${selectedItem?.baseUnit.name || 'کلوگرام'}) *`}
                     </label>
-                    <input type="number" step="any" required min="0.001"
+                    <DecimalInput required min="0.001"
                       value={line.enteredQuantity}
                       onChange={(e) => updateLine(idx, { enteredQuantity: e.target.value })}
                       className="form-input font-mono font-bold border-brand-300 bg-white" placeholder="0.000" />
@@ -1145,7 +1173,7 @@ export const SalePage: React.FC = () => {
                     <label className="form-label">
                       نرخ (روپے{line.unitName ? ` / ${line.unitName}` : ''}) *
                     </label>
-                    <input type="number" step="any" required min="0"
+                    <DecimalInput required min="0"
                       value={line.ratePerEnteredUnit}
                       onChange={(e) => updateLine(idx, { ratePerEnteredUnit: e.target.value })}
                       className="form-input font-mono font-bold" placeholder="0.00" />
@@ -1154,7 +1182,7 @@ export const SalePage: React.FC = () => {
                   {/* Discount */}
                   <div>
                     <label className="form-label">رعایت (روپے)</label>
-                    <input type="number" step="any" min="0"
+                    <DecimalInput min="0"
                       value={line.discountAmount}
                       onChange={(e) => updateLine(idx, { discountAmount: e.target.value })}
                       className="form-input font-mono text-sm" placeholder="0.00" />
@@ -1163,7 +1191,7 @@ export const SalePage: React.FC = () => {
                   {/* Line Extra */}
                   <div>
                     <label className="form-label">اضافی خرچ (روپے)</label>
-                    <input type="number" step="any" min="0"
+                    <DecimalInput min="0"
                       value={line.extraChargesAmount}
                       onChange={(e) => updateLine(idx, { extraChargesAmount: e.target.value })}
                       className="form-input font-mono text-sm" placeholder="0.00" />
@@ -1227,27 +1255,27 @@ export const SalePage: React.FC = () => {
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
             <div>
               <label className="form-label">باردانہ</label>
-              <input type="number" step="any" min="0" value={expBardana}
+              <DecimalInput min="0" value={expBardana}
                 onChange={(e) => setExpBardana(e.target.value)} className="form-input font-mono" placeholder="0" />
             </div>
             <div>
               <label className="form-label">کمیشن</label>
-              <input type="number" step="any" min="0" value={expCommission}
+              <DecimalInput min="0" value={expCommission}
                 onChange={(e) => setExpCommission(e.target.value)} className="form-input font-mono" placeholder="0" />
             </div>
             <div>
               <label className="form-label">تلائی</label>
-              <input type="number" step="any" min="0" value={expTulai}
+              <DecimalInput min="0" value={expTulai}
                 onChange={(e) => setExpTulai(e.target.value)} className="form-input font-mono" placeholder="0" />
             </div>
             <div>
               <label className="form-label">ریڑھی کرایہ</label>
-              <input type="number" step="any" min="0" value={expRerhi}
+              <DecimalInput min="0" value={expRerhi}
                 onChange={(e) => setExpRerhi(e.target.value)} className="form-input font-mono" placeholder="0" />
             </div>
             <div>
               <label className="form-label">لوڈنگ</label>
-              <input type="number" step="any" min="0" value={expLoading}
+              <DecimalInput min="0" value={expLoading}
                 onChange={(e) => setExpLoading(e.target.value)} className="form-input font-mono" placeholder="0" />
             </div>
           </div>
@@ -1269,9 +1297,7 @@ export const SalePage: React.FC = () => {
                     className="form-input text-xs flex-1"
                     placeholder="خرچ کا نام (مثلاً منشیانہ، مزدوری، صدقہ…)"
                   />
-                  <input
-                    type="number"
-                    step="any"
+                  <DecimalInput
                     min="0"
                     value={ce.amount}
                     onChange={(e) =>

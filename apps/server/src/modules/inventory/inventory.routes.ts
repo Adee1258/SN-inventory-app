@@ -59,27 +59,34 @@ router.get('/summary', async (_req: Request, res: Response) => {
     let ownStockBaseQty = new Decimal(0);
     let ownStockValuation = new Decimal(0);
     let consignmentStockBaseQty = new Decimal(0);
+    let ownStockBags = new Decimal(0);
+    let consignmentStockBags = new Decimal(0);
 
-    const supplierConsignmentMap: Record<string, { supplierName: string; baseQty: Decimal }> = {};
+    const supplierConsignmentMap: Record<string, { supplierName: string; baseQty: Decimal; bagsQty: Decimal }> = {};
 
     for (const batch of item.stockBatches) {
       const remaining = toQuantity(batch.remainingBaseQty);
+      const remainingBags = toQuantity(batch.remainingBags ?? 0);
       if (batch.ownershipType === 'OWN') {
         ownStockBaseQty = ownStockBaseQty.plus(remaining);
+        ownStockBags = ownStockBags.plus(remainingBags);
         const cost = toMoney(batch.unitCost);
         ownStockValuation = ownStockValuation.plus(remaining.times(cost));
       } else {
         consignmentStockBaseQty = consignmentStockBaseQty.plus(remaining);
+        consignmentStockBags = consignmentStockBags.plus(remainingBags);
         const suppKey = batch.supplierId ? batch.supplierId.toString() : 'UNKNOWN';
         const suppName = batch.supplier?.name || 'Unassigned Supplier';
         if (!supplierConsignmentMap[suppKey]) {
-          supplierConsignmentMap[suppKey] = { supplierName: suppName, baseQty: new Decimal(0) };
+          supplierConsignmentMap[suppKey] = { supplierName: suppName, baseQty: new Decimal(0), bagsQty: new Decimal(0) };
         }
         supplierConsignmentMap[suppKey].baseQty = supplierConsignmentMap[suppKey].baseQty.plus(remaining);
+        supplierConsignmentMap[suppKey].bagsQty = supplierConsignmentMap[suppKey].bagsQty.plus(remainingBags);
       }
     }
 
     const totalPhysicalBaseQty = ownStockBaseQty.plus(consignmentStockBaseQty);
+    const totalPhysicalBags = ownStockBags.plus(consignmentStockBags);
 
     const openingQty = item.openingStockItems.reduce((acc, it) => acc.plus(toQuantity(it.baseQuantity)), new Decimal(0));
     const purchasedQty = item.purchaseInvoiceItems.reduce((acc, it) => acc.plus(toQuantity(it.baseQuantity)), new Decimal(0));
@@ -94,6 +101,9 @@ router.get('/summary', async (_req: Request, res: Response) => {
       totalPhysicalBaseQty: formatQuantity(totalPhysicalBaseQty),
       ownStockBaseQty: formatQuantity(ownStockBaseQty),
       consignmentStockBaseQty: formatQuantity(consignmentStockBaseQty),
+      totalPhysicalBags: formatQuantity(totalPhysicalBags),
+      ownStockBags: formatQuantity(ownStockBags),
+      consignmentStockBags: formatQuantity(consignmentStockBags),
       ownStockValuation: formatMoney(ownStockValuation),
       openingQty: formatQuantity(openingQty),
       purchasedQty: formatQuantity(purchasedQty),
@@ -102,6 +112,7 @@ router.get('/summary', async (_req: Request, res: Response) => {
         supplierId: suppId,
         supplierName: val.supplierName,
         baseQty: formatQuantity(val.baseQty),
+        bagsQty: formatQuantity(val.bagsQty),
       })),
       activeBatchCount: item.stockBatches.length,
     };
@@ -157,14 +168,17 @@ router.get('/consignment-stock', async (req: Request, res: Response) => {
     baseUnit: { id: number; name: string };
     conversions: Array<{ unitId: number; unit: { id: number; name: string }; multiplierToBase: string }>;
     totalRemainingBaseQty: Decimal;
+    totalRemainingBags: Decimal;
   }>();
 
   for (const batch of batches) {
     const key = batch.itemId.toString();
     const existing = itemMap.get(key);
     const remaining = new Decimal(batch.remainingBaseQty.toString());
+    const remainingBags = new Decimal((batch.remainingBags ?? 0).toString());
     if (existing) {
       existing.totalRemainingBaseQty = existing.totalRemainingBaseQty.plus(remaining);
+      existing.totalRemainingBags = existing.totalRemainingBags.plus(remainingBags);
     } else {
       const convList = batch.item.conversions.map((c) => ({
         unitId: Number(c.unitId),
@@ -196,6 +210,7 @@ router.get('/consignment-stock', async (req: Request, res: Response) => {
         baseUnit: { id: Number(batch.item.baseUnitId), name: batch.item.baseUnit.name },
         conversions: convList,
         totalRemainingBaseQty: remaining,
+        totalRemainingBags: remainingBags,
       });
     }
   }
@@ -203,6 +218,7 @@ router.get('/consignment-stock', async (req: Request, res: Response) => {
   const result = Array.from(itemMap.values()).map((v) => ({
     ...v,
     totalRemainingBaseQty: formatQuantity(v.totalRemainingBaseQty),
+    totalRemainingBags: formatQuantity(v.totalRemainingBags),
   }));
 
   return res.json({ success: true, data: result });

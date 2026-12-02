@@ -130,6 +130,81 @@ describe('Deterministic FIFO Stock Allocator', () => {
     expect(res.allocations[0].batchId).toBe(10);
     expect(res.allocations[0].allocatedBaseQty).toBe('200.000000');
   });
+
+  it('tracks bags/tadad accurately (50 arrived, 5 sold -> 45 remaining) and prevents overselling bags', () => {
+    const batches = [
+      {
+        id: 1,
+        batchNumber: 'CONS-TADAD-01',
+        ownershipType: 'CONSIGNMENT' as const,
+        supplierId: 101,
+        receivedDate: '2026-01-01',
+        remainingBaseQty: '2000.000000',
+        initialBags: '50.000000',
+        remainingBags: '50.000000',
+        unitCost: '0.0000',
+      },
+    ];
+
+    const res = allocateFifo(batches, '200.000000', 'CONSIGNMENT', 101, '5');
+    expect(res.totalAllocatedBaseQty).toBe('200.000000');
+    expect(res.totalAllocatedBags).toBe('5.000000');
+    expect(res.allocations[0].allocatedBags).toBe('5.000000');
+    expect(res.allocations[0].newRemainingBags).toBe('45.000000');
+    expect(res.allocations[0].newRemainingBaseQty).toBe('1800.000000');
+
+    expect(() =>
+      allocateFifo(batches, '200.000000', 'CONSIGNMENT', 101, '51')
+    ).toThrow(/INSUFFICIENT_BAGS/);
+  });
+
+  it('allocates bags across multiple batches in FIFO order and allows legacy 0-bag batches', () => {
+    const multiBatches = [
+      {
+        id: 1,
+        batchNumber: 'B1',
+        ownershipType: 'OWN' as const,
+        receivedDate: '2026-01-01',
+        remainingBaseQty: '400.000000',
+        initialBags: '10.000000',
+        remainingBags: '10.000000',
+        unitCost: '100.0000',
+      },
+      {
+        id: 2,
+        batchNumber: 'B2',
+        ownershipType: 'OWN' as const,
+        receivedDate: '2026-01-02',
+        remainingBaseQty: '800.000000',
+        initialBags: '20.000000',
+        remainingBags: '20.000000',
+        unitCost: '110.0000',
+      },
+    ];
+
+    const multiRes = allocateFifo(multiBatches, '600.000000', 'OWN', null, '15');
+    expect(multiRes.totalAllocatedBags).toBe('15.000000');
+    expect(multiRes.allocations[0].allocatedBags).toBe('10.000000');
+    expect(multiRes.allocations[0].newRemainingBags).toBe('0.000000');
+    expect(multiRes.allocations[1].allocatedBags).toBe('5.000000');
+    expect(multiRes.allocations[1].newRemainingBags).toBe('15.000000');
+
+    const legacyBatches = [
+      {
+        id: 3,
+        batchNumber: 'LEGACY',
+        ownershipType: 'OWN' as const,
+        receivedDate: '2026-01-01',
+        remainingBaseQty: '500.000000',
+        initialBags: '0.000000',
+        remainingBags: '0.000000',
+        unitCost: '100.0000',
+      },
+    ];
+    const legacyRes = allocateFifo(legacyBatches, '100.000000', 'OWN', null, '3');
+    expect(legacyRes.totalAllocatedBaseQty).toBe('100.000000');
+    expect(legacyRes.totalAllocatedBags).toBe('0.000000');
+  });
 });
 
 describe('Percentage Commission Calculator', () => {

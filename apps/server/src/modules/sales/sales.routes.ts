@@ -160,15 +160,19 @@ router.post('/', requireDeviceOrOwnerAuth, async (req: AuthenticatedRequest, res
         supplierId: b.supplierId ? Number(b.supplierId) : null,
         receivedDate: b.receivedDate,
         remainingBaseQty: b.remainingBaseQty.toString(),
+        initialBags: b.initialBags.toString(),
+        remainingBags: b.remainingBags.toString(),
         unitCost: b.unitCost.toString(),
       }));
 
       // FIFO Allocation Engine
+      const bagsDec = toQuantity(line.bags || '0');
       const allocationResult = allocateFifo(
         eligibleInputs,
         baseQtyDec,
         line.ownershipType,
-        line.supplierId ? Number(line.supplierId) : null
+        line.supplierId ? Number(line.supplierId) : null,
+        bagsDec
       );
 
       // Financials breakdown based on ownership
@@ -221,6 +225,7 @@ router.post('/', requireDeviceOrOwnerAuth, async (req: AuthenticatedRequest, res
         conversionFactorSnap: new Decimal(conversion.multiplierToBase),
         baseQuantity: baseQtyDec,
         baseUnitName: conversion.baseUnit,
+        bags: bagsDec,
         ratePerEnteredUnit: rateDec,
         grossAmount: lineGross,
         discountAmount: lineDisc,
@@ -272,6 +277,7 @@ router.post('/', requireDeviceOrOwnerAuth, async (req: AuthenticatedRequest, res
           conversionFactorSnap: pi.conversionFactorSnap,
           baseQuantity: pi.baseQuantity,
           baseUnitName: pi.baseUnitName,
+          bags: pi.bags,
           ratePerEnteredUnit: pi.ratePerEnteredUnit,
           grossAmount: pi.grossAmount,
           discountAmount: pi.discountAmount,
@@ -290,16 +296,18 @@ router.post('/', requireDeviceOrOwnerAuth, async (req: AuthenticatedRequest, res
             batchId: BigInt(alloc.batchId),
             salesInvoiceItemId: saleItem.id,
             allocatedBaseQty: new Decimal(alloc.allocatedBaseQty),
+            allocatedBags: new Decimal(alloc.allocatedBags),
             unitCost: new Decimal(alloc.unitCost),
             totalCost: new Decimal(alloc.totalCost),
           },
         });
 
-        // Decrement Batch remaining quantity transactionally
+        // Decrement Batch remaining quantity & bags transactionally
         await tx.stockBatch.update({
           where: { id: BigInt(alloc.batchId) },
           data: {
             remainingBaseQty: new Decimal(alloc.newRemainingBaseQty),
+            remainingBags: new Decimal(alloc.newRemainingBags),
             status: alloc.isExhausted ? 'EXHAUSTED' : 'ACTIVE',
           },
         });
@@ -317,6 +325,7 @@ router.post('/', requireDeviceOrOwnerAuth, async (req: AuthenticatedRequest, res
             conversionFactorSnap: new Decimal(1),
             baseQuantity: new Decimal(alloc.allocatedBaseQty),
             baseUnitName: 'KG',
+            bags: new Decimal(alloc.allocatedBags),
             referenceType: 'SALE_INVOICE',
             referenceId: invoice.id,
             referenceNumber: invoice.invoiceNumber,
@@ -582,6 +591,7 @@ router.post('/returns', requireDeviceOrOwnerAuth, async (req: AuthenticatedReque
       if (!saleItem) throw new Error(`Sale line item ID ${item.salesInvoiceItemId} not found`);
 
       const returnQty = toQuantity(item.baseQuantity);
+      const returnBags = toQuantity(item.bags || '0');
       const lineRate = toMoney(item.rate);
       const lineGross = returnQty.times(lineRate);
       totalReturnGross = totalReturnGross.plus(lineGross);
@@ -619,6 +629,7 @@ router.post('/returns', requireDeviceOrOwnerAuth, async (req: AuthenticatedReque
       preparedReturnItems.push({
         saleItem,
         returnQty,
+        returnBags,
         lineRate,
         lineGross,
         commReversed,
@@ -647,6 +658,7 @@ router.post('/returns', requireDeviceOrOwnerAuth, async (req: AuthenticatedReque
           salesReturnId: salesReturn.id,
           salesInvoiceItemId: pri.saleItem.id,
           baseQuantity: pri.returnQty,
+          bags: pri.returnBags,
           rate: pri.lineRate,
           grossAmount: pri.lineGross,
           commissionReversed: pri.commReversed,
@@ -662,6 +674,7 @@ router.post('/returns', requireDeviceOrOwnerAuth, async (req: AuthenticatedReque
           where: { id: primaryAlloc.batchId },
           data: {
             remainingBaseQty: { increment: pri.returnQty },
+            ...(pri.returnBags.greaterThan(0) ? { remainingBags: { increment: pri.returnBags } } : {}),
             status: 'ACTIVE',
           },
         });
@@ -678,6 +691,7 @@ router.post('/returns', requireDeviceOrOwnerAuth, async (req: AuthenticatedReque
             conversionFactorSnap: new Decimal(1),
             baseQuantity: pri.returnQty,
             baseUnitName: 'KG',
+            bags: pri.returnBags,
             referenceType: 'SALE_RETURN',
             referenceId: salesReturn.id,
             referenceNumber: returnNumber,
@@ -820,6 +834,7 @@ router.delete('/:id', requireDeviceOrOwnerAuth, async (req: AuthenticatedRequest
           where: { id: alloc.batchId },
           data: {
             remainingBaseQty: { increment: alloc.allocatedBaseQty },
+            remainingBags: { increment: alloc.allocatedBags },
             status: 'ACTIVE',
           },
         });

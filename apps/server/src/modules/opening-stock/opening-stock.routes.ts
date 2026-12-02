@@ -35,6 +35,8 @@ router.get('/', async (_req: Request, res: Response) => {
           batchNumber: true,
           remainingBaseQty: true,
           initialBaseQty: true,
+          initialBags: true,
+          remainingBags: true,
           status: true,
         },
       })
@@ -55,11 +57,17 @@ router.get('/', async (_req: Request, res: Response) => {
       const initialQty = parseFloat(it.enteredQuantity.toString()) || 0;
       const remQty = parseFloat(remainingBaseQty) || 0;
       const soldQty = Math.max(0, initialQty - remQty);
+      const initialBags = batch ? parseFloat(batch.initialBags.toString()) || 0 : parseFloat(it.bags.toString()) || 0;
+      const remainingBags = batch ? parseFloat(batch.remainingBags.toString()) || 0 : initialBags;
+      const soldBags = Math.max(0, initialBags - remainingBags);
 
       return {
         ...it,
         remainingQuantity: remQty.toFixed(2),
         soldQuantity: soldQty.toFixed(2),
+        initialBags: initialBags.toFixed(3),
+        remainingBags: remainingBags.toFixed(3),
+        soldBags: soldBags.toFixed(3),
         batchStatus: batch?.status ?? (remQty <= 0 ? 'EXHAUSTED' : 'ACTIVE'),
       };
     }),
@@ -127,6 +135,7 @@ router.post('/', requireOwnerAuth, async (req: Request, res: Response) => {
 
       const conversion = calculateBaseQuantity(itemInput.enteredQuantity, multiplier, item.baseUnit.name);
       const baseQtyDec = toQuantity(conversion.baseQuantity);
+      const bagsDec = toQuantity(itemInput.bags || '0');
       const unitCostDec = itemInput.ownershipType === 'OWN' ? toMoney(itemInput.unitCost) : new Decimal(0);
       const extraChargesDec = toMoney(itemInput.extraCharges ?? '0.0000');
       // Landed unit cost = purchase rate + (extra charges spread per base unit)
@@ -146,6 +155,7 @@ router.post('/', requireOwnerAuth, async (req: Request, res: Response) => {
           conversionFactorSnap: new Decimal(conversion.multiplierToBase),
           baseQuantity: baseQtyDec,
           baseUnitName: conversion.baseUnit,
+          bags: bagsDec,
           unitCost: unitCostDec,
           referenceValuation: itemInput.referenceValuation ? toMoney(itemInput.referenceValuation) : null,
           batchNumber: itemInput.batchNumber,
@@ -172,6 +182,8 @@ router.post('/', requireOwnerAuth, async (req: Request, res: Response) => {
           initialBaseQty: baseQtyDec,
           remainingBaseQty: baseQtyDec,
           baseUnitName: conversion.baseUnit,
+          initialBags: bagsDec,
+          remainingBags: bagsDec,
           unitCost: landedUnitCost,  // landed cost (includes extra charges)
           referenceValuation: itemInput.referenceValuation ? toMoney(itemInput.referenceValuation) : null,
           status: 'ACTIVE',
@@ -191,6 +203,7 @@ router.post('/', requireOwnerAuth, async (req: Request, res: Response) => {
           conversionFactorSnap: new Decimal(conversion.multiplierToBase),
           baseQuantity: baseQtyDec,
           baseUnitName: conversion.baseUnit,
+          bags: bagsDec,
           referenceType: 'OPENING_STOCK',
           referenceId: openingEntry.id,
           referenceNumber: entryNumber,

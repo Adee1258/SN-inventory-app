@@ -8,6 +8,8 @@ import {
 } from 'lucide-react';
 import { api } from '../api/client.js';
 import { InvoiceModal } from '../components/invoices/InvoiceModal.js';
+import { ConfirmModal, type ConfirmDialogState } from '../components/common/ConfirmModal.js';
+import { DecimalInput } from '../components/common/DecimalInput.js';
 
 /* ─────────────────────────────────────────────────────────────
    Types
@@ -90,6 +92,9 @@ interface SupplierSection {
   totalReceivedQty?: string;
   totalSoldQty?: string;
   totalRemainingQty?: string;
+  totalReceivedBags?: string;
+  totalSoldBags?: string;
+  totalRemainingBags?: string;
   totalSoldAmount: string;
   totalCommissionEarned: string;
   totalSupplierPayable: string;
@@ -112,6 +117,7 @@ interface SupplierSection {
       enteredUnitName: string;
       baseQuantity?: string;
       baseUnitName?: string;
+      bags?: string;
       conversionFactorSnap?: string;
       referenceRate: string;
       notes?: string;
@@ -125,6 +131,9 @@ interface SupplierSection {
     totalReceived: string;
     totalSold: string;
     totalRemaining: string;
+    totalReceivedBags?: string;
+    totalSoldBags?: string;
+    totalRemainingBags?: string;
     unit: string;
     isExhausted: boolean;
     referenceRate?: string;
@@ -164,6 +173,38 @@ const blankExpenseSlot = (): ExpenseSlot => ({
   amount: '',
 });
 
+interface FixedExpenseForm {
+  unloadingRate: string;
+  unloadingTadad: string;
+  kirayaBilti: string;
+  masjidRate: string;
+  masjidTadad: string;
+  munshiyanaPct: string;
+  brokriPct: string;
+  wara: string;
+  onlineExpenses: string;
+  daakKharcha: string;
+  godamRerhiKiraya: string;
+  deegarNote: string;
+  deegarAmount: string;
+}
+
+const blankFixedExpenseForm = (tadad = ''): FixedExpenseForm => ({
+  unloadingRate: '',
+  unloadingTadad: tadad,
+  kirayaBilti: '',
+  masjidRate: '',
+  masjidTadad: tadad,
+  munshiyanaPct: '',
+  brokriPct: '',
+  wara: '',
+  onlineExpenses: '',
+  daakKharcha: '',
+  godamRerhiKiraya: '',
+  deegarNote: '',
+  deegarAmount: '',
+});
+
 type View = 'intake' | 'sections' | 'suppliers' | 'expenses' | 'summary';
 
 const EXPENSE_CATS = [
@@ -182,6 +223,12 @@ const rs = (n: string | number, d = 2) =>
 const fmtQty = (n: string | number) =>
   parseFloat(String(n || 0)).toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 3 });
 
+const fmtBags = (n: string | number | undefined) => {
+  const num = parseFloat(String(n || 0));
+  if (!Number.isFinite(num) || num === 0) return '0';
+  return num.toLocaleString('en-PK', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+};
+
 /* ═════════════════════════════════════════════════════════════
    COMPONENT
 ═════════════════════════════════════════════════════════════ */
@@ -196,6 +243,7 @@ export const CommissionPage: React.FC = () => {
   const [expandedSup, setExpandedSup] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState | null>(null);
 
   // Supplier filter & search in Tab 2 & 3
   const [searchQuery, setSearchQuery] = useState('');
@@ -229,11 +277,12 @@ export const CommissionPage: React.FC = () => {
   } | null>(null);
   const [editLoading, setEditLoading] = useState(false);
 
-  /* ── Multi-slot Expense form ── */
+  /* ── Fixed Parchi + Extra Expense form ── */
   const [expDate, setExpDate] = useState(new Date().toISOString().split('T')[0]);
   const [expSupplierId, setExpSupplierId] = useState<number>(0);
-  const [expCategory, setExpCategory] = useState<string>('LOADING');
-  const [expenseSlots, setExpenseSlots] = useState<ExpenseSlot[]>([blankExpenseSlot()]);
+  const [expCategory, setExpCategory] = useState<string>('GENERAL');
+  const [fixedExp, setFixedExp] = useState<FixedExpenseForm>(() => blankFixedExpenseForm());
+  const [expenseSlots, setExpenseSlots] = useState<ExpenseSlot[]>([]);
   const [expLoading, setExpLoading] = useState(false);
 
   /* ── Tab 4: Expense grouping & view mode ── */
@@ -288,10 +337,18 @@ export const CommissionPage: React.FC = () => {
     } catch { }
   }, []);
 
-  useEffect(() => { loadBase(); }, [loadBase]);
+  useEffect(() => {
+    loadBase();
+    loadSections();
+    loadExpenses();
+    loadSummary();
+  }, [loadBase, loadSections, loadExpenses, loadSummary]);
   useEffect(() => {
     if (view === 'sections' || view === 'suppliers') loadSections();
-    if (view === 'expenses') loadExpenses();
+    if (view === 'expenses') {
+      loadExpenses();
+      loadSections();
+    }
     if (view === 'summary') {
       loadSections();
       loadExpenses();
@@ -468,6 +525,7 @@ export const CommissionPage: React.FC = () => {
           unitId: l.unitId > 0 ? l.unitId : undefined,
           unitName: l.unitName.trim() || undefined,
           enteredQuantity: unitQty.toFixed(6),
+          bags: l.bags && parseFloat(l.bags) > 0 ? l.bags : '0',
           pricePerUnit:
             l.ratePerEnteredUnit && parseFloat(l.ratePerEnteredUnit) > 0
               ? l.ratePerEnteredUnit
@@ -487,6 +545,7 @@ export const CommissionPage: React.FC = () => {
         itemsCount: number;
         receiptNumber: string;
         quantity: string;
+        totalBags?: string;
         unit: string;
         commissionPercentage: string;
         invoice?: any;
@@ -503,9 +562,12 @@ export const CommissionPage: React.FC = () => {
         items: payloadItems,
       });
 
+      const bagsAddedText = res.totalBags && parseFloat(res.totalBags) > 0
+        ? ` • ${fmtBags(res.totalBags)} تعداد`
+        : '';
       flash(
         true,
-        `✅ مال داخل ہو گیا! سپلائر: ${res.supplierName} | ${res.itemsCount || payloadItems.length} جنس: ${res.itemName} (کل ${res.quantity} ${res.unit}) | رسید: ${res.receiptNumber}`
+        `✅ مال داخل ہو گیا! سپلائر: ${res.supplierName} | ${res.itemsCount || payloadItems.length} جنس: ${res.itemName} (کل ${res.quantity} ${res.unit}${bagsAddedText}) | رسید: ${res.receiptNumber}`
       );
       if (res.invoice) {
         setSelectedInvoiceForModal(res.invoice);
@@ -522,6 +584,7 @@ export const CommissionPage: React.FC = () => {
       }
       await loadBase();
       await loadSections();
+      await loadSummary();
     } catch (err) {
       flash(false, err instanceof Error ? err.message : 'مال داخل کرنے میں خرابی پیش آئی');
     } finally {
@@ -553,6 +616,7 @@ export const CommissionPage: React.FC = () => {
         enteredUnitName: it.enteredUnitName,
         baseQuantity: it.baseQuantity,
         baseUnitName: it.baseUnitName,
+        bags: it.bags,
         ratePerEnteredUnit: it.referenceRate,
         netAmount: it.totalItemValue,
         ownershipType: 'CONSIGNMENT',
@@ -605,88 +669,206 @@ export const CommissionPage: React.FC = () => {
   };
 
   /* ── Delete Receipt ── */
-  const handleDeleteReceipt = async (id: number, receiptNumber: string) => {
-    if (
-      !confirm(
-        `کیا آپ رسید "${receiptNumber}" حذف کرنا چاہتے ہیں؟\n\nاس سے جڑا تمام مال، بلٹی اور اخراجات حذف ہو جائیں گے۔ اگر اس سپلائر کا کوئی اور مال نہیں ہوگا تو سپلائر کا کھاتہ بھی صاف ہو جائے گا۔`
-      )
-    )
-      return;
-    try {
-      await api.delete(`/commission/receipts/${id}`);
-      flash(true, `✅ رسید ${receiptNumber} اور اس کے اخراجات حذف ہو گئے!`);
-      await loadSections();
-      await loadExpenses();
-      if (view === 'summary') await loadSummary();
-    } catch (err) {
-      flash(false, err instanceof Error ? err.message : 'حذف نہیں ہو سکا — شاید اس مال میں سے فروخت ہو چکی ہے');
-    }
+  const handleDeleteReceipt = (id: number, receiptNumber: string) => {
+    setConfirmDialog({
+      isOpen: true,
+      title: 'امانت رسید حذف کریں',
+      message: `کیا آپ رسید "${receiptNumber}" حذف کرنا چاہتے ہیں؟\n\nاس سے جڑا تمام مال، بلٹی اور اخراجات حذف ہو جائیں گے۔ اگر اس سپلائر کا کوئی اور مال نہیں ہوگا تو سپلائر کا کھاتہ بھی صاف ہو جائے گا۔`,
+      confirmLabel: 'جی ہاں، حذف کریں',
+      isDestructive: true,
+      onConfirm: async () => {
+        try {
+          await api.delete(`/commission/receipts/${id}`);
+          flash(true, `✅ رسید ${receiptNumber} اور اس کے اخراجات حذف ہو گئے!`);
+          await loadSections();
+          await loadExpenses();
+          await loadSummary();
+        } catch (err) {
+          flash(false, err instanceof Error ? err.message : 'حذف نہیں ہو سکا — شاید اس مال میں سے فروخت ہو چکی ہے');
+        }
+      },
+    });
   };
 
   /* ── Delete Commission Supplier & All Linked Records ── */
-  const handleDeleteSupplier = async (id: number, supplierName: string) => {
-    if (
-      !confirm(
-        `کیا آپ کمیشن سپلائر "${supplierName}" کو مکمل حذف کرنا چاہتے ہیں؟\n\nاس سے جڑا تمام مال، بلٹی، اخراجات اور معاہدے مکمل ختم ہو جائیں گے۔`
-      )
-    )
-      return;
-    try {
-      await api.delete(`/commission/suppliers/${id}`);
-      flash(true, `✅ سپلائر "${supplierName}" اور اس کے تمام اخراجات / ریکارڈز حذف ہو گئے!`);
-      await loadSections();
-      await loadExpenses();
-      if (view === 'summary') await loadSummary();
-    } catch (err) {
-      flash(false, err instanceof Error ? err.message : 'سپلائر حذف نہیں ہو سکا');
-    }
+  const handleDeleteSupplier = (id: number, supplierName: string) => {
+    setConfirmDialog({
+      isOpen: true,
+      title: 'کمیشن سپلائر حذف کریں',
+      message: `کیا آپ کمیشن سپلائر "${supplierName}" کو مکمل حذف کرنا چاہتے ہیں؟\n\nاس سے جڑا تمام مال، بلٹی، اخراجات اور معاہدے مکمل ختم ہو جائیں گے۔`,
+      confirmLabel: 'جی ہاں، مکمل حذف کریں',
+      isDestructive: true,
+      onConfirm: async () => {
+        try {
+          await api.delete(`/commission/suppliers/${id}`);
+          flash(true, `✅ سپلائر "${supplierName}" اور اس کے تمام اخراجات / ریکارڈز حذف ہو گئے!`);
+          await loadSections();
+          await loadExpenses();
+          await loadSummary();
+        } catch (err) {
+          flash(false, err instanceof Error ? err.message : 'سپلائر حذف نہیں ہو سکا');
+        }
+      },
+    });
   };
 
-  /* ── Multi-slot Expense helpers ── */
+  /* ── Fixed Parchi & Extra Expense helpers ── */
+  const getSupplierAutoTadad = (supplierIdVal: number, secs = sections) => {
+    const sup = secs.find((s) => s.supplierId === supplierIdVal);
+    if (!sup) return '';
+    const tadadNum = parseFloat(sup.totalReceivedBags || '0');
+    return tadadNum > 0 ? String(tadadNum) : '';
+  };
+
+  const handleExpSupplierChange = (newSupId: number) => {
+    setExpSupplierId(newSupId);
+    const tadad = getSupplierAutoTadad(newSupId);
+    setFixedExp((prev) => ({
+      ...prev,
+      unloadingTadad: tadad,
+      masjidTadad: tadad,
+    }));
+  };
+
+  const updateFixedExp = (patch: Partial<FixedExpenseForm>) => {
+    setFixedExp((prev) => ({ ...prev, ...patch }));
+  };
+
   const addExpenseSlot = () => {
     setExpenseSlots((prev) => [...prev, blankExpenseSlot()]);
   };
 
   const removeExpenseSlot = (id: string) => {
-    if (expenseSlots.length > 1) {
-      setExpenseSlots((prev) => prev.filter((s) => s.id !== id));
-    }
+    setExpenseSlots((prev) => prev.filter((s) => s.id !== id));
   };
 
   const updateExpenseSlot = (id: string, patch: Partial<ExpenseSlot>) => {
     setExpenseSlots((prev) => prev.map((s) => (s.id === id ? { ...s, ...patch } : s)));
   };
 
-  const totalSlotsAmount = expenseSlots.reduce((acc, s) => acc + (parseFloat(s.amount) || 0), 0);
+  const selectedExpSup = sections.find((s) => s.supplierId === expSupplierId);
+  const selectedExpSaleTotal = selectedExpSup ? (parseFloat(selectedExpSup.totalSoldAmount) || 0) : 0;
 
-  /* ── Submit multi-slot expenses ── */
+  const unloadingTotal = (parseFloat(fixedExp.unloadingRate) || 0) * (parseFloat(fixedExp.unloadingTadad) || 0);
+  const kirayaBiltiNum = parseFloat(fixedExp.kirayaBilti) || 0;
+  const masjidTotal = (parseFloat(fixedExp.masjidRate) || 0) * (parseFloat(fixedExp.masjidTadad) || 0);
+  const munshiyanaTotal = (selectedExpSaleTotal * (parseFloat(fixedExp.munshiyanaPct) || 0)) / 100;
+  const brokriTotal = (selectedExpSaleTotal * (parseFloat(fixedExp.brokriPct) || 0)) / 100;
+  const waraNum = parseFloat(fixedExp.wara) || 0;
+  const onlineExpNum = parseFloat(fixedExp.onlineExpenses) || 0;
+  const daakKharchaNum = parseFloat(fixedExp.daakKharcha) || 0;
+  const godamRerhiNum = parseFloat(fixedExp.godamRerhiKiraya) || 0;
+  const deegarNum = parseFloat(fixedExp.deegarAmount) || 0;
+
+  const totalFixedAmount =
+    unloadingTotal +
+    kirayaBiltiNum +
+    masjidTotal +
+    munshiyanaTotal +
+    brokriTotal +
+    waraNum +
+    onlineExpNum +
+    daakKharchaNum +
+    godamRerhiNum +
+    deegarNum;
+
+  const totalSlotsAmount =
+    totalFixedAmount +
+    expenseSlots.reduce((acc, s) => acc + (parseFloat(s.amount) || 0), 0);
+
+  /* ── Submit Fixed Parchi + Extra expenses ── */
   const handleBatchExpenseSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const validSlots = expenseSlots.filter((s) => s.description.trim() && parseFloat(s.amount) > 0);
-    if (validSlots.length === 0) {
-      flash(false, 'کم از کم ایک خرچے کی تفصیل اور رقم درج کریں');
+
+    const selectedSup = sections.find((sup) => sup.supplierId === expSupplierId);
+    const notesVal = expSupplierId > 0 && selectedSup
+      ? `SUPPLIER_ID:${expSupplierId}|SUPPLIER_NAME:${selectedSup.supplierName}`
+      : undefined;
+
+    const payload: Array<{
+      expenseDate: string;
+      category: string;
+      description: string;
+      amount: string;
+      notes?: string;
+    }> = [];
+
+    const pushIfPositive = (description: string, val: number, category: string) => {
+      const rounded = Number(val.toFixed(2));
+      if (rounded > 0) {
+        payload.push({
+          expenseDate: expDate,
+          category,
+          description,
+          amount: rounded.toFixed(2),
+          notes: notesVal,
+        });
+      }
+    };
+
+    if (unloadingTotal > 0) {
+      pushIfPositive(
+        `ان لوڈنگ (${fixedExp.unloadingTadad || '0'} تعداد × Rs.${fixedExp.unloadingRate || '0'})`,
+        unloadingTotal,
+        'LOADING'
+      );
+    }
+    pushIfPositive('کرایہ بلٹی', kirayaBiltiNum, 'TRANSPORT');
+    if (masjidTotal > 0) {
+      pushIfPositive(
+        `مسجد فنڈ (${fixedExp.masjidTadad || '0'} تعداد × Rs.${fixedExp.masjidRate || '0'})`,
+        masjidTotal,
+        'GENERAL'
+      );
+    }
+    if (munshiyanaTotal > 0) {
+      pushIfPositive(
+        `منشیانہ (${fixedExp.munshiyanaPct || '0'}% از ${rs(selectedExpSaleTotal)})`,
+        munshiyanaTotal,
+        'LABOUR'
+      );
+    }
+    if (brokriTotal > 0) {
+      pushIfPositive(
+        `بروکری (${fixedExp.brokriPct || '0'}% از ${rs(selectedExpSaleTotal)})`,
+        brokriTotal,
+        'GENERAL'
+      );
+    }
+    pushIfPositive('وڑہ', waraNum, 'GENERAL');
+    pushIfPositive('آن لائن اخراجات', onlineExpNum, 'GENERAL');
+    pushIfPositive('ڈاک خرچہ', daakKharchaNum, 'GENERAL');
+    pushIfPositive('گودام ریڑھی کرایہ', godamRerhiNum, 'TRANSPORT');
+    if (deegarNum > 0) {
+      pushIfPositive(
+        fixedExp.deegarNote.trim() ? `دیگر (${fixedExp.deegarNote.trim()})` : 'دیگر',
+        deegarNum,
+        'GENERAL'
+      );
+    }
+
+    for (const s of expenseSlots) {
+      const amt = parseFloat(s.amount) || 0;
+      if (s.description.trim() && amt > 0) {
+        pushIfPositive(s.description.trim(), amt, expCategory);
+      }
+    }
+
+    if (payload.length === 0) {
+      flash(false, 'کم از کم ایک خرچے کی رقم درج کریں');
       return;
     }
+
+    const submittedTotal = payload.reduce((acc, p) => acc + parseFloat(p.amount), 0);
 
     setExpLoading(true);
     setMsg(null);
     try {
-      const selectedSup = sections.find((sup) => sup.supplierId === expSupplierId);
-      const notesVal = expSupplierId > 0 && selectedSup
-        ? `SUPPLIER_ID:${expSupplierId}|SUPPLIER_NAME:${selectedSup.supplierName}`
-        : undefined;
-
-      const payload = validSlots.map((s) => ({
-        expenseDate: expDate,
-        category: expCategory,
-        description: s.description.trim(),
-        amount: s.amount,
-        notes: notesVal,
-      }));
-
       await api.post('/commission/expenses', { expenses: payload });
-      flash(true, `✅ ${validSlots.length} اخراجات کامیابی سے محفوظ ہو گئے (کل: Rs. ${totalSlotsAmount.toFixed(2)})!`);
-      setExpenseSlots([blankExpenseSlot()]);
+      flash(true, `✅ ${payload.length} اخراجات کامیابی سے محفوظ ہو گئے (کل: Rs. ${submittedTotal.toFixed(2)})!`);
+      const tadad = getSupplierAutoTadad(expSupplierId);
+      setFixedExp(blankFixedExpenseForm(tadad));
+      setExpenseSlots([]);
       await loadExpenses();
       if (view === 'summary') await loadSummary();
       await loadSections();
@@ -697,16 +879,24 @@ export const CommissionPage: React.FC = () => {
     }
   };
 
-  const deleteExpense = async (id: number) => {
-    if (!confirm('کیا آپ واقعی اس خرچے کو حذف کرنا چاہتے ہیں؟')) return;
-    try {
-      await api.delete(`/commission/expenses/${id}`);
-      await loadExpenses();
-      if (view === 'summary') await loadSummary();
-      await loadSections();
-    } catch (err) {
-      flash(false, 'حذف کرنے میں خرابی پیش آئی');
-    }
+  const deleteExpense = (id: number) => {
+    setConfirmDialog({
+      isOpen: true,
+      title: 'خرچہ حذف کریں',
+      message: 'کیا آپ واقعی اس خرچے کو حذف کرنا چاہتے ہیں؟',
+      confirmLabel: 'جی ہاں، حذف کریں',
+      isDestructive: true,
+      onConfirm: async () => {
+        try {
+          await api.delete(`/commission/expenses/${id}`);
+          await loadExpenses();
+          await loadSummary();
+          await loadSections();
+        } catch {
+          flash(false, 'حذف کرنے میں خرابی پیش آئی');
+        }
+      },
+    });
   };
 
   /* ── Filtered sections for Tab 2 & 3 ── */
@@ -1195,9 +1385,7 @@ export const CommissionPage: React.FC = () => {
                       {/* Bags (Tadad) */}
                       <div>
                         <label className="form-label">بوریاں (تعداد)</label>
-                        <input
-                          type="number"
-                          step="any"
+                        <DecimalInput
                           min="0"
                           value={line.bags}
                           onChange={(e) => handleBagsChange(idx, e.target.value)}
@@ -1209,9 +1397,7 @@ export const CommissionPage: React.FC = () => {
                       {/* Gross Weight (KG) */}
                       <div>
                         <label className="form-label">کل وزن ({selectedItem?.baseUnit.name || 'KG'})</label>
-                        <input
-                          type="number"
-                          step="any"
+                        <DecimalInput
                           min="0"
                           value={line.grossWeight}
                           onChange={(e) => handleGrossChange(idx, e.target.value)}
@@ -1223,9 +1409,7 @@ export const CommissionPage: React.FC = () => {
                       {/* Tare / Kaat (KG) */}
                       <div>
                         <label className="form-label">کاٹ / باردانہ وزن (KG)</label>
-                        <input
-                          type="number"
-                          step="any"
+                        <DecimalInput
                           min="0"
                           value={line.tareWeight}
                           onChange={(e) => handleTareChange(idx, e.target.value)}
@@ -1244,9 +1428,7 @@ export const CommissionPage: React.FC = () => {
                             ? `صافی وزن (${selectedItem?.baseUnit.name || 'KG'}) *`
                             : `صافی مقدار (${selectedItem?.baseUnit.name || 'KG'}) *`}
                         </label>
-                        <input
-                          type="number"
-                          step="any"
+                        <DecimalInput
                           required
                           min="0.0001"
                           value={line.enteredQuantity}
@@ -1261,9 +1443,7 @@ export const CommissionPage: React.FC = () => {
                         <label className="form-label">
                           نرخ (روپے / {line.unitName || units.find((u) => u.id === line.unitId)?.symbol || 'اکائی'})
                         </label>
-                        <input
-                          type="number"
-                          step="any"
+                        <DecimalInput
                           min="0"
                           value={line.ratePerEnteredUnit}
                           onChange={(e) => updateLine(idx, { ratePerEnteredUnit: e.target.value })}
@@ -1275,9 +1455,7 @@ export const CommissionPage: React.FC = () => {
                       {/* Line Extra (Rs.) */}
                       <div>
                         <label className="form-label">اضافی خرچہ (روپے)</label>
-                        <input
-                          type="number"
-                          step="any"
+                        <DecimalInput
                           min="0"
                           value={line.extraChargesAmount}
                           onChange={(e) => updateLine(idx, { extraChargesAmount: e.target.value })}
@@ -1326,9 +1504,7 @@ export const CommissionPage: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="form-label text-xs font-semibold text-gray-700">اضافی رقم (روپے)</label>
-                  <input
-                    type="number"
-                    step="any"
+                  <DecimalInput
                     min="0"
                     value={extra}
                     onChange={(e) => setExtra(e.target.value)}
@@ -1357,7 +1533,11 @@ export const CommissionPage: React.FC = () => {
                   * اگر یہاں یا جنس کی سطر پر اضافی خرچہ درج کریں گے تو وہ خودکار طور پر کمیشن اخراجات میں اس سپلائر کے حساب میں درج ہو جائے گا۔
                 </span>
                 <div className="flex items-center gap-3 font-mono font-semibold text-green-900">
-                  {totalBagsCount > 0 && <span>بوریاں: {totalBagsCount}</span>}
+                  {totalBagsCount > 0 && (
+                    <span className="bg-green-100 border border-green-300 px-2 py-0.5 rounded-md">
+                      کل تعداد (بوریاں): {fmtBags(totalBagsCount)}
+                    </span>
+                  )}
                   <span>کل صافی وزن: {totalNetWeightKg.toFixed(3).replace(/\.?0+$/, '') || '0'} KG</span>
                 </div>
               </div>
@@ -1373,10 +1553,8 @@ export const CommissionPage: React.FC = () => {
               <div>
                 <label className="form-label text-xs font-semibold text-gray-700">ہمارا کمیشن فیصد *</label>
                 <div className="relative mt-1">
-                  <input
+                  <DecimalInput
                     required
-                    type="number"
-                    step="any"
                     min="0.01"
                     max="100"
                     value={comPct}
@@ -1530,6 +1708,15 @@ export const CommissionPage: React.FC = () => {
 
                       {/* Key Figures & Toggle */}
                       <div className="flex flex-wrap items-center gap-3 text-xs font-medium">
+                        {parseFloat(s.totalReceivedBags || '0') > 0 && (
+                          <div className="bg-amber-50 px-3 py-1.5 rounded-lg border border-amber-200">
+                            <span className="text-amber-800">تعداد باقی: </span>
+                            <strong className="text-amber-900 font-mono font-bold">
+                              {fmtBags(s.totalRemainingBags)} / {fmtBags(s.totalReceivedBags)}
+                            </strong>
+                          </div>
+                        )}
+
                         <div className="bg-green-50 px-3 py-1.5 rounded-lg border border-green-200">
                           <span className="text-green-800">کمیشن: </span>
                           <strong className="text-green-900 font-mono font-bold">{s.commissionPercentage}%</strong>
@@ -1592,6 +1779,11 @@ export const CommissionPage: React.FC = () => {
                                             ({fmtQty(it.baseQuantity)} {it.baseUnitName})
                                           </span>
                                         )}
+                                        {parseFloat(it.bags || '0') > 0 && (
+                                          <span className="inline-block bg-amber-100 text-amber-800 border border-amber-200 rounded px-1.5 py-0.2 text-[10px] font-bold mr-1">
+                                            {fmtBags(it.bags)} تعداد
+                                          </span>
+                                        )}
                                         {parseFloat(it.referenceRate) > 0 && (
                                           <span className="text-orange-600 mr-1">
                                             @ Rs. {parseFloat(it.referenceRate).toFixed(2)}/{it.enteredUnitName}
@@ -1633,14 +1825,15 @@ export const CommissionPage: React.FC = () => {
                         )}
 
                         {/* Items Stock Table */}
-                        <div className="bg-white rounded-lg border border-gray-200 overflow-hidden shadow-xs">
+                        <div className="bg-white rounded-lg border border-gray-200 overflow-x-auto shadow-xs">
                           <table className="table-base w-full text-right text-sm">
                             <thead className="bg-gray-100 text-xs font-semibold text-gray-700 border-b border-gray-200">
                               <tr>
                                 <th className="p-3">جنس کا نام</th>
-                                <th className="p-3 text-left">وصول (آیا)</th>
-                                <th className="p-3 text-left">فروخت (بکا)</th>
-                                <th className="p-3 text-left">باقی</th>
+                                <th className="p-3 text-left">وصول وزن (آیا)</th>
+                                <th className="p-3 text-left">فروخت وزن (بکا)</th>
+                                <th className="p-3 text-left">باقی وزن</th>
+                                <th className="p-3 text-center">تعداد (آیا / بکا / باقی)</th>
                                 <th className="p-3 text-left">معاہدہ نرخ / مالیت</th>
                                 <th className="p-3 text-center">حالت</th>
                               </tr>
@@ -1648,12 +1841,14 @@ export const CommissionPage: React.FC = () => {
                             <tbody className="divide-y divide-gray-100">
                               {s.items.length === 0 ? (
                                 <tr>
-                                  <td colSpan={6} className="p-4 text-center text-gray-400 italic">
+                                  <td colSpan={7} className="p-4 text-center text-gray-400 italic">
                                     کوئی جنس موجود نہیں ہے
                                   </td>
                                 </tr>
                               ) : (
-                                s.items.map((it) => (
+                                s.items.map((it) => {
+                                  const hasBags = parseFloat(it.totalReceivedBags || '0') > 0;
+                                  return (
                                   <tr key={it.itemId} className="hover:bg-gray-50/70">
                                     <td className="p-3 font-semibold text-gray-800">
                                       {it.itemName}
@@ -1669,6 +1864,21 @@ export const CommissionPage: React.FC = () => {
                                       <span className={parseFloat(it.totalRemaining) <= 0 ? 'text-green-600' : 'text-gray-900'}>
                                         {fmtQty(it.totalRemaining)} {it.unit}
                                       </span>
+                                    </td>
+                                    <td className="p-3 text-center">
+                                      {hasBags ? (
+                                        <div className="inline-flex items-center gap-1.5 text-xs font-mono bg-gray-50 border border-gray-200 rounded-lg px-2 py-1">
+                                          <span className="text-gray-700" title="آیا">آیا: <strong>{fmtBags(it.totalReceivedBags)}</strong></span>
+                                          <span className="text-gray-300">|</span>
+                                          <span className="text-blue-600" title="بکا">بکا: <strong>{fmtBags(it.totalSoldBags)}</strong></span>
+                                          <span className="text-gray-300">|</span>
+                                          <span className={parseFloat(it.totalRemainingBags || '0') <= 0 ? 'text-green-600 font-bold' : 'text-amber-700 font-bold'} title="باقی">
+                                            باقی: {fmtBags(it.totalRemainingBags)}
+                                          </span>
+                                        </div>
+                                      ) : (
+                                        <span className="text-gray-400 text-xs">—</span>
+                                      )}
                                     </td>
                                     <td className="p-3 text-left text-xs">
                                       {it.referenceRate && parseFloat(it.referenceRate) > 0 ? (
@@ -1694,7 +1904,8 @@ export const CommissionPage: React.FC = () => {
                                       )}
                                     </td>
                                   </tr>
-                                ))
+                                  );
+                                })
                               )}
                             </tbody>
                           </table>
@@ -1702,13 +1913,20 @@ export const CommissionPage: React.FC = () => {
 
                         {/* Supplier End-of-Batch Hisaab Box */}
                         <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-xs">
-                          <p className="text-xs font-bold text-gray-500 mb-3 flex items-center justify-between">
+                          <p className="text-xs font-bold text-gray-500 mb-3 flex items-center justify-between flex-wrap gap-2">
                             <span>📊 {s.supplierName} کا مکمل حساب کتاب</span>
-                            {isAllSold && (
-                              <span className="text-green-700 font-bold text-xs bg-green-50 border border-green-200 px-2.5 py-0.5 rounded-full">
-                                ✅ تمام مال بک چکا ہے
-                              </span>
-                            )}
+                            <div className="flex items-center gap-2 flex-wrap">
+                              {parseFloat(s.totalReceivedBags || '0') > 0 && (
+                                <span className="text-xs font-mono bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-0.5 rounded-full">
+                                  تعداد: آیا {fmtBags(s.totalReceivedBags)} • بکا {fmtBags(s.totalSoldBags)} • باقی {fmtBags(s.totalRemainingBags)}
+                                </span>
+                              )}
+                              {isAllSold && (
+                                <span className="text-green-700 font-bold text-xs bg-green-50 border border-green-200 px-2.5 py-0.5 rounded-full">
+                                  ✅ تمام مال بک چکا ہے
+                                </span>
+                              )}
+                            </div>
                           </p>
                           
                           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3 text-center">
@@ -1890,9 +2108,24 @@ export const CommissionPage: React.FC = () => {
                         </td>
 
                         <td className="p-3.5 text-left text-xs">
-                          <p className="text-gray-600">آیا: <strong className="text-gray-900 font-mono">{s.totalReceivedQty || '0'}</strong></p>
-                          <p className="text-blue-600 font-semibold">بکا: <span className="font-mono">{s.totalSoldQty || '0'}</span></p>
-                          <p className="text-green-700 font-bold">باقی: <span className="font-mono">{s.totalRemainingQty || '0'}</span></p>
+                          <p className="text-gray-600">
+                            آیا: <strong className="text-gray-900 font-mono">{fmtQty(s.totalReceivedQty || '0')} KG</strong>
+                            {parseFloat(s.totalReceivedBags || '0') > 0 && (
+                              <span className="text-gray-500 font-mono mr-1">({fmtBags(s.totalReceivedBags)} تعداد)</span>
+                            )}
+                          </p>
+                          <p className="text-blue-600 font-semibold">
+                            بکا: <span className="font-mono">{fmtQty(s.totalSoldQty || '0')} KG</span>
+                            {parseFloat(s.totalReceivedBags || '0') > 0 && (
+                              <span className="font-mono mr-1">({fmtBags(s.totalSoldBags)} تعداد)</span>
+                            )}
+                          </p>
+                          <p className="text-green-700 font-bold">
+                            باقی: <span className="font-mono">{fmtQty(s.totalRemainingQty || '0')} KG</span>
+                            {parseFloat(s.totalReceivedBags || '0') > 0 && (
+                              <span className="text-amber-700 font-mono mr-1">({fmtBags(s.totalRemainingBags)} تعداد)</span>
+                            )}
+                          </p>
                         </td>
 
                         <td className="p-3.5 text-left font-mono font-semibold text-gray-800">
@@ -1937,27 +2170,27 @@ export const CommissionPage: React.FC = () => {
       )}
 
       {/* ═════════════════════════════════════════════════════════════
-          TAB 4: EXPENSES (MULTI-SLOT KHARCHE)
+          TAB 4: EXPENSES (FIXED PARCHI BOXES + EXTRA KHARCHE)
       ═════════════════════════════════════════════════════════════ */}
       {view === 'expenses' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 animate-fade-in">
           
-          {/* Multi-slot Expense Entry Form */}
+          {/* Fixed Parchi + Extra Expense Entry Form */}
           <form
             onSubmit={handleBatchExpenseSubmit}
             className="card p-5 border border-gray-200 rounded-xl bg-white shadow-xs space-y-4 lg:col-span-7"
           >
             <div className="border-b border-gray-100 pb-3">
               <h3 className="section-title text-base font-bold text-gray-800 flex items-center gap-2">
-                <Plus className="w-4 h-4 text-green-600" /> نئے اخراجات درج کریں
+                <Receipt className="w-4 h-4 text-green-600" /> اخراجات کا اندراج (پٹی / پرچی کے مطابق)
               </h3>
               <p className="text-xs text-gray-500 mt-0.5">
-                کمیشن سپلائر اور خرچے کی قسم منتخب کریں، پھر نیچے تفصیل اور رقم لکھیں
+                کمیشن بیوپاری منتخب کریں — تعداد اور کل فروخت خودکار بھر جائے گی، صرف مطلوبہ خانوں میں ریٹ یا فیصد درج کریں
               </p>
             </div>
 
-            {/* Top Selection Row: Date, Commission Supplier, Category */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-green-50/60 p-3.5 border border-green-200 rounded-xl">
+            {/* Top Selection Row: Date & Commission Supplier */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-green-50/60 p-3.5 border border-green-200 rounded-xl">
               <div>
                 <label className="text-xs font-semibold text-gray-700 block mb-1">تاریخ *</label>
                 <input
@@ -1975,7 +2208,7 @@ export const CommissionPage: React.FC = () => {
                 </label>
                 <select
                   value={expSupplierId}
-                  onChange={(e) => setExpSupplierId(Number(e.target.value))}
+                  onChange={(e) => handleExpSupplierChange(Number(e.target.value))}
                   className="form-select w-full text-xs py-1.5 font-medium"
                 >
                   <option value={0}>— عام دکان خرچہ —</option>
@@ -1986,79 +2219,367 @@ export const CommissionPage: React.FC = () => {
                   ))}
                 </select>
                 <span className="text-[10px] text-green-700 font-semibold mt-0.5 block">
-                  ✓ صرف کمیشن والے سپلائرز
+                  ✓ بیوپاری منتخب کرنے پر تعداد اور کل فروخت خودکار بھر جاتی ہے
                 </span>
-              </div>
-
-              <div>
-                <label className="text-xs font-semibold text-gray-700 block mb-1">خرچے کی قسم *</label>
-                <select
-                  required
-                  value={expCategory}
-                  onChange={(e) => setExpCategory(e.target.value)}
-                  className="form-select w-full text-xs py-1.5"
-                >
-                  {EXPENSE_CATS.map((c) => (
-                    <option key={c.v} value={c.v}>{c.l}</option>
-                  ))}
-                </select>
               </div>
             </div>
 
-            {/* Slots List */}
-            <div className="space-y-2.5">
-              <label className="text-xs font-bold text-gray-700 block">
-                اخراجات کی فہرست (تفصیل اور رقم)
-              </label>
+            {/* Selected Supplier Reference Strip */}
+            {expSupplierId > 0 && (() => {
+              const sup = sections.find((s) => s.supplierId === expSupplierId);
+              if (!sup) return null;
+              return (
+                <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 bg-amber-50/80 border border-amber-200 rounded-xl text-xs">
+                  <div className="flex items-center gap-3 flex-wrap">
+                    <span className="font-bold text-gray-800">{sup.supplierName}</span>
+                    <span className="text-amber-800 font-mono font-semibold">
+                      کل تعداد: {fmtBags(sup.totalReceivedBags || '0')}
+                    </span>
+                    <span className="text-blue-700 font-mono font-semibold">
+                      کل فروخت: {rs(sup.totalSoldAmount)}
+                    </span>
+                  </div>
+                  <span className="text-[11px] text-green-800 bg-green-100 border border-green-300 px-2 py-0.5 rounded-full font-semibold">
+                    کمیشن {sup.commissionPercentage}% (خودکار)
+                  </span>
+                </div>
+              );
+            })()}
 
-              {expenseSlots.map((slot, idx) => (
-                <div
-                  key={slot.id}
-                  className="p-3 border border-gray-200 bg-gray-50/70 rounded-xl flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 transition-all hover:border-green-300"
-                >
-                  <div className="flex items-center gap-1.5 flex-shrink-0">
-                    <span className="w-6 h-6 rounded-full bg-green-200 text-green-900 flex items-center justify-center text-xs font-bold">
+            {/* Fixed Parchi Expense Boxes */}
+            <div className="border border-gray-200 rounded-xl overflow-hidden bg-white">
+              <div className="bg-gray-100 px-3.5 py-2 border-b border-gray-200 flex items-center justify-between text-xs font-bold text-gray-700">
+                <span>مقررہ اخراجات</span>
+                <span className="text-[11px] font-normal text-gray-500">صرف درج شدہ رقمیں محفوظ ہوں گی</span>
+              </div>
+
+              <div className="divide-y divide-gray-100">
+                {/* 1. ان لوڈنگ: قیمت × کل تعداد = کل رقم */}
+                <div className="p-3 bg-gray-50/40 hover:bg-green-50/30 transition-colors">
+                  <div className="grid grid-cols-12 gap-2 items-center">
+                    <div className="col-span-12 sm:col-span-3 font-bold text-xs text-gray-800">
+                      ان لوڈنگ
+                    </div>
+                    <div className="col-span-5 sm:col-span-3">
+                      <label className="text-[10px] text-gray-500 block mb-0.5">قیمت / فی تعداد</label>
+                      <DecimalInput
+                        min="0"
+                        value={fixedExp.unloadingRate}
+                        onChange={(e) => updateFixedExp({ unloadingRate: e.target.value })}
+                        placeholder="قیمت"
+                        className="form-input w-full text-xs py-1.5 font-mono"
+                      />
+                    </div>
+                    <div className="col-span-2 sm:col-span-1 text-center text-gray-400 font-bold text-xs pt-3">
+                      ×
+                    </div>
+                    <div className="col-span-5 sm:col-span-2">
+                      <label className="text-[10px] text-gray-500 block mb-0.5">کل تعداد</label>
+                      <DecimalInput
+                        min="0"
+                        value={fixedExp.unloadingTadad}
+                        onChange={(e) => updateFixedExp({ unloadingTadad: e.target.value })}
+                        placeholder="تعداد"
+                        className="form-input w-full text-xs py-1.5 font-mono"
+                      />
+                    </div>
+                    <div className="col-span-12 sm:col-span-3 text-left">
+                      <label className="text-[10px] text-gray-500 block mb-0.5">کل رقم</label>
+                      <div className={`form-input w-full text-xs py-1.5 font-mono font-bold bg-gray-100/80 select-none ${unloadingTotal > 0 ? 'text-red-600' : 'text-gray-400'}`} dir="ltr">
+                        {rs(unloadingTotal)}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 2. کرایہ بلٹی */}
+                <div className="p-3 hover:bg-green-50/30 transition-colors">
+                  <div className="grid grid-cols-12 gap-2 items-center">
+                    <div className="col-span-6 sm:col-span-4 font-bold text-xs text-gray-800">
+                      کرایہ بلٹی
+                    </div>
+                    <div className="col-span-6 sm:col-span-5 text-[11px] text-gray-400">
+                      گاڑی / بلٹی کرایہ
+                    </div>
+                    <div className="col-span-12 sm:col-span-3">
+                      <DecimalInput
+                        min="0"
+                        value={fixedExp.kirayaBilti}
+                        onChange={(e) => updateFixedExp({ kirayaBilti: e.target.value })}
+                        placeholder="رقم (روپے)"
+                        className="form-input w-full text-xs py-1.5 font-mono font-bold text-red-600"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* 3. مسجد فنڈ: قیمت × کل تعداد = کل رقم */}
+                <div className="p-3 bg-gray-50/40 hover:bg-green-50/30 transition-colors">
+                  <div className="grid grid-cols-12 gap-2 items-center">
+                    <div className="col-span-12 sm:col-span-3 font-bold text-xs text-gray-800">
+                      مسجد فنڈ
+                    </div>
+                    <div className="col-span-5 sm:col-span-3">
+                      <label className="text-[10px] text-gray-500 block mb-0.5">قیمت / فی تعداد</label>
+                      <DecimalInput
+                        min="0"
+                        value={fixedExp.masjidRate}
+                        onChange={(e) => updateFixedExp({ masjidRate: e.target.value })}
+                        placeholder="قیمت"
+                        className="form-input w-full text-xs py-1.5 font-mono"
+                      />
+                    </div>
+                    <div className="col-span-2 sm:col-span-1 text-center text-gray-400 font-bold text-xs pt-3">
+                      ×
+                    </div>
+                    <div className="col-span-5 sm:col-span-2">
+                      <label className="text-[10px] text-gray-500 block mb-0.5">کل تعداد</label>
+                      <DecimalInput
+                        min="0"
+                        value={fixedExp.masjidTadad}
+                        onChange={(e) => updateFixedExp({ masjidTadad: e.target.value })}
+                        placeholder="تعداد"
+                        className="form-input w-full text-xs py-1.5 font-mono"
+                      />
+                    </div>
+                    <div className="col-span-12 sm:col-span-3 text-left">
+                      <label className="text-[10px] text-gray-500 block mb-0.5">کل رقم</label>
+                      <div className={`form-input w-full text-xs py-1.5 font-mono font-bold bg-gray-100/80 select-none ${masjidTotal > 0 ? 'text-red-600' : 'text-gray-400'}`} dir="ltr">
+                        {rs(masjidTotal)}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 4. منشیانہ: صرف فیصد (%) باکس، کل فروخت پر خودکار حساب */}
+                <div className="p-3 hover:bg-green-50/30 transition-colors">
+                  <div className="grid grid-cols-12 gap-2 items-center">
+                    <div className="col-span-12 sm:col-span-5">
+                      <span className="font-bold text-xs text-gray-800 block">منشیانہ</span>
+                      <span className="text-[10px] text-gray-500">
+                        {expSupplierId > 0
+                          ? `کل فروخت (${rs(selectedExpSaleTotal)}) پر خودکار`
+                          : 'سپلائر منتخب کرنے پر خودکار حساب ہوگا'}
+                      </span>
+                    </div>
+                    <div className="col-span-6 sm:col-span-4">
+                      <label className="text-[10px] text-gray-500 block mb-0.5">فیصد (%)</label>
+                      <div className="relative">
+                        <DecimalInput
+                          min="0"
+                          max="100"
+                          value={fixedExp.munshiyanaPct}
+                          onChange={(e) => updateFixedExp({ munshiyanaPct: e.target.value })}
+                          placeholder="مثلاً 2 یا 3"
+                          className="form-input w-full text-xs py-1.5 font-mono pl-6"
+                        />
+                        <span className="absolute left-2 top-1/2 -translate-y-1/2 text-[11px] text-gray-400 font-bold">%</span>
+                      </div>
+                    </div>
+                    <div className="col-span-6 sm:col-span-3 text-left">
+                      <label className="text-[10px] text-gray-500 block mb-0.5">کل رقم</label>
+                      <div className={`form-input w-full text-xs py-1.5 font-mono font-bold bg-gray-100/80 select-none ${munshiyanaTotal > 0 ? 'text-red-600' : 'text-gray-400'}`} dir="ltr">
+                        {rs(munshiyanaTotal)}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 5. بروکری: صرف فیصد (%) باکس، کل فروخت پر خودکار حساب */}
+                <div className="p-3 bg-gray-50/40 hover:bg-green-50/30 transition-colors">
+                  <div className="grid grid-cols-12 gap-2 items-center">
+                    <div className="col-span-12 sm:col-span-5">
+                      <span className="font-bold text-xs text-gray-800 block">بروکری</span>
+                      <span className="text-[10px] text-gray-500">
+                        {expSupplierId > 0
+                          ? `کل فروخت (${rs(selectedExpSaleTotal)}) پر خودکار`
+                          : 'سپلائر منتخب کرنے پر خودکار حساب ہوگا'}
+                      </span>
+                    </div>
+                    <div className="col-span-6 sm:col-span-4">
+                      <label className="text-[10px] text-gray-500 block mb-0.5">فیصد (%)</label>
+                      <div className="relative">
+                        <DecimalInput
+                          min="0"
+                          max="100"
+                          value={fixedExp.brokriPct}
+                          onChange={(e) => updateFixedExp({ brokriPct: e.target.value })}
+                          placeholder="مثلاً 2 یا 3"
+                          className="form-input w-full text-xs py-1.5 font-mono pl-6"
+                        />
+                        <span className="absolute left-2 top-1/2 -translate-y-1/2 text-[11px] text-gray-400 font-bold">%</span>
+                      </div>
+                    </div>
+                    <div className="col-span-6 sm:col-span-3 text-left">
+                      <label className="text-[10px] text-gray-500 block mb-0.5">کل رقم</label>
+                      <div className={`form-input w-full text-xs py-1.5 font-mono font-bold bg-gray-100/80 select-none ${brokriTotal > 0 ? 'text-red-600' : 'text-gray-400'}`} dir="ltr">
+                        {rs(brokriTotal)}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 6. وڑہ */}
+                <div className="p-3 hover:bg-green-50/30 transition-colors">
+                  <div className="grid grid-cols-12 gap-2 items-center">
+                    <div className="col-span-6 sm:col-span-9 font-bold text-xs text-gray-800">
+                      وڑہ
+                    </div>
+                    <div className="col-span-6 sm:col-span-3">
+                      <DecimalInput
+                        min="0"
+                        value={fixedExp.wara}
+                        onChange={(e) => updateFixedExp({ wara: e.target.value })}
+                        placeholder="رقم (روپے)"
+                        className="form-input w-full text-xs py-1.5 font-mono font-bold text-red-600"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* 7. آن لائن اخراجات */}
+                <div className="p-3 bg-gray-50/40 hover:bg-green-50/30 transition-colors">
+                  <div className="grid grid-cols-12 gap-2 items-center">
+                    <div className="col-span-6 sm:col-span-9 font-bold text-xs text-gray-800">
+                      آن لائن اخراجات
+                    </div>
+                    <div className="col-span-6 sm:col-span-3">
+                      <DecimalInput
+                        min="0"
+                        value={fixedExp.onlineExpenses}
+                        onChange={(e) => updateFixedExp({ onlineExpenses: e.target.value })}
+                        placeholder="رقم (روپے)"
+                        className="form-input w-full text-xs py-1.5 font-mono font-bold text-red-600"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* 8. ڈاک خرچہ */}
+                <div className="p-3 hover:bg-green-50/30 transition-colors">
+                  <div className="grid grid-cols-12 gap-2 items-center">
+                    <div className="col-span-6 sm:col-span-9 font-bold text-xs text-gray-800">
+                      ڈاک خرچہ
+                    </div>
+                    <div className="col-span-6 sm:col-span-3">
+                      <DecimalInput
+                        min="0"
+                        value={fixedExp.daakKharcha}
+                        onChange={(e) => updateFixedExp({ daakKharcha: e.target.value })}
+                        placeholder="رقم (روپے)"
+                        className="form-input w-full text-xs py-1.5 font-mono font-bold text-red-600"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* 9. گودام ریڑھی کرایہ */}
+                <div className="p-3 bg-gray-50/40 hover:bg-green-50/30 transition-colors">
+                  <div className="grid grid-cols-12 gap-2 items-center">
+                    <div className="col-span-6 sm:col-span-9 font-bold text-xs text-gray-800">
+                      گودام ریڑھی کرایہ
+                    </div>
+                    <div className="col-span-6 sm:col-span-3">
+                      <DecimalInput
+                        min="0"
+                        value={fixedExp.godamRerhiKiraya}
+                        onChange={(e) => updateFixedExp({ godamRerhiKiraya: e.target.value })}
+                        placeholder="رقم (روپے)"
+                        className="form-input w-full text-xs py-1.5 font-mono font-bold text-red-600"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* 10. دیگر */}
+                <div className="p-3 hover:bg-green-50/30 transition-colors">
+                  <div className="grid grid-cols-12 gap-2 items-center">
+                    <div className="col-span-12 sm:col-span-3 font-bold text-xs text-gray-800">
+                      دیگر
+                    </div>
+                    <div className="col-span-7 sm:col-span-6">
+                      <input
+                        type="text"
+                        value={fixedExp.deegarNote}
+                        onChange={(e) => updateFixedExp({ deegarNote: e.target.value })}
+                        placeholder="تفصیل (اختیاری)"
+                        className="form-input w-full text-xs py-1.5"
+                      />
+                    </div>
+                    <div className="col-span-5 sm:col-span-3">
+                      <DecimalInput
+                        min="0"
+                        value={fixedExp.deegarAmount}
+                        onChange={(e) => updateFixedExp({ deegarAmount: e.target.value })}
+                        placeholder="رقم (روپے)"
+                        className="form-input w-full text-xs py-1.5 font-mono font-bold text-red-600"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Optional Additional Custom Expenses */}
+            {expenseSlots.length > 0 && (
+              <div className="space-y-2.5 pt-1">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-xs font-bold text-gray-700">
+                    مزید اضافی اخراجات
+                  </label>
+                  <select
+                    value={expCategory}
+                    onChange={(e) => setExpCategory(e.target.value)}
+                    className="form-select text-xs py-1 w-44"
+                  >
+                    {EXPENSE_CATS.map((c) => (
+                      <option key={c.v} value={c.v}>{c.l}</option>
+                    ))}
+                  </select>
+                </div>
+
+                {expenseSlots.map((slot, idx) => (
+                  <div
+                    key={slot.id}
+                    className="p-2.5 border border-gray-200 bg-gray-50/70 rounded-xl flex flex-col sm:flex-row items-stretch sm:items-center gap-2 transition-all hover:border-green-300"
+                  >
+                    <span className="w-6 h-6 rounded-full bg-green-200 text-green-900 flex items-center justify-center text-xs font-bold flex-shrink-0">
                       {idx + 1}
                     </span>
-                    <span className="text-xs font-semibold text-gray-700 sm:hidden">خرچہ #{idx + 1}</span>
-                  </div>
 
-                  <div className="flex-1">
-                    <input
-                      required
-                      value={slot.description}
-                      onChange={(e) => updateExpenseSlot(slot.id, { description: e.target.value })}
-                      placeholder="خرچے کی تفصیل لکھیں (مثلاً لوڈنگ، مزدوری، بلٹی، چائے)"
-                      className="form-input w-full text-xs py-2"
-                    />
-                  </div>
+                    <div className="flex-1">
+                      <input
+                        required
+                        value={slot.description}
+                        onChange={(e) => updateExpenseSlot(slot.id, { description: e.target.value })}
+                        placeholder="خرچے کی تفصیل لکھیں"
+                        className="form-input w-full text-xs py-1.5"
+                      />
+                    </div>
 
-                  <div className="w-full sm:w-36 flex-shrink-0">
-                    <input
-                      required
-                      type="number"
-                      step="any"
-                      min="0.01"
-                      value={slot.amount}
-                      onChange={(e) => updateExpenseSlot(slot.id, { amount: e.target.value })}
-                      placeholder="رقم (روپے)"
-                      className="form-input w-full text-xs py-2 font-mono font-bold text-red-600"
-                    />
-                  </div>
+                    <div className="w-full sm:w-32 flex-shrink-0">
+                      <DecimalInput
+                        required
+                        min="0.01"
+                        value={slot.amount}
+                        onChange={(e) => updateExpenseSlot(slot.id, { amount: e.target.value })}
+                        placeholder="رقم (روپے)"
+                        className="form-input w-full text-xs py-1.5 font-mono font-bold text-red-600"
+                      />
+                    </div>
 
-                  {expenseSlots.length > 1 && (
                     <button
                       type="button"
                       onClick={() => removeExpenseSlot(slot.id)}
-                      className="p-2 text-red-400 hover:text-red-700 rounded-lg hover:bg-red-50 transition-colors flex-shrink-0 cursor-pointer self-end sm:self-center"
+                      className="p-1.5 text-red-400 hover:text-red-700 rounded-lg hover:bg-red-50 transition-colors flex-shrink-0 cursor-pointer self-end sm:self-center"
                       title="قطار ہٹائیں"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
-                  )}
-                </div>
-              ))}
-            </div>
+                  </div>
+                ))}
+              </div>
+            )}
 
             {/* Add More Slot Button & Total */}
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2">
@@ -2067,11 +2588,11 @@ export const CommissionPage: React.FC = () => {
                 onClick={addExpenseSlot}
                 className="px-4 py-2 border-2 border-dashed border-green-400 text-green-700 bg-green-50/50 hover:bg-green-100/60 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer"
               >
-                <Plus className="w-4 h-4" /> مزید خرچہ شامل کریں
+                <Plus className="w-4 h-4" /> مزید اضافی خرچہ شامل کریں
               </button>
 
               <div className="bg-gray-100 px-4 py-2 rounded-xl text-left flex items-center justify-between sm:justify-end gap-3">
-                <span className="text-xs text-gray-600">کل رقم:</span>
+                <span className="text-xs text-gray-600 font-semibold">کل اخراجات:</span>
                 <span className="text-base font-bold font-mono text-red-600">
                   {rs(totalSlotsAmount)}
                 </span>
@@ -2080,11 +2601,11 @@ export const CommissionPage: React.FC = () => {
 
             <button
               type="submit"
-              disabled={expLoading}
+              disabled={expLoading || totalSlotsAmount <= 0}
               className="w-full py-3 bg-green-600 hover:bg-green-700 text-white font-bold rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 text-sm mt-3"
             >
               <Receipt className="w-4 h-4" />
-              {expLoading ? 'محفوظ ہو رہا ہے…' : `تمام اخراجات محفوظ کریں (${expenseSlots.length})`}
+              {expLoading ? 'محفوظ ہو رہا ہے…' : `تمام اخراجات محفوظ کریں (${rs(totalSlotsAmount)})`}
             </button>
           </form>
 
@@ -2467,6 +2988,65 @@ export const CommissionPage: React.FC = () => {
 
               </div>
 
+              {/* If Single Supplier Selected: Show Item & Tadad Stock Breakdown */}
+              {!activeSummary.isAll && activeSummary.items && activeSummary.items.length > 0 && (
+                <div className="card border border-green-200 rounded-xl overflow-hidden bg-white shadow-xs">
+                  <div className="p-3.5 bg-green-50 border-b border-green-200 flex items-center justify-between">
+                    <span className="font-bold text-xs text-green-900 flex items-center gap-1.5">
+                      <Package className="w-4 h-4 text-green-600" />
+                      {activeSummary.supplierName} کے مال اور تعداد کی تفصیل ({activeSummary.items.length} اجناس)
+                    </span>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="table-base w-full text-right text-xs">
+                      <thead className="bg-gray-100 text-gray-700 border-b border-gray-200">
+                        <tr>
+                          <th className="p-2.5">جنس کا نام</th>
+                          <th className="p-2.5 text-left">وصول وزن (آیا)</th>
+                          <th className="p-2.5 text-left">فروخت وزن (بکا)</th>
+                          <th className="p-2.5 text-left">باقی وزن</th>
+                          <th className="p-2.5 text-center">تعداد (آیا / بکا / باقی)</th>
+                          <th className="p-2.5 text-center">حالت</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-100">
+                        {activeSummary.items.map((it) => {
+                          const hasBags = parseFloat(it.totalReceivedBags || '0') > 0;
+                          return (
+                            <tr key={it.itemId} className="hover:bg-gray-50/70">
+                              <td className="p-2.5 font-semibold text-gray-800">{it.itemName}</td>
+                              <td className="p-2.5 text-left font-mono text-gray-700">{fmtQty(it.totalReceived)} {it.unit}</td>
+                              <td className="p-2.5 text-left font-mono text-blue-600 font-semibold">{fmtQty(it.totalSold)} {it.unit}</td>
+                              <td className="p-2.5 text-left font-mono font-bold text-gray-900">{fmtQty(it.totalRemaining)} {it.unit}</td>
+                              <td className="p-2.5 text-center font-mono">
+                                {hasBags ? (
+                                  <span className="inline-flex items-center gap-1.5 bg-amber-50 border border-amber-200 rounded px-2 py-0.5">
+                                    <span>آیا: {fmtBags(it.totalReceivedBags)}</span>
+                                    <span className="text-gray-300">|</span>
+                                    <span className="text-blue-600">بکا: {fmtBags(it.totalSoldBags)}</span>
+                                    <span className="text-gray-300">|</span>
+                                    <span className="text-amber-800 font-bold">باقی: {fmtBags(it.totalRemainingBags)}</span>
+                                  </span>
+                                ) : (
+                                  <span className="text-gray-400">—</span>
+                                )}
+                              </td>
+                              <td className="p-2.5 text-center">
+                                {it.isExhausted ? (
+                                  <span className="text-green-700 font-bold">ختم</span>
+                                ) : (
+                                  <span className="text-blue-700 font-semibold">باقی</span>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
               {/* If Single Supplier Selected: Show their specific Tagged Expenses */}
               {!activeSummary.isAll && activeSummary.taggedExpenses && activeSummary.taggedExpenses.length > 0 && (
                 <div className="card border border-orange-200 rounded-xl overflow-hidden bg-white shadow-xs">
@@ -2572,9 +3152,24 @@ export const CommissionPage: React.FC = () => {
                                 </div>
                                 <p className="text-xs font-mono text-gray-400">{s.supplierCode}</p>
                               </td>
-                              <td className="p-3 text-left font-mono text-gray-700">{s.totalReceivedQty || '0'}</td>
-                              <td className="p-3 text-left font-mono text-blue-600 font-semibold">{s.totalSoldQty || '0'}</td>
-                              <td className="p-3 text-left font-mono font-bold text-gray-900">{s.totalRemainingQty || '0'}</td>
+                              <td className="p-3 text-left font-mono text-gray-700">
+                                <div>{fmtQty(s.totalReceivedQty || '0')} KG</div>
+                                {parseFloat(s.totalReceivedBags || '0') > 0 && (
+                                  <div className="text-[11px] text-gray-500">{fmtBags(s.totalReceivedBags)} تعداد</div>
+                                )}
+                              </td>
+                              <td className="p-3 text-left font-mono text-blue-600 font-semibold">
+                                <div>{fmtQty(s.totalSoldQty || '0')} KG</div>
+                                {parseFloat(s.totalReceivedBags || '0') > 0 && (
+                                  <div className="text-[11px] text-blue-500">{fmtBags(s.totalSoldBags)} تعداد</div>
+                                )}
+                              </td>
+                              <td className="p-3 text-left font-mono font-bold text-gray-900">
+                                <div>{fmtQty(s.totalRemainingQty || '0')} KG</div>
+                                {parseFloat(s.totalReceivedBags || '0') > 0 && (
+                                  <div className="text-[11px] text-amber-700">{fmtBags(s.totalRemainingBags)} تعداد</div>
+                                )}
+                              </td>
                               <td className="p-3 text-left font-mono text-gray-700">{rs(s.totalSoldAmount)}</td>
                               <td className="p-3 text-left font-mono font-bold text-green-700">{rs(s.totalCommissionEarned)}</td>
                               <td className="p-3 text-left font-mono text-gray-700">{rs(s.totalSupplierPayable)}</td>
@@ -2643,9 +3238,7 @@ export const CommissionPage: React.FC = () => {
                     <span className="text-xs font-semibold text-gray-800 flex-1 truncate">
                       {it.itemName} <span className="text-gray-400 font-normal">(/ {it.enteredUnitName})</span>
                     </span>
-                    <input
-                      type="number"
-                      step="any"
+                    <DecimalInput
                       min="0"
                       value={it.referenceRate}
                       onChange={(e) => {
@@ -2707,6 +3300,9 @@ export const CommissionPage: React.FC = () => {
         type="commission"
         invoice={selectedInvoiceForModal}
       />
+
+      {/* Confirmation Modal — avoids native window.confirm Electron input freeze */}
+      <ConfirmModal dialog={confirmDialog} onClose={() => setConfirmDialog(null)} />
 
     </div>
   );

@@ -119,8 +119,8 @@ const fmtDate = (d: string | Date | undefined) => {
 
 // ─── Table Headers ──────────────────────────────────────────────────────────────
 const TABLE_HEADERS: Record<string, string[]> = {
-  raw_material: ['اندراج #', 'تاریخ', 'جنس / مواد', 'بیوپاری', 'خریداری نرخ', 'داخل شدہ مقدار', 'فروخت', 'باقی مقدار', 'اضافی اخراجات', 'کل مالیت (روپے)', 'حالت'],
-  stock_valuation: ['کوڈ', 'جنس کا نام', 'اکائی', 'کل موجود مال', 'اپنا مال', 'امانت مال', 'اپنے مال کی مالیت (FIFO)'],
+  raw_material: ['اندراج #', 'تاریخ', 'جنس / مواد', 'بیوپاری', 'خریداری نرخ', 'داخل شدہ مقدار', 'فروخت', 'باقی مقدار', 'تعداد (آیا / بکا / باقی)', 'اضافی اخراجات', 'کل مالیت (روپے)', 'حالت'],
+  stock_valuation: ['کوڈ', 'جنس کا نام', 'اکائی', 'کل موجود مال', 'اپنا مال', 'امانت مال', 'تعداد (کل / اپنا / امانت)', 'اپنے مال کی مالیت (FIFO)'],
   product_list: ['کوڈ', 'جنس کا نام', 'قسم', 'بنیادی اکائی', 'پیک/اکائی', 'حالت'],
   low_stock: ['کوڈ', 'جنس کا نام', 'اکائی', 'موجودہ اسٹاک', 'حالت'],
   daily_sales: ['بل نمبر', 'تاریخ', 'گاہک', 'اجناس', 'قسم', 'کل بل', 'وصول شدہ', 'بقایا'],
@@ -132,9 +132,9 @@ const TABLE_HEADERS: Record<string, string[]> = {
   customer_list: ['کوڈ', 'گاہک کا نام', 'فون', 'پتہ', 'ابتدائی بیلنس', 'موجودہ بیلنس'],
   supplier_ap: ['کوڈ', 'بیوپاری کا نام', 'فون', 'اپنا مال بقایا (روپے)', 'امانت مال بقایا (روپے)', 'کل دینا'],
   supplier_list: ['کوڈ', 'بیوپاری کا نام', 'فون', 'پتہ', 'ابتدائی بیلنس', 'اپنا مال', 'امانت مال'],
-  commission_summary: ['بیوپاری', 'مال آیا', 'مال بکا', 'کل فروخت (روپے)', 'کمیشن کمائی', 'اخراجات (منہا)', 'خالص کمیشن', 'تصفیہ شدہ', 'باقی دینا'],
+  commission_summary: ['بیوپاری', 'مال آیا', 'مال بکا', 'باقی مال', 'کل فروخت (روپے)', 'کمیشن کمائی', 'اخراجات (منہا)', 'خالص کمیشن', 'تصفیہ شدہ', 'باقی دینا'],
   commission_expenses: ['تاریخ', 'قسم', 'تفصیل', 'بیوپاری', 'رقم (روپے)'],
-  consignment_stock: ['بیوپاری', 'بیچ / رسید #', 'تاریخ وصولی', 'جنس کا نام', 'آئی مقدار', 'باقی مقدار', 'حالت'],
+  consignment_stock: ['بیوپاری', 'بیچ / رسید #', 'تاریخ وصولی', 'جنس کا نام', 'آئی مقدار', 'باقی مقدار', 'تعداد (آیا / باقی)', 'حالت'],
   employee_list: ['کوڈ', 'ملازم کا نام', 'فون', 'عہدہ', 'ماہانہ تنخواہ', 'سابقہ ایڈوانس', 'باقی ایڈوانس'],
   employee_advances: ['ملازم کا نام', 'تاریخ', 'قسم', 'رقم (روپے)', 'تفصیل / نوٹ'],
 };
@@ -234,6 +234,9 @@ export const ReportsPage: React.FC = () => {
               enteredQty: `${it.enteredQuantity} ${it.enteredUnitName || ''}`,
               soldQty: it.soldQuantity || '0.00',
               remainingQty: `${rem.toFixed(2)} ${it.enteredUnitName || ''}`,
+              bagsText: parseFloat(it.initialBags || '0') > 0
+                ? `${parseFloat(it.initialBags || '0')} / ${parseFloat(it.soldBags || '0')} / ${parseFloat(it.remainingBags || '0')}`
+                : '—',
               extraCharges: extra > 0 ? `Rs. ${extra.toFixed(2)}${extraNote ? ` (${extraNote})` : ''}` : '—',
               extraAmount: extra,
               totalValue: val.toFixed(2),
@@ -406,6 +409,10 @@ export const ReportsPage: React.FC = () => {
             name: s.supplierName,
             maalAaya: s.totalReceivedQty || s.totalReceived || '0.00',
             maalBika: s.totalSoldQty || s.totalSold || '0.00',
+            maalBaqi: s.totalRemainingQty || s.totalRemaining || '0.00',
+            bagsAaya: s.totalReceivedBags || '0',
+            bagsBika: s.totalSoldBags || '0',
+            bagsBaqi: s.totalRemainingBags || '0',
             totalSale: s.totalSoldAmount || s.totalSaleValue || '0.00',
             commissionEarned: s.totalCommissionEarned || s.totalCommission || '0.00',
             kharche: s.totalSupplierExpenses || s.totalExpenses || '0.00',
@@ -440,6 +447,9 @@ export const ReportsPage: React.FC = () => {
             itemName: b.item?.name || '—',
             initialQty: b.initialBaseQty,
             remainingQty: b.remainingBaseQty,
+            bagsText: parseFloat(b.initialBags || '0') > 0
+              ? `${parseFloat(b.initialBags || '0')} / ${parseFloat(b.remainingBags || '0')}`
+              : '—',
             status: parseFloat(b.remainingBaseQty) > 0 ? 'فعال' : 'ختم',
           }));
       }
@@ -498,9 +508,18 @@ export const ReportsPage: React.FC = () => {
     let rows: (string | number)[][] = [];
 
     if (selectedReport === 'raw_material') {
-      rows = filteredData.map((r) => [r.entryNumber, fmtDate(r.entryDate), r.itemName, r.supplierName, r.rate, r.enteredQty, r.soldQty, r.remainingQty, r.extraCharges, r.totalValue, r.status]);
+      rows = filteredData.map((r) => [r.entryNumber, fmtDate(r.entryDate), r.itemName, r.supplierName, r.rate, r.enteredQty, r.soldQty, r.remainingQty, r.bagsText || '—', r.extraCharges, r.totalValue, r.status]);
     } else if (selectedReport === 'stock_valuation') {
-      rows = filteredData.map((s) => [s.itemCode, s.itemName, s.baseUnit, s.totalPhysicalBaseQty, s.ownStockBaseQty, s.consignmentStockBaseQty, s.ownStockValuation]);
+      rows = filteredData.map((s) => [
+        s.itemCode,
+        s.itemName,
+        s.baseUnit,
+        s.totalPhysicalBaseQty,
+        s.ownStockBaseQty,
+        s.consignmentStockBaseQty,
+        parseFloat(s.totalPhysicalBags || '0') > 0 ? `${parseFloat(s.totalPhysicalBags || '0')} (${parseFloat(s.ownStockBags || '0')} / ${parseFloat(s.consignmentStockBags || '0')})` : '—',
+        s.ownStockValuation,
+      ]);
     } else if (selectedReport === 'product_list') {
       rows = filteredData.map((i) => [i.code, i.name, i.category?.name || '', i.baseUnit?.symbol || '', i.piecesPerPack || 1, i.isActive ? 'Active' : 'Inactive']);
     } else if (selectedReport === 'daily_sales' || selectedReport === 'unpaid_sales') {
@@ -534,11 +553,22 @@ export const ReportsPage: React.FC = () => {
     } else if (selectedReport === 'supplier_ap' || selectedReport === 'supplier_list') {
       rows = filteredData.map((s) => [s.code, s.name, s.phone, s.currentBalanceOwn, s.currentBalanceConsignment, fmt(parseFloat(s.currentBalanceOwn || 0) + parseFloat(s.currentBalanceConsignment || 0))]);
     } else if (selectedReport === 'commission_summary') {
-      rows = filteredData.map((r) => [r.name, r.maalAaya, r.maalBika, r.totalSale, r.commissionEarned, r.kharche, r.netCommission, r.diyaGaya, r.baqiDena]);
+      rows = filteredData.map((r) => [
+        r.name,
+        parseFloat(r.bagsAaya || '0') > 0 ? `${fmt(r.maalAaya)} (${parseFloat(r.bagsAaya)} تعداد)` : r.maalAaya,
+        parseFloat(r.bagsAaya || '0') > 0 ? `${fmt(r.maalBika)} (${parseFloat(r.bagsBika)} تعداد)` : r.maalBika,
+        parseFloat(r.bagsAaya || '0') > 0 ? `${fmt(r.maalBaqi)} (${parseFloat(r.bagsBaqi)} تعداد)` : r.maalBaqi,
+        r.totalSale,
+        r.commissionEarned,
+        r.kharche,
+        r.netCommission,
+        r.diyaGaya,
+        r.baqiDena,
+      ]);
     } else if (selectedReport === 'commission_expenses') {
       rows = filteredData.map((e) => [fmtDate(e.expenseDate), e.category || '', e.tafseel || e.description || '', e.supplier?.name || '', fmt(e.amount)]);
     } else if (selectedReport === 'consignment_stock') {
-      rows = filteredData.map((b) => [b.supplierName, b.batchNumber, fmtDate(b.receivedDate), b.itemName, b.initialQty, b.remainingQty, b.status]);
+      rows = filteredData.map((b) => [b.supplierName, b.batchNumber, fmtDate(b.receivedDate), b.itemName, b.initialQty, b.remainingQty, b.bagsText || '—', b.status]);
     } else if (selectedReport === 'employee_list') {
       rows = filteredData.map((e) => [e.code, e.name, e.phone, e.designation || '', e.salary || 0, e.openingBalance || 0, e.currentAdvance || 0]);
     } else if (selectedReport === 'employee_advances') {
@@ -599,6 +629,7 @@ export const ReportsPage: React.FC = () => {
           <td className="table-td text-right font-mono font-bold text-gray-900">{r.enteredQty}</td>
           <td className="table-td text-right font-mono text-amber-600">{r.soldQty}</td>
           <td className="table-td text-right font-mono font-bold text-brand-700">{r.remainingQty}</td>
+          <td className="table-td text-center font-mono text-xs text-amber-700">{r.bagsText || '—'}</td>
           <td className="table-td text-right font-mono text-amber-700 text-xs">
             {r.extraAmount > 0 ? <span className="font-semibold text-amber-600">+{r.extraCharges}</span> : '—'}
           </td>
@@ -625,6 +656,11 @@ export const ReportsPage: React.FC = () => {
           <td className="table-td text-right font-mono text-gray-900 font-bold">{fmt(st.totalPhysicalBaseQty)}</td>
           <td className="table-td text-right font-mono text-brand-600 font-bold">{fmt(st.ownStockBaseQty)}</td>
           <td className="table-td text-right font-mono text-violet-600">{fmt(st.consignmentStockBaseQty)}</td>
+          <td className="table-td text-center font-mono text-xs text-amber-700">
+            {parseFloat(st.totalPhysicalBags || '0') > 0
+              ? `${parseFloat(st.totalPhysicalBags || '0')} (${parseFloat(st.ownStockBags || '0')} / ${parseFloat(st.consignmentStockBags || '0')})`
+              : '—'}
+          </td>
           <td className="table-td text-right font-mono font-bold text-emerald-700">Rs. {fmt(st.ownStockValuation)}</td>
         </tr>
       ));
@@ -792,8 +828,18 @@ export const ReportsPage: React.FC = () => {
       return filteredData.map((r, i) => (
         <tr key={i} className="table-row">
           <td className="table-td font-medium text-gray-800">{r.name}</td>
-          <td className="table-td text-right font-mono text-gray-700">{fmt(r.maalAaya)}</td>
-          <td className="table-td text-right font-mono text-gray-700">{fmt(r.maalBika)}</td>
+          <td className="table-td text-right font-mono text-gray-700">
+            <div>{fmt(r.maalAaya)}</div>
+            {parseFloat(r.bagsAaya || '0') > 0 && <div className="text-[10px] text-gray-500">{parseFloat(r.bagsAaya)} تعداد</div>}
+          </td>
+          <td className="table-td text-right font-mono text-gray-700">
+            <div>{fmt(r.maalBika)}</div>
+            {parseFloat(r.bagsAaya || '0') > 0 && <div className="text-[10px] text-blue-600">{parseFloat(r.bagsBika)} تعداد</div>}
+          </td>
+          <td className="table-td text-right font-mono text-gray-900 font-semibold">
+            <div>{fmt(r.maalBaqi)}</div>
+            {parseFloat(r.bagsAaya || '0') > 0 && <div className="text-[10px] text-amber-700">{parseFloat(r.bagsBaqi)} تعداد</div>}
+          </td>
           <td className="table-td text-right font-mono text-gray-900 font-bold">Rs. {fmt(r.totalSale)}</td>
           <td className="table-td text-right font-mono text-emerald-600">Rs. {fmt(r.commissionEarned)}</td>
           <td className="table-td text-right font-mono text-rose-600">Rs. {fmt(r.kharche)}</td>
@@ -829,6 +875,7 @@ export const ReportsPage: React.FC = () => {
           <td className="table-td text-gray-800">{b.itemName}</td>
           <td className="table-td text-right font-mono text-gray-700">{fmt(b.initialQty)}</td>
           <td className="table-td text-right font-mono font-bold text-violet-700">{fmt(b.remainingQty)}</td>
+          <td className="table-td text-center font-mono text-xs text-amber-700">{b.bagsText || '—'}</td>
           <td className="table-td text-center">
             <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${b.status === 'ACTIVE' ? 'bg-violet-100 text-violet-800' : 'bg-gray-100 text-gray-500'}`}>
               {b.status === 'ACTIVE' ? 'موجود' : 'بک گیا'}

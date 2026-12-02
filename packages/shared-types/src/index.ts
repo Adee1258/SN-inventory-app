@@ -119,6 +119,8 @@ export interface StockBatchDto {
   initialBaseQty: string;
   remainingBaseQty: string;
   baseUnit: string;
+  initialBags?: string;
+  remainingBags?: string;
   unitCost: string; // Landed cost for OWN, "0.0000" for CONSIGNMENT
   referenceValuation?: string;
   status: StockBatchStatus;
@@ -129,6 +131,7 @@ export interface StockAllocationDto {
   batchId: number;
   batchNumber: string;
   allocatedBaseQty: string;
+  allocatedBags?: string;
   unitCost: string;
   totalCost: string;
 }
@@ -140,6 +143,7 @@ export interface SaleLineInput {
   supplierId?: number; // Required if CONSIGNMENT
   enteredQuantity: string;
   unitId: number;
+  bags?: string;
   ratePerEnteredUnit: string;
   discountAmount?: string;
   notes?: string;

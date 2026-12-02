@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { api } from '../api/client.js';
 import { ConfirmModal, type ConfirmDialogState } from '../components/common/ConfirmModal.js';
+import { DecimalInput } from '../components/common/DecimalInput.js';
 
 interface CashAccount {
   id: number;
@@ -951,9 +952,7 @@ export const VouchersPage: React.FC = () => {
             {/* Amount */}
             <div>
               <label className="form-label">رقم (روپے) *</label>
-              <input
-                type="number"
-                step="any"
+              <DecimalInput
                 min="0.01"
                 required
                 value={amount}

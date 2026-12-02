@@ -88,6 +88,7 @@ router.post('/', requireOwnerAuth, async (req: Request, res: Response) => {
 
       const conversion = calculateBaseQuantity(line.enteredQuantity, multiplier, item.baseUnit.name);
       const baseQtyDec = toQuantity(conversion.baseQuantity);
+      const bagsDec = toQuantity(line.bags || '0');
       const rateDec = toMoney(line.ratePerEnteredUnit);
       const lineGross = toMoney(toQuantity(line.enteredQuantity).times(rateDec));
       const lineDisc = toMoney(line.discountAmount);
@@ -111,6 +112,7 @@ router.post('/', requireOwnerAuth, async (req: Request, res: Response) => {
         conversionFactorSnap: new Decimal(conversion.multiplierToBase),
         baseQuantity: baseQtyDec,
         baseUnitName: conversion.baseUnit,
+        bags: bagsDec,
         ratePerEnteredUnit: rateDec,
         grossAmount: lineGross,
         discountAmount: lineDisc,
@@ -148,6 +150,7 @@ router.post('/', requireOwnerAuth, async (req: Request, res: Response) => {
             conversionFactorSnap: pl.conversionFactorSnap,
             baseQuantity: pl.baseQuantity,
             baseUnitName: pl.baseUnitName,
+            bags: pl.bags,
             ratePerEnteredUnit: pl.ratePerEnteredUnit,
             grossAmount: pl.grossAmount,
             discountAmount: pl.discountAmount,
@@ -174,6 +177,8 @@ router.post('/', requireOwnerAuth, async (req: Request, res: Response) => {
           initialBaseQty: pl.baseQuantity,
           remainingBaseQty: pl.baseQuantity,
           baseUnitName: pl.baseUnitName,
+          initialBags: pl.bags,
+          remainingBags: pl.bags,
           unitCost: pl.unitLandedCost,
           status: 'ACTIVE',
         },
@@ -191,6 +196,7 @@ router.post('/', requireOwnerAuth, async (req: Request, res: Response) => {
           conversionFactorSnap: pl.conversionFactorSnap,
           baseQuantity: pl.baseQuantity,
           baseUnitName: pl.baseUnitName,
+          bags: pl.bags,
           referenceType: 'PURCHASE_INVOICE',
           referenceId: invoice.id,
           referenceNumber: invoice.invoiceNumber,
@@ -366,8 +372,12 @@ router.post('/returns', requireOwnerAuth, async (req: Request, res: Response) =>
       }
 
       const qtyToReturn = toQuantity(item.baseQuantity);
+      const bagsToReturn = toQuantity(item.bags || '0');
       if (new Decimal(batch.remainingBaseQty).lessThan(qtyToReturn)) {
         throw new Error(`Insufficient stock in batch ${batch.batchNumber} to return. Available: ${batch.remainingBaseQty}, Requested: ${qtyToReturn}`);
+      }
+      if (bagsToReturn.greaterThan(0) && new Decimal(batch.initialBags).greaterThan(0) && new Decimal(batch.remainingBags).lessThan(bagsToReturn)) {
+        throw new Error(`Insufficient bags in batch ${batch.batchNumber} to return. Available: ${batch.remainingBags}, Requested: ${bagsToReturn}`);
       }
 
       const unitCost = toMoney(item.unitCost);
@@ -377,6 +387,7 @@ router.post('/returns', requireOwnerAuth, async (req: Request, res: Response) =>
       preparedItems.push({
         batch,
         qtyToReturn,
+        bagsToReturn,
         unitCost,
         lineCost,
       });
@@ -401,16 +412,19 @@ router.post('/returns', requireOwnerAuth, async (req: Request, res: Response) =>
           purchaseReturnId: purchaseReturn.id,
           batchId: pi.batch.id,
           baseQuantity: pi.qtyToReturn,
+          bags: pi.bagsToReturn,
           unitCost: pi.unitCost,
           totalCost: pi.lineCost,
         },
       });
 
       const newRemaining = new Decimal(pi.batch.remainingBaseQty).minus(pi.qtyToReturn);
+      const newRemainingBags = Decimal.max(0, new Decimal(pi.batch.remainingBags).minus(pi.bagsToReturn));
       await tx.stockBatch.update({
         where: { id: pi.batch.id },
         data: {
           remainingBaseQty: newRemaining,
+          remainingBags: newRemainingBags,
           status: newRemaining.equals(0) ? 'EXHAUSTED' : 'ACTIVE',
         },
       });
@@ -427,6 +441,7 @@ router.post('/returns', requireOwnerAuth, async (req: Request, res: Response) =>
           conversionFactorSnap: new Decimal(1),
           baseQuantity: pi.qtyToReturn,
           baseUnitName: 'KG',
+          bags: pi.bagsToReturn,
           referenceType: 'PURCHASE_RETURN',
           referenceId: purchaseReturn.id,
           referenceNumber: returnNumber,

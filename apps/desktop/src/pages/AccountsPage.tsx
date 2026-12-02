@@ -36,6 +36,7 @@ import {
 import { api } from '../api/client.js';
 import { exportToCsv, printDocument } from '../utils/exportUtils.js';
 import { ConfirmModal, type ConfirmDialogState } from '../components/common/ConfirmModal.js';
+import { DecimalInput } from '../components/common/DecimalInput.js';
 
 /* ─── Types ─── */
 interface TrialBalanceAccount {
@@ -2074,9 +2075,7 @@ export const AccountsPage: React.FC = () => {
                       <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-sm font-bold text-gray-400 pointer-events-none">
                         Rs.
                       </span>
-                      <input
-                        type="number"
-                        step="0.01"
+                      <DecimalInput
                         min="0"
                         value={newAccOpBal}
                         onChange={(e) => setNewAccOpBal(e.target.value)}
@@ -2535,9 +2534,7 @@ export const AccountsPage: React.FC = () => {
 
                       {/* Amount Input */}
                       <div className="w-36">
-                        <input
-                          type="number"
-                          step="0.01"
+                        <DecimalInput
                           min="0"
                           placeholder="0.00"
                           value={line.amount}
@@ -2967,9 +2964,7 @@ export const AccountsPage: React.FC = () => {
                   <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-sm font-bold text-slate-400">
                     Rs.
                   </span>
-                  <input
-                    type="number"
-                    step="1"
+                  <DecimalInput
                     value={physicalCashCounted}
                     onChange={(e) => setPhysicalCashCounted(e.target.value)}
                     placeholder="e.g. 15000"

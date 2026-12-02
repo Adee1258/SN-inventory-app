@@ -2,6 +2,7 @@ import React, { useEffect, useState, useMemo } from 'react';
 import { Users, Truck, Plus, CheckCircle, Phone, MapPin, Edit2, Trash2, X, User, RefreshCw, Search } from 'lucide-react';
 import { api } from '../api/client.js';
 import { ConfirmModal, type ConfirmDialogState } from '../components/common/ConfirmModal.js';
+import { DecimalInput } from '../components/common/DecimalInput.js';
 
 interface Customer {
   id: number;
@@ -499,7 +500,7 @@ export const PartiesPage: React.FC<{ type: 'customers' | 'suppliers' }> = ({ typ
               {!editingId ? (
                 <div>
                   <label className="form-label">ابتدائی بقایا (روپے)</label>
-                  <input type="number" step="any" value={openingBalance} onChange={(e) => setOpeningBalance(e.target.value)} className="form-input font-mono" />
+                  <DecimalInput allowNegative value={openingBalance} onChange={(e) => setOpeningBalance(e.target.value)} className="form-input font-mono" />
                   <p className="text-[10px] text-gray-400 mt-1">
                     {isCustomer ? 'سافٹ ویئر سے پہلے کا قابلِ وصول بقایا' : 'سافٹ ویئر سے پہلے کا واجب الادا بقایا'}
                   </p>
@@ -507,9 +508,8 @@ export const PartiesPage: React.FC<{ type: 'customers' | 'suppliers' }> = ({ typ
               ) : isCustomer ? (
                 <div className="bg-amber-50/70 p-3 rounded-xl border border-amber-200">
                   <label className="form-label text-amber-900 font-bold">موجودہ قابلِ وصول بقایا (روپے)</label>
-                  <input
-                    type="number"
-                    step="any"
+                  <DecimalInput
+                    allowNegative
                     value={currentBalance}
                     onChange={(e) => setCurrentBalance(e.target.value)}
                     className="form-input font-mono font-bold text-brand-700 bg-white"
@@ -522,9 +522,8 @@ export const PartiesPage: React.FC<{ type: 'customers' | 'suppliers' }> = ({ typ
                 <div className="bg-amber-50/70 p-3 rounded-xl border border-amber-200 space-y-3">
                   <div>
                     <label className="form-label text-amber-900 font-bold">ذاتی مال کا بقایا (روپے)</label>
-                    <input
-                      type="number"
-                      step="any"
+                    <DecimalInput
+                      allowNegative
                       value={currentBalanceOwn}
                       onChange={(e) => setCurrentBalanceOwn(e.target.value)}
                       className="form-input font-mono font-bold text-sky-700 bg-white"
@@ -535,9 +534,8 @@ export const PartiesPage: React.FC<{ type: 'customers' | 'suppliers' }> = ({ typ
                   </div>
                   <div>
                     <label className="form-label text-amber-900 font-bold">کمیشن (امانت) بقایا (روپے)</label>
-                    <input
-                      type="number"
-                      step="any"
+                    <DecimalInput
+                      allowNegative
                       value={currentBalanceCons}
                       onChange={(e) => setCurrentBalanceCons(e.target.value)}
                       className="form-input font-mono font-bold text-amber-700 bg-white"

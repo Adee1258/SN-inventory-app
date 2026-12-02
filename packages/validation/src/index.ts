@@ -80,6 +80,7 @@ export const OpeningStockItemSchema = z.object({
   supplierId: z.number().int().positive().optional().nullable(),
   enteredQuantity: StrictlyPositiveDecimalStringSchema,
   unitId: z.number().int().positive(),
+  bags: PositiveDecimalStringSchema.default('0.000000'),
   unitCost: PositiveDecimalStringSchema.default('0.0000'), // Landed cost for OWN, 0 for CONSIGNMENT
   extraCharges: z.string().regex(/^\d+(\.\d{1,4})?$/).default('0.0000'), // bilti, freight, misc
   extraChargesNote: z.string().max(100).optional(),                       // label for extra charges
@@ -100,6 +101,7 @@ export const PurchaseItemSchema = z.object({
   itemId: z.number().int().positive(),
   enteredQuantity: StrictlyPositiveDecimalStringSchema,
   unitId: z.number().int().positive(),
+  bags: PositiveDecimalStringSchema.default('0.000000'),
   ratePerEnteredUnit: StrictlyPositiveDecimalStringSchema,
   discountAmount: PositiveDecimalStringSchema.default('0.0000'),
   freightAllocation: PositiveDecimalStringSchema.default('0.0000'),
@@ -124,6 +126,7 @@ export const ConsignmentReceiptItemSchema = z.object({
   itemId: z.number().int().positive(),
   enteredQuantity: StrictlyPositiveDecimalStringSchema,
   unitId: z.number().int().positive(),
+  bags: PositiveDecimalStringSchema.default('0.000000'),
   referenceRate: PositiveDecimalStringSchema.optional(),
   batchNumber: z.string().optional(),
   notes: z.string().optional(),
@@ -146,6 +149,7 @@ export const SaleItemSchema = z.object({
   supplierId: z.number().int().positive().optional().nullable(),
   enteredQuantity: StrictlyPositiveDecimalStringSchema,
   unitId: z.number().int().positive(),
+  bags: PositiveDecimalStringSchema.default('0.000000'),
   ratePerEnteredUnit: StrictlyPositiveDecimalStringSchema,
   discountAmount: PositiveDecimalStringSchema.default('0.0000'),
   notes: z.string().optional(),
@@ -214,6 +218,7 @@ export const PaymentVoucherSchema = z.object({
 export const PurchaseReturnItemSchema = z.object({
   batchId: z.number().int().positive(),
   baseQuantity: StrictlyPositiveDecimalStringSchema,
+  bags: PositiveDecimalStringSchema.default('0.000000'),
   unitCost: StrictlyPositiveDecimalStringSchema,
 });
 
@@ -229,6 +234,7 @@ export const PurchaseReturnCreateSchema = z.object({
 export const SalesReturnItemSchema = z.object({
   salesInvoiceItemId: z.number().int().positive(),
   baseQuantity: StrictlyPositiveDecimalStringSchema,
+  bags: PositiveDecimalStringSchema.default('0.000000'),
   rate: StrictlyPositiveDecimalStringSchema,
   isSaleable: z.boolean().default(true),
 });
@@ -245,6 +251,7 @@ export const SalesReturnCreateSchema = z.object({
 export const ConsignmentReturnItemSchema = z.object({
   batchId: z.number().int().positive(),
   baseQuantity: StrictlyPositiveDecimalStringSchema,
+  bags: PositiveDecimalStringSchema.default('0.000000'),
 });
 
 export const ConsignmentReturnCreateSchema = z.object({

@@ -356,6 +356,7 @@ model OpeningStockItem {
   conversionFactorSnap Decimal            @db.Decimal(19, 8)
   baseQuantity         Decimal            @db.Decimal(19, 6)
   baseUnitName         String             @db.VarChar(20)
+  bags                 Decimal            @default(0.000000) @db.Decimal(19, 6)
   unitCost             Decimal            @default(0.0000) @db.Decimal(19, 4)
   referenceValuation   Decimal?           @db.Decimal(19, 4)
   batchNumber          String             @db.VarChar(50)
@@ -388,6 +389,8 @@ model StockBatch {
   initialBaseQty       Decimal              @db.Decimal(19, 6)
   remainingBaseQty     Decimal              @db.Decimal(19, 6)
   baseUnitName         String               @default("KG") @db.VarChar(20)
+  initialBags          Decimal              @default(0.000000) @db.Decimal(19, 6)
+  remainingBags        Decimal              @default(0.000000) @db.Decimal(19, 6)
   unitCost             Decimal              @default(0.0000) @db.Decimal(19, 4)
   referenceValuation   Decimal?             @db.Decimal(19, 4)
   status               StockBatchStatus     @default(ACTIVE)
@@ -417,6 +420,7 @@ model StockMovement {
   conversionFactorSnap Decimal           @db.Decimal(19, 8)
   baseQuantity         Decimal           @db.Decimal(19, 6)
   baseUnitName         String            @default("KG") @db.VarChar(20)
+  bags                 Decimal           @default(0.000000) @db.Decimal(19, 6)
   referenceType        DocumentReferenceType
   referenceId          BigInt
   referenceNumber      String            @db.VarChar(50)
@@ -438,6 +442,7 @@ model StockAllocation {
   batchId              BigInt
   salesInvoiceItemId   BigInt
   allocatedBaseQty     Decimal            @db.Decimal(19, 6)
+  allocatedBags        Decimal            @default(0.000000) @db.Decimal(19, 6)
   unitCost             Decimal            @default(0.0000) @db.Decimal(19, 4)
   totalCost            Decimal            @default(0.0000) @db.Decimal(19, 4)
   createdAt            DateTime           @default(now())
@@ -491,6 +496,7 @@ model PurchaseInvoiceItem {
   conversionFactorSnap Decimal         @db.Decimal(19, 8)
   baseQuantity         Decimal         @db.Decimal(19, 6)
   baseUnitName         String          @default("KG") @db.VarChar(20)
+  bags                 Decimal         @default(0.000000) @db.Decimal(19, 6)
   ratePerEnteredUnit   Decimal         @db.Decimal(19, 4)
   grossAmount          Decimal         @db.Decimal(19, 4)
   discountAmount       Decimal         @default(0.0000) @db.Decimal(19, 4)
@@ -531,6 +537,7 @@ model PurchaseReturnItem {
   purchaseReturnId     BigInt
   batchId              BigInt
   baseQuantity         Decimal        @db.Decimal(19, 6)
+  bags                 Decimal        @default(0.000000) @db.Decimal(19, 6)
   unitCost             Decimal        @db.Decimal(19, 4)
   totalCost            Decimal        @db.Decimal(19, 4)
 
@@ -591,6 +598,7 @@ model ConsignmentReceiptItem {
   conversionFactorSnap Decimal            @db.Decimal(19, 8)
   baseQuantity         Decimal            @db.Decimal(19, 6)
   baseUnitName         String             @default("KG") @db.VarChar(20)
+  bags                 Decimal            @default(0.000000) @db.Decimal(19, 6)
   referenceRate        Decimal?           @db.Decimal(19, 4)
   batchNumber          String             @db.VarChar(50)
   notes                String?            @db.Text
@@ -624,6 +632,7 @@ model ConsignmentReturnItem {
   consignmentReturnId BigInt
   batchId             BigInt
   baseQuantity        Decimal           @db.Decimal(19, 6)
+  bags                Decimal           @default(0.000000) @db.Decimal(19, 6)
 
   consignmentReturn   ConsignmentReturn @relation(fields: [consignmentReturnId], references: [id], onDelete: Cascade)
 
@@ -725,6 +734,7 @@ model SalesInvoiceItem {
   conversionFactorSnap Decimal            @db.Decimal(19, 8)
   baseQuantity         Decimal            @db.Decimal(19, 6)
   baseUnitName         String             @default("KG") @db.VarChar(20)
+  bags                 Decimal            @default(0.000000) @db.Decimal(19, 6)
   ratePerEnteredUnit   Decimal            @db.Decimal(19, 4)
   grossAmount          Decimal            @db.Decimal(19, 4)
   discountAmount       Decimal            @default(0.0000) @db.Decimal(19, 4)
@@ -770,6 +780,7 @@ model SalesReturnItem {
   salesReturnId      BigInt
   salesInvoiceItemId BigInt
   baseQuantity       Decimal         @db.Decimal(19, 6)
+  bags               Decimal         @default(0.000000) @db.Decimal(19, 6)
   rate               Decimal         @db.Decimal(19, 4)
   grossAmount        Decimal         @db.Decimal(19, 4)
   commissionReversed Decimal         @default(0.0000) @db.Decimal(19, 4)

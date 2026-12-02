@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { api } from '../api/client.js';
 import { ConfirmModal, type ConfirmDialogState } from '../components/common/ConfirmModal.js';
+import { DecimalInput, normalizeDecimalOnBlur } from '../components/common/DecimalInput.js';
 
 /* ─── Types ─── */
 interface Item {
@@ -13,6 +14,7 @@ interface Item {
   conversions: Array<{ unitId: number; unit: { id: number; name: string }; multiplierToBase: string }>;
   ownStockRemaining?: string;
   totalStockRemaining?: string;
+  ownBagsRemaining?: string;
 }
 interface Unit { id: number; name: string; code: string; symbol: string; isBaseUnit: boolean; }
 interface Category { id: number; name: string; }
@@ -23,6 +25,7 @@ interface OpeningEntryItem {
   ownershipType: string;
   enteredQuantity: string;
   enteredUnitName: string;
+  bags?: string;
   unitCost: string;
   batchNumber: string;
   notes: string | null;
@@ -30,6 +33,9 @@ interface OpeningEntryItem {
   supplier?: { id: number; name: string; code: string } | null;
   remainingQuantity?: string;
   soldQuantity?: string;
+  initialBags?: string;
+  remainingBags?: string;
+  soldBags?: string;
   batchStatus?: string;
 }
 interface OpeningEntry {
@@ -48,6 +54,7 @@ interface RawForm {
   materialName: string;
   selectedItemId: number;
   quantity: string;
+  bags: string;
   selectedUnitId: number;
   purchaseRate: string;
   extraCharges: string;
@@ -63,7 +70,7 @@ interface RawForm {
 
 const blankForm = (): RawForm => ({
   materialName: '', selectedItemId: 0,
-  quantity: '', selectedUnitId: 0,
+  quantity: '', bags: '', selectedUnitId: 0,
   purchaseRate: '', extraCharges: '', extraChargesNote: '',
   paymentType: 'DEBIT',
   supplierMode: 'existing', existingSupplierId: '',
@@ -290,8 +297,9 @@ export const RawMaterialPage: React.FC = () => {
           itemId,
           ownershipType: 'OWN' as const,
           supplierId: supplierId ?? null,
-          enteredQuantity: f.quantity,
+          enteredQuantity: normalizeDecimalOnBlur(f.quantity) || f.quantity,
           unitId,
+          bags: f.bags && parseFloat(f.bags) > 0 ? normalizeDecimalOnBlur(f.bags) || '0' : '0',
           unitCost: unitCostStr,
           extraCharges: extraChargesStr,
           extraChargesNote: f.extraChargesNote.trim() || undefined,
@@ -481,6 +489,9 @@ export const RawMaterialPage: React.FC = () => {
                     <span className="font-bold text-gray-800">{it.name}:</span>
                     <span className="font-mono font-bold text-brand-600">
                       {parseFloat(it.ownStockRemaining || '0').toFixed(2)} {it.baseUnit.name}
+                      {parseFloat(it.ownBagsRemaining || '0') > 0 && (
+                        <span className="text-amber-700 mr-1.5">({parseFloat(it.ownBagsRemaining || '0')} تعداد)</span>
+                      )}
                     </span>
                   </span>
                 ))}
@@ -539,17 +550,18 @@ export const RawMaterialPage: React.FC = () => {
                             <span key={i} className="inline-flex items-center gap-1 ml-2">
                               <span className="font-semibold text-amber-600 text-xs">{it.item.name}</span>
                               <span className="text-gray-400 text-[10px]">{it.enteredQuantity} {it.enteredUnitName}</span>
-                              {it.remainingQuantity !== undefined && (
-                                <span className={`text-[10px] font-bold px-1 py-0.5 rounded ${
-                                  parseFloat(it.remainingQuantity) <= 0
-                                    ? 'bg-rose-100 text-rose-500'
-                                    : parseFloat(it.remainingQuantity) < parseFloat(it.enteredQuantity)
-                                      ? 'bg-amber-100 text-amber-600'
-                                      : 'bg-green-100 text-green-600'
-                                }`}>
-                                  باقی: {parseFloat(it.remainingQuantity).toFixed(2)}
-                                </span>
-                              )}
+                                  {it.remainingQuantity !== undefined && (
+                                    <span className={`text-[10px] font-bold px-1 py-0.5 rounded ${
+                                      parseFloat(it.remainingQuantity) <= 0
+                                        ? 'bg-rose-100 text-rose-500'
+                                        : parseFloat(it.remainingQuantity) < parseFloat(it.enteredQuantity)
+                                          ? 'bg-amber-100 text-amber-600'
+                                          : 'bg-green-100 text-green-600'
+                                    }`}>
+                                      باقی: {parseFloat(it.remainingQuantity).toFixed(2)}
+                                      {parseFloat(it.initialBags || '0') > 0 && ` | تعداد: ${parseFloat(it.remainingBags || '0')}/${parseFloat(it.initialBags || '0')}`}
+                                    </span>
+                                  )}
                             </span>
                           ))}
                         </td>
@@ -641,6 +653,11 @@ export const RawMaterialPage: React.FC = () => {
                                   </span>
                                   {parseFloat(it.soldQuantity || '0') > 0 && (
                                     <span className="block text-[9px] text-rose-400 font-medium">فروخت شدہ: {it.soldQuantity} {it.enteredUnitName}</span>
+                                  )}
+                                  {parseFloat(it.initialBags || '0') > 0 && (
+                                    <span className="block text-[10px] text-amber-700 font-semibold mt-0.5">
+                                      تعداد: آیا {parseFloat(it.initialBags || '0')} • بکا {parseFloat(it.soldBags || '0')} • باقی {parseFloat(it.remainingBags || '0')}
+                                    </span>
                                   )}
                                 </div>
 
@@ -752,8 +769,8 @@ export const RawMaterialPage: React.FC = () => {
                                       {/* Rate */}
                                       <div>
                                         <label className="form-label">نرخ / {line.unitName}</label>
-                                        <input
-                                          type="number" step="any" min="0"
+                                        <DecimalInput
+                                          min="0"
                                           value={line.purchaseRate}
                                           onChange={(e) => updateEditLine(li, 'purchaseRate', e.target.value)}
                                           className="form-input font-mono"
@@ -764,8 +781,8 @@ export const RawMaterialPage: React.FC = () => {
                                       {/* Extra Charges */}
                                       <div>
                                         <label className="form-label">اضافی اخراجات (روپے)</label>
-                                        <input
-                                          type="number" step="any" min="0"
+                                        <DecimalInput
+                                          min="0"
                                           value={line.extraCharges}
                                           onChange={(e) => updateEditLine(li, 'extraCharges', e.target.value)}
                                           className="form-input font-mono"
@@ -917,8 +934,8 @@ export const RawMaterialPage: React.FC = () => {
             </div>
 
             <div className="p-5 space-y-5">
-              {/* Row 1: Name / Qty / Unit / Rate */}
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+              {/* Row 1: Name / Bags / Qty / Unit / Rate */}
+              <div className="grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
                 <div>
                   <label className="form-label">جنس کا نام *</label>
                   <input type="text" required list={`items-list-${idx}`}
@@ -930,8 +947,14 @@ export const RawMaterialPage: React.FC = () => {
                   </datalist>
                 </div>
                 <div>
+                  <label className="form-label">تعداد (بوریاں)</label>
+                  <DecimalInput min="0" placeholder="مثلاً 50"
+                    value={f.bags} onChange={(e) => updateForm(idx, 'bags', e.target.value)}
+                    className="form-input font-mono" />
+                </div>
+                <div>
                   <label className="form-label">مقدار / وزن *</label>
-                  <input type="number" step="any" min="0.001" required placeholder="مثلاً 50"
+                  <DecimalInput min="0.001" required placeholder="مثلاً 50"
                     value={f.quantity} onChange={(e) => updateForm(idx, 'quantity', e.target.value)}
                     className="form-input font-mono" />
                 </div>
@@ -949,8 +972,8 @@ export const RawMaterialPage: React.FC = () => {
                     نرخ (روپے / {units.find((u) => u.id === f.selectedUnitId)?.symbol || 'اکائی'})
                     {f.paymentType !== 'OPENING_STOCK' && <span className="text-rose-500 mr-1">*</span>}
                   </label>
-                  <input
-                    type="number" step="any" min="0"
+                  <DecimalInput
+                    min="0"
                     required={f.paymentType !== 'OPENING_STOCK'}
                     placeholder="مثلاً 150.00"
                     value={f.purchaseRate}
@@ -969,7 +992,7 @@ export const RawMaterialPage: React.FC = () => {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
                   <div>
                     <label className="form-label">رقم (روپے)</label>
-                    <input type="number" step="any" min="0" placeholder="مثلاً 500.00"
+                    <DecimalInput min="0" placeholder="مثلاً 500.00"
                       value={f.extraCharges} onChange={(e) => updateForm(idx, 'extraCharges', e.target.value)}
                       className="form-input font-mono" />
                   </div>

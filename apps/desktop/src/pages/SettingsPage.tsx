@@ -18,6 +18,7 @@ import {
   EyeOff,
 } from 'lucide-react';
 import { api } from '../api/client.js';
+import { DecimalInput } from '../components/common/DecimalInput.js';
 
 export const SettingsPage: React.FC = () => {
   const [baseUnit] = useState('KG');
@@ -223,9 +224,7 @@ export const SettingsPage: React.FC = () => {
               </div>
               <div>
                 <label className="form-label">ایک من میں کلوگرام</label>
-                <input
-                  type="number"
-                  step="any"
+                <DecimalInput
                   min="0.001"
                   required
                   value={defaultMannWeight}
@@ -239,9 +238,7 @@ export const SettingsPage: React.FC = () => {
                   <Package className="w-3.5 h-3.5 text-brand-500" />
                   ایک بوری میں کلوگرام
                 </label>
-                <input
-                  type="number"
-                  step="any"
+                <DecimalInput
                   min="0.001"
                   required
                   value={defaultBagWeight}
@@ -252,9 +249,7 @@ export const SettingsPage: React.FC = () => {
               </div>
               <div>
                 <label className="form-label">کمیشن کی ڈیفالٹ شرح (%)</label>
-                <input
-                  type="number"
-                  step="any"
+                <DecimalInput
                   min="0"
                   value={defaultCommissionPct}
                   onChange={(e) => setDefaultCommissionPct(e.target.value)}
@@ -427,7 +422,7 @@ export const SettingsPage: React.FC = () => {
                   ) : (
                     <>
                       <KeyRound className="w-4 h-4" />
-                      <span>Update یوزر نیم &amp; Password</span>
+                      <span>یوزر نیم اور پاس ورڈ تبدیل کریں</span>
                     </>
                   )}
                 </button>

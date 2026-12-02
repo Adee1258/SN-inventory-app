@@ -20,6 +20,7 @@
   }
 
   input[type="number"],
+  input[inputmode="decimal"],
   input[type="date"],
   input[type="tel"],
   .font-mono {

@@ -77,6 +77,7 @@ router.get('/', async (_req: Request, res: Response) => {
         select: {
           ownershipType: true,
           remainingBaseQty: true,
+          remainingBags: true,
         },
       },
     },
@@ -96,17 +97,23 @@ router.get('/', async (_req: Request, res: Response) => {
   const enrichedItems = items.map((item) => {
     let ownStockRemaining = new Decimal(0);
     let consignmentStockRemaining = new Decimal(0);
+    let ownBagsRemaining = new Decimal(0);
+    let consignmentBagsRemaining = new Decimal(0);
 
     for (const batch of item.stockBatches) {
       const qty = new Decimal(batch.remainingBaseQty.toString());
+      const bags = new Decimal((batch.remainingBags ?? 0).toString());
       if (batch.ownershipType === 'OWN') {
         ownStockRemaining = ownStockRemaining.plus(qty);
+        ownBagsRemaining = ownBagsRemaining.plus(bags);
       } else {
         consignmentStockRemaining = consignmentStockRemaining.plus(qty);
+        consignmentBagsRemaining = consignmentBagsRemaining.plus(bags);
       }
     }
 
     const totalStockRemaining = ownStockRemaining.plus(consignmentStockRemaining);
+    const totalBagsRemaining = ownBagsRemaining.plus(consignmentBagsRemaining);
 
     // Merge default MANN and BAG conversions if not present
     const itemConversions = [...item.conversions];
@@ -141,6 +148,9 @@ router.get('/', async (_req: Request, res: Response) => {
       ownStockRemaining: ownStockRemaining.toFixed(2),
       consignmentStockRemaining: consignmentStockRemaining.toFixed(2),
       totalStockRemaining: totalStockRemaining.toFixed(2),
+      ownBagsRemaining: ownBagsRemaining.toFixed(3),
+      consignmentBagsRemaining: consignmentBagsRemaining.toFixed(3),
+      totalBagsRemaining: totalBagsRemaining.toFixed(3),
     };
   });
 

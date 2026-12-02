@@ -28,6 +28,7 @@ export interface InvoiceModalProps {
       enteredUnitName?: string;
       baseQuantity?: string;
       baseUnitName?: string;
+      bags?: string;
       ratePerEnteredUnit?: string;
       discountAmount?: string;
       netAmount?: string;
@@ -49,10 +50,11 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, typ
 
   const handleDownloadCsv = () => {
     if (isCommission) {
-      const headers = ['نمبر شمار', 'جنس کا نام', 'اکائی', 'مقدار', 'وزن (کلوگرام)', 'معاہدہ نرخ (روپے)', 'تخمینی رقم (روپے)'];
+      const headers = ['نمبر شمار', 'جنس کا نام', 'تعداد (بوریاں)', 'اکائی', 'مقدار', 'وزن (کلوگرام)', 'معاہدہ نرخ (روپے)', 'تخمینی رقم (روپے)'];
       const rows = (invoice.items || []).map((it, idx) => [
         idx + 1,
         it.item?.name || 'جنس',
+        parseFloat(it.bags || '0') > 0 ? parseFloat(it.bags || '0') : '0',
         it.enteredUnitName || 'KG',
         it.enteredQuantity,
         it.baseQuantity || it.enteredQuantity,
@@ -61,23 +63,24 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, typ
       ]);
       rows.push([]);
       if (invoice.commissionPercentage) {
-        rows.push(['', '', '', '', '', 'کمیشن شرح:', `${invoice.commissionPercentage}%`]);
+        rows.push(['', '', '', '', '', '', 'کمیشن شرح:', `${invoice.commissionPercentage}%`]);
       }
       if (invoice.extraCharges && invoice.extraCharges.length > 0) {
         invoice.extraCharges.forEach((ec) => {
-          rows.push(['', '', '', '', '', `${ec.label}:`, ec.amount]);
+          rows.push(['', '', '', '', '', '', `${ec.label}:`, ec.amount]);
         });
       }
-      rows.push(['', '', '', '', '', 'تخمینی کل میزان:', netTotal || '0.00']);
+      rows.push(['', '', '', '', '', '', 'تخمینی کل میزان:', netTotal || '0.00']);
       exportToCsv(`${invoice.invoiceNumber}_Commission_Receipt`, headers, rows);
       return;
     }
 
-    const headers = ['نمبر شمار', 'جنس کا نام', 'ملکیت', 'مقدار', 'اکائی', 'نرخ (روپے)', 'رعایت (روپے)', 'کل رقم (روپے)'];
+    const headers = ['نمبر شمار', 'جنس کا نام', 'ملکیت', 'تعداد (بوریاں)', 'مقدار', 'اکائی', 'نرخ (روپے)', 'رعایت (روپے)', 'کل رقم (روپے)'];
     const rows = (invoice.items || []).map((it, idx) => [
       idx + 1,
       it.item?.name || 'جنس',
       it.ownershipType === 'CONSIGNMENT' ? 'کمیشن' : 'اپنا مال',
+      parseFloat(it.bags || '0') > 0 ? parseFloat(it.bags || '0') : '0',
       it.enteredQuantity,
       it.enteredUnitName || 'KG',
       it.ratePerEnteredUnit || '0.00',
@@ -86,9 +89,9 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, typ
     ]);
 
     rows.push([]);
-    rows.push(['', '', '', '', '', '', 'کل قابلِ ادائیگی:', netTotal || '0.00']);
-    rows.push(['', '', '', '', '', '', 'وصول / ادا شدہ:', invoice.paidAmount || '0.00']);
-    rows.push(['', '', '', '', '', '', 'باقی رقم:', invoice.remainingBalance || '0.00']);
+    rows.push(['', '', '', '', '', '', '', 'کل قابلِ ادائیگی:', netTotal || '0.00']);
+    rows.push(['', '', '', '', '', '', '', 'وصول / ادا شدہ:', invoice.paidAmount || '0.00']);
+    rows.push(['', '', '', '', '', '', '', 'باقی رقم:', invoice.remainingBalance || '0.00']);
 
     exportToCsv(`${invoice.invoiceNumber}_Bill`, headers, rows);
   };
@@ -207,6 +210,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, typ
               <tr className="border-b-2 border-slate-900 bg-slate-100 text-slate-700 font-bold text-[11px]">
                 <th className="py-2 px-2 text-center w-8">#</th>
                 <th className="py-2 px-2">جنس کا نام</th>
+                <th className="py-2 px-2 text-center">تعداد</th>
                 <th className="py-2 px-2 text-center">اکائی</th>
                 <th className="py-2 px-2 text-left">وزن / مقدار</th>
                 <th className="py-2 px-2 text-left">{isCommission ? 'معاہدہ نرخ' : 'نرخ'}</th>
@@ -228,6 +232,9 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, typ
                       )}
                     </div>
                     {it.notes && <div className="text-[10px] font-normal text-slate-500 mt-0.5">{it.notes}</div>}
+                  </td>
+                  <td className="py-2 px-2 text-center font-mono font-semibold text-slate-700">
+                    {parseFloat(it.bags || '0') > 0 ? parseFloat(it.bags || '0') : '—'}
                   </td>
                   <td className="py-2 px-2 text-center text-slate-600">{it.enteredUnitName || 'KG'}</td>
                   <td className="py-2 px-2 text-left font-mono font-medium">
@@ -326,6 +333,16 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, typ
                   <span className="font-mono">-Rs. {invoice.discountAmount}</span>
                 </div>
               )}
+              {(() => {
+                const totalBags = (invoice.items || []).reduce((acc, it) => acc + (parseFloat(it.bags || '0') || 0), 0);
+                if (totalBags <= 0) return null;
+                return (
+                  <div className="flex justify-between text-slate-700 font-semibold">
+                    <span>کل تعداد (بوریاں):</span>
+                    <span className="font-mono">{totalBags}</span>
+                  </div>
+                );
+              })()}
               <div className="flex justify-between text-sm font-black text-slate-900 border-t border-slate-300 pt-1">
                 <span>{isCommission ? 'کل تخمینی میزان:' : 'کل قابلِ ادائیگی میزان:'}</span>
                 <span className="font-mono">Rs. {parseFloat(netTotal || '0').toFixed(2)}</span>
