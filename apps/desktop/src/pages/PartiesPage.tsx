@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { Users, Truck, Plus, CheckCircle, Phone, MapPin, Edit2, Trash2, X, User, RefreshCw, Search } from 'lucide-react';
 import { api } from '../api/client.js';
+import { saveCachedResponse } from '../api/offlineStore.js';
 import { ConfirmModal, type ConfirmDialogState } from '../components/common/ConfirmModal.js';
 import { DecimalInput } from '../components/common/DecimalInput.js';
 
@@ -150,6 +151,8 @@ export const PartiesPage: React.FC<{ type: 'customers' | 'suppliers' }> = ({ typ
     setLoading(true);
     setStatusMsg(null);
     try {
+      let offlineCreated: (Customer | Supplier) & { offlineQueued?: boolean } | null = null;
+
       if (editingId) {
         if (isCustomer) {
           const netCurrent = ((parseFloat(editReceivable || '0') || 0) - (parseFloat(editAdvance || '0') || 0)).toFixed(4);
@@ -173,7 +176,7 @@ export const PartiesPage: React.FC<{ type: 'customers' | 'suppliers' }> = ({ typ
         setStatusMsg(`${isCustomer ? 'گاہک' : 'بیوپاری'} کی تفصیل کامیابی سے تبدیل کر دی گئی!`);
       } else {
         if (isCustomer) {
-          await api.post('/parties/customers', {
+          const created = await api.post<Customer & { offlineQueued?: boolean }>('/parties/customers', {
             code,
             name,
             phone,
@@ -181,8 +184,21 @@ export const PartiesPage: React.FC<{ type: 'customers' | 'suppliers' }> = ({ typ
             openingBalance: openingBalance || '0.00',
             openingAdvance: openingAdvance || '0.00',
           });
+          if (created?.offlineQueued) {
+            const net = ((parseFloat(openingBalance || '0') || 0) - (parseFloat(openingAdvance || '0') || 0)).toFixed(4);
+            offlineCreated = {
+              id: created.id,
+              code,
+              name,
+              phone,
+              address,
+              openingBalance: net,
+              currentBalance: net,
+              offlineQueued: true,
+            };
+          }
         } else {
-          await api.post('/parties/suppliers', {
+          const created = await api.post<Supplier & { offlineQueued?: boolean }>('/parties/suppliers', {
             code,
             name,
             phone,
@@ -191,12 +207,41 @@ export const PartiesPage: React.FC<{ type: 'customers' | 'suppliers' }> = ({ typ
             openingAdvanceOwn: openingAdvance || '0.00',
             openingBalanceConsignment: '0.00',
           });
+          if (created?.offlineQueued) {
+            const netOwn = ((parseFloat(openingBalance || '0') || 0) - (parseFloat(openingAdvance || '0') || 0)).toFixed(4);
+            offlineCreated = {
+              id: created.id,
+              code,
+              name,
+              phone,
+              address,
+              currentBalanceOwn: netOwn,
+              currentBalanceConsignment: '0.00',
+              offlineQueued: true,
+            };
+          }
         }
-        setStatusMsg(`${isCustomer ? 'گاہک' : 'بیوپاری'} کامیابی سے رجسٹر ہو گیا!`);
+        setStatusMsg(
+          offlineCreated
+            ? `${isCustomer ? 'گاہک' : 'بیوپاری'} آف لائن محفوظ ہو گیا — انٹرنیٹ آتے ہی کلاؤڈ پر اپلوڈ ہو جائے گا!`
+            : `${isCustomer ? 'گاہک' : 'بیوپاری'} کامیابی سے رجسٹر ہو گیا!`
+        );
       }
       setIsModalOpen(false);
       resetForm();
-      loadData();
+      if (offlineCreated) {
+        if (isCustomer) {
+          const next = [offlineCreated as Customer, ...customers];
+          setCustomers(next);
+          void saveCachedResponse('/parties/customers', next);
+        } else {
+          const next = [offlineCreated as Supplier, ...suppliers];
+          setSuppliers(next);
+          void saveCachedResponse('/parties/suppliers', next);
+        }
+      } else {
+        await loadData();
+      }
     } catch (err: unknown) {
       alert(err instanceof Error ? err.message : 'محفوظ کرنے میں ناکامی ہوئی');
     } finally { setLoading(false); }

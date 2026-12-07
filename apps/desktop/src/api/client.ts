@@ -129,22 +129,12 @@ export async function resolveBackendHealth(): Promise<{
     return { connected: ok, backend: 'local' };
   }
 
-  if (mode === 'online') {
-    setActiveBackend('cloud');
-    const ok = await probeHealth(CLOUD_API_URL, 6000);
-    return { connected: ok, backend: 'cloud' };
-  }
-
-  // Auto mode: try Cloud (8s), fallback to Local
-  const cloudOk = await probeHealth(CLOUD_API_URL, 8000);
-  if (cloudOk) {
-    setActiveBackend('cloud');
-    return { connected: true, backend: 'cloud' };
-  }
-
-  const localOk = await probeHealth(LOCAL_API_URL, 2000);
-  setActiveBackend('local');
-  return { connected: localOk, backend: 'local' };
+  // In both 'online' and 'auto' modes, stay pinned to Cloud so data never
+  // split-brains between Cloud DB and a separate Local MySQL DB.
+  // When Cloud is temporarily unreachable in 'auto' mode, IndexedDB cache/outbox handles it.
+  setActiveBackend('cloud');
+  const ok = await probeHealth(CLOUD_API_URL, 15000);
+  return { connected: ok, backend: 'cloud' };
 }
 
 export class ApiError extends Error {
@@ -223,20 +213,8 @@ export async function request<T>(endpoint: string, options: RequestInit = {}): P
   } catch (err: unknown) {
     if (err instanceof ApiError) throw err;
 
-    // In Auto mode, if Cloud fails on a GET (or auth), fallback to Local Server.
-    // Never fallback Cloud-ID mutations (POST/PUT/PATCH/DELETE) to Local Server,
-    // because Cloud & Local DBs have different primary key IDs (e.g. 60001 vs 1).
-    if (mode === 'auto' && isCloud && !endpoint.startsWith('http') && (method === 'GET' || endpoint.startsWith('/auth/'))) {
-      setActiveBackend('local');
-      try {
-        const localData = await executeFetch<T>(LOCAL_API_URL, endpoint, options, 4000);
-        return handleSuccess(localData);
-      } catch (localErr: unknown) {
-        if (localErr instanceof ApiError) throw localErr;
-      }
-    }
-
-    // Both Cloud & Local Server unreachable -> Zero-SQL Client Offline Fallback
+    // Cloud/Server unreachable -> Zero-SQL Client Offline Fallback (IndexedDB cache + outbox)
+    // Never silently switch 'auto' mode to Local MySQL, which has separate IDs/records.
     if (!endpoint.startsWith('http')) {
       if (method === 'GET') {
         const cached = await getCachedResponse<T>(endpoint);
