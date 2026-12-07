@@ -31,7 +31,7 @@ function isElectronOrLocal(): boolean {
   );
 }
 
-// Always start with cloud; auto mode will probe and fallback to local if cloud unreachable
+// Always cloud-backed; offline mode uses IndexedDB cache + outbox instead of a separate local MySQL DB
 let activeBackend: ActiveBackend = 'cloud';
 
 export function getApiMode(): ApiMode {
@@ -41,24 +41,20 @@ export function getApiMode(): ApiMode {
       return saved;
     }
   }
-  // Default: always auto (cloud-first, fallback to local)
+  // Default: auto (cloud-first, IndexedDB cache/outbox fallback when unreachable)
   return 'auto';
 }
 
 export function setApiMode(mode: ApiMode): void {
   if (typeof window !== 'undefined') {
     localStorage.setItem('erp_api_mode', mode);
-    if (mode === 'offline') setActiveBackend('local');
-    if (mode === 'online') setActiveBackend('cloud');
+    setActiveBackend('cloud');
     window.dispatchEvent(new CustomEvent('erp_api_mode_changed', { detail: mode }));
   }
 }
 
 export function getActiveBackend(): ActiveBackend {
-  const mode = getApiMode();
-  if (mode === 'offline') return 'local';
-  if (mode === 'online') return 'cloud';
-  return activeBackend;
+  return 'cloud';
 }
 
 function setActiveBackend(next: ActiveBackend): void {
@@ -73,9 +69,11 @@ function setActiveBackend(next: ActiveBackend): void {
 export function getApiBaseUrl(): string {
   if (typeof window !== 'undefined') {
     const customUrl = localStorage.getItem('erp_api_url');
-    if (customUrl && customUrl.trim()) return customUrl.trim();
+    if (customUrl && customUrl.trim() && !customUrl.includes('127.0.0.1:4000') && !customUrl.includes('localhost:4000')) {
+      return customUrl.trim();
+    }
   }
-  return getActiveBackend() === 'local' ? LOCAL_API_URL : CLOUD_API_URL;
+  return CLOUD_API_URL;
 }
 
 export function setApiBaseUrl(url: string): void {
@@ -113,26 +111,21 @@ async function probeHealth(baseUrl: string, timeoutMs: number): Promise<boolean>
 
 /**
  * Checks connectivity based on current ApiMode:
- * - 'auto': prefers Cloud (5s timeout); falls back to Local Server if Cloud is unreachable/slow.
+ * - 'auto': checks Cloud; uses IndexedDB cache/outbox when Cloud is unreachable.
  * - 'online': checks Cloud only.
- * - 'offline': checks Local Server only.
+ * - 'offline': stays on IndexedDB cache/outbox (never switches to a separate local MySQL DB).
  */
 export async function resolveBackendHealth(): Promise<{
   connected: boolean;
   backend: ActiveBackend;
 }> {
   const mode = getApiMode();
+  setActiveBackend('cloud');
 
   if (mode === 'offline') {
-    setActiveBackend('local');
-    const ok = await probeHealth(LOCAL_API_URL, 2500);
-    return { connected: ok, backend: 'local' };
+    return { connected: false, backend: 'cloud' };
   }
 
-  // In both 'online' and 'auto' modes, stay pinned to Cloud so data never
-  // split-brains between Cloud DB and a separate Local MySQL DB.
-  // When Cloud is temporarily unreachable in 'auto' mode, IndexedDB cache/outbox handles it.
-  setActiveBackend('cloud');
   const ok = await probeHealth(CLOUD_API_URL, 15000);
   return { connected: ok, backend: 'cloud' };
 }
@@ -196,38 +189,53 @@ async function executeFetch<T>(
 export async function request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
   const mode = getApiMode();
   const baseUrl = getApiBaseUrl();
-  const isCloud = baseUrl === CLOUD_API_URL;
   const method = ((options.method || 'GET').toUpperCase()) as 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
-  const timeoutMs = isCloud ? (method === 'GET' ? 20000 : 30000) : 12000;
+  const timeoutMs = method === 'GET' ? 20000 : 30000;
 
-  const handleSuccess = (data: T): T => {
+  const fallbackToOfflineStore = async (): Promise<T | null> => {
+    if (endpoint.startsWith('http')) return null;
+    if (method === 'GET') {
+      return getCachedResponse<T>(endpoint);
+    }
+    if (
+      (method === 'POST' || method === 'PUT' || method === 'PATCH' || method === 'DELETE') &&
+      !endpoint.startsWith('/auth/')
+    ) {
+      const bodyStr = typeof options.body === 'string' ? options.body : undefined;
+      const { optimisticResponse } = await enqueueOfflineMutation(endpoint, method, bodyStr);
+      return optimisticResponse as T;
+    }
+    return null;
+  };
+
+  // Explicit offline mode uses IndexedDB cache + outbox synced to the same Cloud dataset
+  if (mode === 'offline' && !endpoint.startsWith('http')) {
+    const offlineResult = await fallbackToOfflineStore();
+    if (offlineResult !== null) {
+      return offlineResult;
+    }
+    throw new ApiError(
+      'OFFLINE_CACHE_MISS',
+      endpoint.startsWith('/auth/')
+        ? 'لاگ ان کے لیے آن لائن (کلاؤڈ) کنکشن ضروری ہے۔'
+        : 'آف لائن کیچ میں اس صفحے کا ڈیٹا موجود نہیں — ایک بار آن لائن کھول کر لوڈ کریں۔'
+    );
+  }
+
+  try {
+    const data = await executeFetch<T>(baseUrl, endpoint, options, timeoutMs);
     if (method === 'GET' && !endpoint.startsWith('http')) {
       void saveCachedResponse(endpoint, data);
     }
     return data;
-  };
-
-  try {
-    const data = await executeFetch<T>(baseUrl, endpoint, options, timeoutMs);
-    return handleSuccess(data);
   } catch (err: unknown) {
     if (err instanceof ApiError) throw err;
 
-    // Cloud/Server unreachable -> Zero-SQL Client Offline Fallback (IndexedDB cache + outbox)
-    // Never silently switch 'auto' mode to Local MySQL, which has separate IDs/records.
-    if (!endpoint.startsWith('http')) {
-      if (method === 'GET') {
-        const cached = await getCachedResponse<T>(endpoint);
-        if (cached !== null) {
-          return cached;
-        }
-      } else if (
-        (method === 'POST' || method === 'PUT' || method === 'PATCH' || method === 'DELETE') &&
-        !endpoint.startsWith('/auth/')
-      ) {
-        const bodyStr = typeof options.body === 'string' ? options.body : undefined;
-        const { optimisticResponse } = await enqueueOfflineMutation(endpoint, method, bodyStr);
-        return optimisticResponse as T;
+    // In auto mode, fall back to Zero-SQL IndexedDB cache/outbox when Cloud is unreachable
+    if (mode !== 'online') {
+      const offlineResult = await fallbackToOfflineStore();
+      if (offlineResult !== null) {
+        return offlineResult;
       }
     }
 
@@ -240,7 +248,7 @@ let isFlushingOfflineQueue = false;
 
 /**
  * Flushes all queued offline mutations (client-side IndexedDB outbox)
- * to Cloud (or Local Server if Cloud is unavailable) in strict FIFO order.
+ * to Cloud in strict FIFO order.
  */
 export async function flushOfflineQueue(): Promise<{
   pushed: number;
@@ -248,6 +256,12 @@ export async function flushOfflineQueue(): Promise<{
   failed: number;
 }> {
   if (isFlushingOfflineQueue) {
+    const remaining = await getOfflinePendingCount();
+    return { pushed: 0, remaining, failed: 0 };
+  }
+
+  const mode = getApiMode();
+  if (mode === 'offline') {
     const remaining = await getOfflinePendingCount();
     return { pushed: 0, remaining, failed: 0 };
   }
@@ -263,20 +277,11 @@ export async function flushOfflineQueue(): Promise<{
       return { pushed: 0, remaining: 0, failed: 0 };
     }
 
-    // Prefer Cloud when flushing client offline queue; fallback to Local Server if Cloud unreachable
-    const mode = getApiMode();
-    let targetBase: string | null = null;
-    if (mode !== 'offline' && (await probeHealth(CLOUD_API_URL, 8000))) {
-      targetBase = CLOUD_API_URL;
-      setActiveBackend('cloud');
-    } else if (mode !== 'online' && (await probeHealth(LOCAL_API_URL, 2500))) {
-      targetBase = LOCAL_API_URL;
-      setActiveBackend('local');
-    }
-
-    if (!targetBase) {
+    const targetBase = getApiBaseUrl();
+    if (!(await probeHealth(targetBase, 10000))) {
       return { pushed: 0, remaining: pending.length, failed: 0 };
     }
+    setActiveBackend('cloud');
 
     for (const item of pending) {
       const idMap = loadTempIdMap();
@@ -316,6 +321,9 @@ export async function flushOfflineQueue(): Promise<{
     }
 
     const remaining = await getOfflinePendingCount();
+    if (pushed > 0 && typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('erp_offline_flushed', { detail: { pushed, remaining, failed } }));
+    }
     return { pushed, remaining, failed };
   } finally {
     isFlushingOfflineQueue = false;

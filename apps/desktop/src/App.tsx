@@ -33,9 +33,7 @@ export function App() {
   const [isDbConnected, setIsDbConnected] = useState(true);
   const [apiMode, setApiModeState] = useState<ApiMode>(getApiMode);
   const [activeBackend, setActiveBackendState] = useState<ActiveBackend>(getActiveBackend);
-  const [syncPending, setSyncPending] = useState<number>(0);
   const [clientPending, setClientPending] = useState<number>(0);
-  const [localServerUp, setLocalServerUp] = useState<boolean>(false);
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
 
   const refreshClientPending = async () => {
@@ -48,6 +46,7 @@ export function App() {
     const result = await resolveBackendHealth();
     setIsDbConnected(result.connected);
     setActiveBackendState(result.backend);
+    await refreshClientPending();
     if (result.connected) {
       const pending = await getOfflinePendingCount();
       if (pending > 0) {
@@ -67,33 +66,14 @@ export function App() {
     const next = order[(order.indexOf(apiMode) + 1) % order.length];
     setApiMode(next);
     setApiModeState(next);
-    checkHealth();
+    void checkHealth();
   };
 
   useEffect(() => {
-    checkHealth();
-    const interval = setInterval(checkHealth, 15000);
-
-    // Sync badge: poll local server for pending outbox count every 30s
-    const checkSyncStatus = async () => {
-      try {
-        const res = await fetch('http://127.0.0.1:4000/api/v1/sync/status');
-        if (res.ok) {
-          const json = await res.json();
-          setLocalServerUp(true);
-          setSyncPending(json.data?.pendingCount ?? json.pendingCount ?? 0);
-        } else {
-          setLocalServerUp(false);
-        }
-      } catch {
-        // local server not running — ignore
-        setLocalServerUp(false);
-      }
-    };
-    checkSyncStatus();
+    void checkHealth();
+    const interval = setInterval(() => void checkHealth(), 15000);
     void refreshClientPending();
     const syncInterval = setInterval(() => {
-      void checkSyncStatus();
       void refreshClientPending();
     }, 15000);
 
@@ -168,18 +148,7 @@ export function App() {
     try {
       const flushed = await flushOfflineQueue();
       setClientPending(flushed.remaining);
-      if (localServerUp) {
-        const res = await fetch('http://127.0.0.1:4000/api/v1/sync/trigger', {
-          method: 'POST',
-        });
-        if (res.ok) {
-          const json = await res.json();
-          setSyncPending(json.data?.pendingCount ?? 0);
-        }
-      }
       await checkHealth();
-    } catch {
-      // local server not reachable
     } finally {
       setIsSyncing(false);
     }
@@ -238,12 +207,11 @@ export function App() {
         <Header
           title={getModuleTitle()}
           isDbConnected={isDbConnected}
-          cloudSyncEnabled={activeBackend === 'cloud'}
+          cloudSyncEnabled={activeBackend === 'cloud' && isDbConnected && apiMode !== 'offline'}
           apiMode={apiMode}
           onCycleApiMode={handleCycleApiMode}
           username={username}
-          syncPending={syncPending + clientPending}
-          localServerUp={localServerUp}
+          syncPending={clientPending}
           isSyncing={isSyncing}
           onSyncNow={handleSyncNow}
         />

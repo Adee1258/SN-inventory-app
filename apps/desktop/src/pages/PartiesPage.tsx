@@ -60,7 +60,22 @@ export const PartiesPage: React.FC<{ type: 'customers' | 'suppliers' }> = ({ typ
     } catch (err) { console.error(err); }
   };
 
-  useEffect(() => { loadData(); resetForm(); }, [type]);
+  useEffect(() => {
+    void loadData();
+    resetForm();
+  }, [type]);
+
+  useEffect(() => {
+    const refresh = () => {
+      void loadData();
+    };
+    window.addEventListener('erp_api_mode_changed', refresh);
+    window.addEventListener('erp_offline_flushed', refresh);
+    return () => {
+      window.removeEventListener('erp_api_mode_changed', refresh);
+      window.removeEventListener('erp_offline_flushed', refresh);
+    };
+  }, [type]);
 
   const resetForm = () => {
     setEditingId(null);
@@ -106,8 +121,12 @@ export const PartiesPage: React.FC<{ type: 'customers' | 'suppliers' }> = ({ typ
         setLoading(true);
         setStatusMsg(null);
         try {
-          const res = await api.post<{ success: boolean; message: string }>('/parties/recalculate', {});
-          setStatusMsg(res.message);
+          const res = await api.post<{ success: boolean; message: string; offlineQueued?: boolean }>('/parties/recalculate', {});
+          setStatusMsg(
+            res.offlineQueued
+              ? 'بیلنس برابر کرنے کی درخواست محفوظ ہو گئی — آن لائن ہوتے ہی مکمل ہو جائے گی!'
+              : res.message || 'بیلنس برابر کر دیا گیا!'
+          );
           await loadData();
         } catch (err: unknown) {
           setStatusMsg(err instanceof Error ? err.message : 'بیلنس برابر کرنے میں ناکامی ہوئی');
@@ -129,18 +148,28 @@ export const PartiesPage: React.FC<{ type: 'customers' | 'suppliers' }> = ({ typ
       isDestructive: true,
       onConfirm: async () => {
         // Optimistic UI update
+        const nextCustomers = isCustomer ? customers.filter((c) => c.id !== party.id) : customers;
+        const nextSuppliers = !isCustomer ? suppliers.filter((s) => s.id !== party.id) : suppliers;
         if (isCustomer) {
-          setCustomers((prev) => prev.filter((c) => c.id !== party.id));
+          setCustomers(nextCustomers);
         } else {
-          setSuppliers((prev) => prev.filter((s) => s.id !== party.id));
+          setSuppliers(nextSuppliers);
         }
         try {
-          const res = await api.delete<{ message: string; deactivated?: boolean }>(`/parties/${type}/${party.id}`);
-          setStatusMsg(res.message);
-          loadData();
+          const res = await api.delete<{ message?: string; deactivated?: boolean; offlineQueued?: boolean }>(`/parties/${type}/${party.id}`);
+          if (res?.offlineQueued) {
+            void saveCachedResponse(
+              isCustomer ? '/parties/customers' : '/parties/suppliers',
+              isCustomer ? nextCustomers : nextSuppliers
+            );
+            setStatusMsg(`${isCustomer ? 'گاہک' : 'بیوپاری'} آف لائن حذف ہو گیا — آن لائن ہوتے ہی کلاؤڈ سے اپڈیٹ ہو جائے گا!`);
+          } else {
+            setStatusMsg(res.message || 'ریکارڈ حذف ہو گیا!');
+            void loadData();
+          }
         } catch (err: unknown) {
           setStatusMsg(err instanceof Error ? err.message : 'حذف کرنے میں ناکامی ہوئی');
-          loadData();
+          void loadData();
         }
       },
     });
@@ -152,28 +181,57 @@ export const PartiesPage: React.FC<{ type: 'customers' | 'suppliers' }> = ({ typ
     setStatusMsg(null);
     try {
       let offlineCreated: (Customer | Supplier) & { offlineQueued?: boolean } | null = null;
+      let offlineEdited: Customer | Supplier | null = null;
 
       if (editingId) {
         if (isCustomer) {
           const netCurrent = ((parseFloat(editReceivable || '0') || 0) - (parseFloat(editAdvance || '0') || 0)).toFixed(4);
-          await api.put(`/parties/customers/${editingId}`, {
+          const updated = await api.put<Customer & { offlineQueued?: boolean }>(`/parties/customers/${editingId}`, {
             name,
             phone,
             address,
             currentBalance: netCurrent,
           });
+          if (updated?.offlineQueued) {
+            const existing = customers.find((c) => c.id === editingId);
+            offlineEdited = {
+              id: editingId,
+              code: existing?.code || code,
+              name,
+              phone,
+              address,
+              openingBalance: existing?.openingBalance || netCurrent,
+              currentBalance: netCurrent,
+            };
+          }
         } else {
           const netOwn = ((parseFloat(editPayableOwn || '0') || 0) - (parseFloat(editAdvanceOwn || '0') || 0)).toFixed(4);
           const netCons = ((parseFloat(editPayableCons || '0') || 0) - (parseFloat(editAdvanceCons || '0') || 0)).toFixed(4);
-          await api.put(`/parties/suppliers/${editingId}`, {
+          const updated = await api.put<Supplier & { offlineQueued?: boolean }>(`/parties/suppliers/${editingId}`, {
             name,
             phone,
             address,
             currentBalanceOwn: netOwn,
             currentBalanceConsignment: netCons,
           });
+          if (updated?.offlineQueued) {
+            const existing = suppliers.find((s) => s.id === editingId);
+            offlineEdited = {
+              id: editingId,
+              code: existing?.code || code,
+              name,
+              phone,
+              address,
+              currentBalanceOwn: netOwn,
+              currentBalanceConsignment: netCons,
+            };
+          }
         }
-        setStatusMsg(`${isCustomer ? 'گاہک' : 'بیوپاری'} کی تفصیل کامیابی سے تبدیل کر دی گئی!`);
+        setStatusMsg(
+          offlineEdited
+            ? `${isCustomer ? 'گاہک' : 'بیوپاری'} کی تبدیلی آف لائن محفوظ ہو گئی — آن لائن ہوتے ہی کلاؤڈ پر اپلوڈ ہو جائے گی!`
+            : `${isCustomer ? 'گاہک' : 'بیوپاری'} کی تفصیل کامیابی سے تبدیل کر دی گئی!`
+        );
       } else {
         if (isCustomer) {
           const created = await api.post<Customer & { offlineQueued?: boolean }>('/parties/customers', {
@@ -236,6 +294,16 @@ export const PartiesPage: React.FC<{ type: 'customers' | 'suppliers' }> = ({ typ
           void saveCachedResponse('/parties/customers', next);
         } else {
           const next = [offlineCreated as Supplier, ...suppliers];
+          setSuppliers(next);
+          void saveCachedResponse('/parties/suppliers', next);
+        }
+      } else if (offlineEdited) {
+        if (isCustomer) {
+          const next = customers.map((c) => (c.id === (offlineEdited as Customer).id ? (offlineEdited as Customer) : c));
+          setCustomers(next);
+          void saveCachedResponse('/parties/customers', next);
+        } else {
+          const next = suppliers.map((s) => (s.id === (offlineEdited as Supplier).id ? (offlineEdited as Supplier) : s));
           setSuppliers(next);
           void saveCachedResponse('/parties/suppliers', next);
         }

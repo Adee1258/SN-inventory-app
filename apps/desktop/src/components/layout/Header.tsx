@@ -32,12 +32,12 @@ export const Header: React.FC<HeaderProps> = ({
 }) => {
   const modeLabel =
     apiMode === 'auto'
-      ? cloudSyncEnabled
-        ? 'آٹو • کلاؤڈ'
-        : 'آٹو • لوکل'
+      ? isDbConnected
+        ? 'آٹو • آن لائن'
+        : 'آٹو • آف لائن'
       : apiMode === 'online'
         ? 'صرف کلاؤڈ'
-        : 'لوکل موڈ';
+        : 'آف لائن موڈ';
   return (
     <header className="h-14 bg-white border-b border-gray-200 flex items-center justify-between px-6 select-none flex-shrink-0 shadow-sm">
       {/* ── Right (RTL start): Page Title ── */}
@@ -56,21 +56,38 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* DB Status */}
         <div
-          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold border transition-colors ${isDbConnected
-              ? 'bg-green-50 border-green-200 text-green-700'
-              : 'bg-red-50 border-red-200 text-red-600'
-            }`}
+          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold border transition-colors ${
+            apiMode === 'offline'
+              ? 'bg-amber-50 border-amber-200 text-amber-700'
+              : isDbConnected
+                ? 'bg-green-50 border-green-200 text-green-700'
+                : 'bg-red-50 border-red-200 text-red-600'
+          }`}
         >
-          <span className={`w-1.5 h-1.5 rounded-full ${isDbConnected ? 'bg-green-500 animate-pulse' : 'bg-red-500'}`} />
+          <span
+            className={`w-1.5 h-1.5 rounded-full ${
+              apiMode === 'offline'
+                ? 'bg-amber-500'
+                : isDbConnected
+                  ? 'bg-green-500 animate-pulse'
+                  : 'bg-red-500'
+            }`}
+          />
           <Server className="w-3 h-3" />
-          <span>{isDbConnected ? 'ڈیٹا بیس آن لائن' : 'ڈیٹا بیس آف لائن'}</span>
+          <span>
+            {apiMode === 'offline'
+              ? 'آف لائن کیچ فعال'
+              : isDbConnected
+                ? 'کلاؤڈ آن لائن'
+                : 'کلاؤڈ آف لائن'}
+          </span>
         </div>
 
-        {/* Cloud / Local Mode Switch */}
+        {/* Cloud / Offline Mode Switch */}
         <button
           type="button"
           onClick={onCycleApiMode}
-          title="کنکشن موڈ تبدیل کرنے کے لیے کلک کریں: آٹو -> لوکل -> کلاؤڈ"
+          title="کنکشن موڈ تبدیل کرنے کے لیے کلک کریں: آٹو -> آف لائن -> صرف کلاؤڈ"
           className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold border transition-colors ${
             cloudSyncEnabled
               ? 'bg-sky-50 border-sky-200 text-sky-700 hover:bg-sky-100'
