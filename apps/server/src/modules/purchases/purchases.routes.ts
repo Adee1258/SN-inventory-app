@@ -526,29 +526,12 @@ router.delete('/:id', requireOwnerAuth, async (req: Request, res: Response) => {
       }
     }
 
-    // 1. Revert Supplier Payable Balance
+    // 1. Revert Supplier Payable Balance (preserves openingBalanceOwn & advance)
     if (!new Decimal(invoice.remainingBalance).isZero()) {
       await tx.supplier.update({
         where: { id: invoice.supplierId },
         data: {
           currentBalanceOwn: { decrement: invoice.remainingBalance },
-        },
-      });
-    }
-
-    // If supplier has no other purchases or raw stock remaining, reset balance to 0
-    const remainingPurchases = await tx.purchaseInvoice.count({
-      where: { supplierId: invoice.supplierId, id: { not: invoice.id } },
-    });
-    const remainingOpenings = await tx.openingStockItem.count({
-      where: { supplierId: invoice.supplierId },
-    });
-    if (remainingPurchases === 0 && remainingOpenings === 0) {
-      await tx.supplier.update({
-        where: { id: invoice.supplierId },
-        data: {
-          currentBalanceOwn: new Decimal(0),
-          openingBalanceOwn: new Decimal(0),
         },
       });
     }

@@ -159,6 +159,7 @@ export const PurchasePage: React.FC = () => {
   const [newSuppPhone, setNewSuppPhone] = useState('');
   const [newSuppAddress, setNewSuppAddress] = useState('');
   const [newSuppBalance, setNewSuppBalance] = useState('0.00');
+  const [newSuppAdvance, setNewSuppAdvance] = useState('0.00');
   const [creatingSupp, setCreatingSupp] = useState(false);
 
   /* ── invoice header ── */
@@ -218,12 +219,14 @@ export const PurchasePage: React.FC = () => {
         name: newSuppName.trim(),
         phone: newSuppPhone.trim() || '0000-0000000',
         address: newSuppAddress.trim() || '',
-        openingBalance: newSuppBalance || '0.00',
+        openingBalanceOwn: newSuppBalance || '0.00',
+        openingAdvanceOwn: newSuppAdvance || '0.00',
+        openingBalanceConsignment: '0.00',
       });
       await loadData();
       setSupplierId(created.id);
       setSupplierMode('existing');
-      setNewSuppName(''); setNewSuppPhone(''); setNewSuppAddress(''); setNewSuppBalance('0.00');
+      setNewSuppName(''); setNewSuppPhone(''); setNewSuppAddress(''); setNewSuppBalance('0.00'); setNewSuppAdvance('0.00');
       setStatusMsg({ type: 'success', text: `سپلائر "${created.name}" شامل کر کے منتخب کر لیا گیا۔` });
     } catch (err) {
       setStatusMsg({ type: 'error', text: err instanceof Error ? err.message : 'سپلائر شامل کرنے میں ناکامی' });
@@ -462,12 +465,13 @@ export const PurchasePage: React.FC = () => {
           phone: newSuppPhone.trim() || '0000-0000000',
           address: newSuppAddress.trim() || '',
           openingBalanceOwn: newSuppBalance || '0.00',
+          openingAdvanceOwn: newSuppAdvance || '0.00',
           openingBalanceConsignment: '0.00',
         });
         effectiveSupplierId = created.id;
         setSupplierId(created.id);
         setSupplierMode('existing');
-        setNewSuppName(''); setNewSuppPhone(''); setNewSuppAddress(''); setNewSuppBalance('0.00');
+        setNewSuppName(''); setNewSuppPhone(''); setNewSuppAddress(''); setNewSuppBalance('0.00'); setNewSuppAdvance('0.00');
       }
       if (!effectiveSupplierId) throw new Error('براہ کرم سپلائر منتخب یا نیا شامل کریں۔');
 
@@ -939,43 +943,73 @@ export const PurchasePage: React.FC = () => {
           </div>
 
           {supplierMode === 'existing' ? (
-            <div className="flex items-end gap-4">
-              <div className="flex-1 max-w-xs">
-                <label className="form-label">سپلائر منتخب کریں</label>
-                <select required value={supplierId} onChange={(e) => setSupplierId(Number(e.target.value))} className="form-select">
-                  <option value={0} disabled>— سپلائر منتخب کریں —</option>
-                  {suppliers.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.code})</option>)}
-                </select>
+            <div className="space-y-2.5">
+              <div className="flex items-end gap-4">
+                <div className="flex-1 max-w-xs">
+                  <label className="form-label">سپلائر منتخب کریں</label>
+                  <select required value={supplierId} onChange={(e) => setSupplierId(Number(e.target.value))} className="form-select">
+                    <option value={0} disabled>— سپلائر منتخب کریں —</option>
+                    {suppliers.map((s) => {
+                      const bal = parseFloat(s.currentBalanceOwn || '0');
+                      const tag = bal < 0 ? ` (ایڈوانس: Rs. ${Math.abs(bal).toFixed(0)})` : bal > 0 ? ` (واجب: Rs. ${bal.toFixed(0)})` : '';
+                      return <option key={s.id} value={s.id}>{s.name} ({s.code}){tag}</option>;
+                    })}
+                  </select>
+                </div>
+                {selectedSupplier && (() => {
+                  const balOwn = parseFloat(selectedSupplier.currentBalanceOwn || '0');
+                  const advance = Math.max(0, -balOwn);
+                  const payable = Math.max(0, balOwn);
+                  return (
+                    <div className="flex flex-col text-xs pb-1">
+                      {advance > 0 ? (
+                        <>
+                          <span className="text-emerald-700 font-semibold">بیوپاری کے پاس ایڈوانس</span>
+                          <span className="font-mono font-bold text-sm text-emerald-600">
+                            Rs. {advance.toFixed(2)}
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <span className="text-gray-400">واجب الادا رقم</span>
+                          <span className={`font-mono font-bold text-sm ${payable > 0 ? 'text-rose-500' : 'text-green-600'}`}>
+                            Rs. {payable.toFixed(2)}
+                          </span>
+                        </>
+                      )}
+                      {selectedSupplier.phone && <span className="text-gray-400 text-[10px]" dir="ltr">{selectedSupplier.phone}</span>}
+                    </div>
+                  );
+                })()}
               </div>
-              {selectedSupplier && (() => {
-                const balOwn = parseFloat(selectedSupplier.currentBalanceOwn || '0');
-                const advance = Math.max(0, -balOwn);
-                const payable = Math.max(0, balOwn);
+              {selectedSupplier && parseFloat(selectedSupplier.currentBalanceOwn || '0') < 0 && grandTotal > 0 && (() => {
+                const advance = Math.abs(parseFloat(selectedSupplier.currentBalanceOwn || '0'));
+                const paidNow = paymentMethod === 'CASH' || paymentMethod === 'BANK'
+                  ? grandTotal
+                  : paymentMethod === 'PARTIAL'
+                    ? (parseFloat(paidAmount) || 0)
+                    : 0;
+                const remainingFromBill = grandTotal - paidNow;
+                const postBalance = -advance + remainingFromBill;
+                const adjustedFromAdv = Math.min(advance, Math.max(0, remainingFromBill));
                 return (
-                  <div className="flex flex-col text-xs pb-1">
-                    {advance > 0 ? (
-                      <>
-                        <span className="text-emerald-700 font-semibold">بیوپاری کے پاس ایڈوانس</span>
-                        <span className="font-mono font-bold text-sm text-emerald-600">
-                          Rs. {advance.toFixed(2)}
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <span className="text-gray-400">واجب الادا رقم</span>
-                        <span className={`font-mono font-bold text-sm ${payable > 0 ? 'text-rose-500' : 'text-green-600'}`}>
-                          Rs. {payable.toFixed(2)}
-                        </span>
-                      </>
-                    )}
-                    {selectedSupplier.phone && <span className="text-gray-400 text-[10px]" dir="ltr">{selectedSupplier.phone}</span>}
+                  <div className="bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2 text-[11px] text-emerald-900 flex flex-wrap items-center gap-x-4 gap-y-1">
+                    <span>پچھلا ایڈوانس: <strong className="font-mono">Rs. {advance.toFixed(2)}</strong></span>
+                    <span>ایڈوانس سے ایڈجسٹ: <strong className="font-mono text-emerald-700">Rs. {adjustedFromAdv.toFixed(2)}</strong></span>
+                    <span>
+                      {postBalance < 0
+                        ? <>بل کے بعد باقی ایڈوانس: <strong className="font-mono text-emerald-700">Rs. {Math.abs(postBalance).toFixed(2)}</strong></>
+                        : postBalance > 0
+                        ? <>بل کے بعد باقی واجب الادا: <strong className="font-mono text-rose-600">Rs. {postBalance.toFixed(2)}</strong></>
+                        : <>بل کے بعد کھاتہ: <strong className="font-mono">Rs. 0.00 (برابر)</strong></>}
+                    </span>
                   </div>
                 );
               })()}
             </div>
           ) : (
             <div className="space-y-3">
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
                 <div>
                   <label className="form-label">پورا نام *</label>
                   <input type="text" value={newSuppName} onChange={(e) => setNewSuppName(e.target.value)} placeholder="سپلائر کا نام" className="form-input" />
@@ -989,8 +1023,12 @@ export const PurchasePage: React.FC = () => {
                   <input type="text" value={newSuppAddress} onChange={(e) => setNewSuppAddress(e.target.value)} placeholder="شہر / علاقہ" className="form-input" />
                 </div>
                 <div>
-                  <label className="form-label">ابتدائی بیلنس (روپے)</label>
-                  <DecimalInput allowNegative value={newSuppBalance} onChange={(e) => setNewSuppBalance(e.target.value)} className="form-input font-mono" />
+                  <label className="form-label">ابتدائی بقایا / دینا (اختیاری)</label>
+                  <DecimalInput value={newSuppBalance} onChange={(e) => setNewSuppBalance(e.target.value)} placeholder="0.00" className="form-input font-mono" />
+                </div>
+                <div>
+                  <label className="form-label text-emerald-700">ایڈوانس / پیشگی (اختیاری)</label>
+                  <DecimalInput value={newSuppAdvance} onChange={(e) => setNewSuppAdvance(e.target.value)} placeholder="0.00" className="form-input font-mono border-emerald-300" />
                 </div>
               </div>
               <button type="button" onClick={handleCreateSupplier} disabled={!newSuppName.trim() || creatingSupp} className="btn-primary">

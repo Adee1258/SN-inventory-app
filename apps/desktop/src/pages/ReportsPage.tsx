@@ -128,10 +128,10 @@ const TABLE_HEADERS: Record<string, string[]> = {
   unpaid_sales: ['بل نمبر', 'تاریخ', 'گاہک', 'اجناس', 'قسم', 'کل بل', 'وصول', 'باقی ادھار (روپے)'],
   purchase_register: ['بل نمبر', 'تاریخ', 'بیوپاری', 'اجناس', 'قسم', 'لینڈڈ', 'ادا شدہ', 'بقایا'],
   purchase_summary: ['بیوپاری کا نام', 'فون', 'بلوں کی تعداد', 'کل خریداری (روپے)', 'ادا شدہ (روپے)', 'باقی دینا (روپے)'],
-  customer_aging: ['کوڈ', 'گاہک کا نام', 'فون', 'پتہ', 'ابتدائی بیلنس', 'باقی لینا (روپے)'],
-  customer_list: ['کوڈ', 'گاہک کا نام', 'فون', 'پتہ', 'ابتدائی بیلنس', 'موجودہ بیلنس'],
-  supplier_ap: ['کوڈ', 'بیوپاری کا نام', 'فون', 'اپنا مال بقایا (روپے)', 'امانت مال بقایا (روپے)', 'کل دینا'],
-  supplier_list: ['کوڈ', 'بیوپاری کا نام', 'فون', 'پتہ', 'ابتدائی بیلنس', 'اپنا مال', 'امانت مال'],
+  customer_aging: ['کوڈ', 'گاہک کا نام', 'فون', 'پتہ', 'ابتدائی بیلنس', 'باقی لینا (روپے)', 'ایڈوانس (روپے)'],
+  customer_list: ['کوڈ', 'گاہک کا نام', 'فون', 'پتہ', 'ابتدائی بیلنس', 'باقی لینا (روپے)', 'ایڈوانس (روپے)'],
+  supplier_ap: ['کوڈ', 'بیوپاری کا نام', 'فون', 'اپنا مال بقایا (روپے)', 'امانت مال بقایا (روپے)', 'کل دینا', 'ایڈوانس (روپے)'],
+  supplier_list: ['کوڈ', 'بیوپاری کا نام', 'فون', 'پتہ', 'ابتدائی بیلنس', 'اپنا مال دینا', 'امانت مال دینا', 'ایڈوانس (روپے)'],
   commission_summary: ['بیوپاری', 'مال آیا', 'مال بکا', 'باقی مال', 'کل فروخت (روپے)', 'کمیشن کمائی', 'اخراجات (منہا)', 'خالص کمیشن', 'تصفیہ شدہ', 'باقی دینا'],
   commission_expenses: ['تاریخ', 'قسم', 'تفصیل', 'بیوپاری', 'رقم (روپے)'],
   consignment_stock: ['بیوپاری', 'بیچ / رسید #', 'تاریخ وصولی', 'جنس کا نام', 'آئی مقدار', 'باقی مقدار', 'تعداد (آیا / باقی)', 'حالت'],
@@ -328,7 +328,11 @@ export const ReportsPage: React.FC = () => {
       /* 7. UNPAID / UDHAR SALES */
       else if (selectedReport === 'unpaid_sales') {
         const all = await api.get<any[]>('/sales');
-        data = all.filter((s: any) => parseFloat(s.remainingBalance || 0) > 0);
+        data = all.filter((s: any) => {
+          const rem = parseFloat(s.remainingBalance || 0);
+          const custBal = parseFloat(s.customer?.currentBalance ?? '1');
+          return rem > 0 && custBal > 0;
+        });
         const totalPending = data.reduce((sum, s) => sum + parseFloat(s.remainingBalance || 0), 0);
         setSummaryData({ totalPending });
       }
@@ -366,8 +370,14 @@ export const ReportsPage: React.FC = () => {
         // Auto-recalculate balances before showing (fixes stale data from deleted invoices)
         await api.post('/parties/recalculate', {}).catch(() => null);
         data = await api.get<any[]>('/parties/customers');
-        const totalReceivable = data.reduce((s, c) => s + parseFloat(c.currentBalance || 0), 0);
-        setSummaryData({ totalReceivable });
+        let totalReceivable = 0;
+        let totalCustomerAdvance = 0;
+        data.forEach((c) => {
+          const bal = parseFloat(c.currentBalance || 0);
+          if (bal > 0) totalReceivable += bal;
+          else if (bal < 0) totalCustomerAdvance += Math.abs(bal);
+        });
+        setSummaryData({ totalReceivable, totalCustomerAdvance });
       }
 
       /* 11. SUPPLIERS (Bug #7 Fix: exclude pure commission suppliers from shop supplier reports) */
@@ -379,7 +389,8 @@ export const ReportsPage: React.FC = () => {
           const hasConsign =
             Number(s._count?.consignmentReceipts || 0) > 0 ||
             Number(s._count?.commissionAgreements || 0) > 0 ||
-            parseFloat(s.currentBalanceConsignment || '0') !== 0;
+            parseFloat(s.currentBalanceConsignment || '0') !== 0 ||
+            parseFloat(s.openingBalanceConsignment || '0') !== 0;
           const hasTrade =
             Number(s._count?.purchaseInvoices || 0) > 0 ||
             parseFloat(s.currentBalanceOwn || '0') !== 0 ||
@@ -388,11 +399,21 @@ export const ReportsPage: React.FC = () => {
         });
         let totalOwnAp = 0;
         let totalConsignmentAp = 0;
+        let totalSupplierAdvance = 0;
         data.forEach((s) => {
-          totalOwnAp += parseFloat(s.currentBalanceOwn || 0);
-          totalConsignmentAp += parseFloat(s.currentBalanceConsignment || 0);
+          const own = parseFloat(s.currentBalanceOwn || 0);
+          const cons = parseFloat(s.currentBalanceConsignment || 0);
+          if (own > 0) totalOwnAp += own;
+          else if (own < 0) totalSupplierAdvance += Math.abs(own);
+          if (cons > 0) totalConsignmentAp += cons;
+          else if (cons < 0) totalSupplierAdvance += Math.abs(cons);
         });
-        setSummaryData({ totalOwnAp, totalConsignmentAp, grandTotal: totalOwnAp + totalConsignmentAp });
+        setSummaryData({
+          totalOwnAp,
+          totalConsignmentAp,
+          grandTotal: totalOwnAp + totalConsignmentAp,
+          totalSupplierAdvance,
+        });
       }
 
       /* 12. COMMISSION SUMMARY */
@@ -549,9 +570,45 @@ export const ReportsPage: React.FC = () => {
     } else if (selectedReport === 'purchase_summary') {
       rows = filteredData.map((r) => [r.name, r.phone, r.count, fmt(r.total), fmt(r.paid), fmt(r.baqi)]);
     } else if (selectedReport === 'customer_aging' || selectedReport === 'customer_list') {
-      rows = filteredData.map((c) => [c.code, c.name, c.phone, c.address || '', c.openingBalance, c.currentBalance]);
-    } else if (selectedReport === 'supplier_ap' || selectedReport === 'supplier_list') {
-      rows = filteredData.map((s) => [s.code, s.name, s.phone, s.currentBalanceOwn, s.currentBalanceConsignment, fmt(parseFloat(s.currentBalanceOwn || 0) + parseFloat(s.currentBalanceConsignment || 0))]);
+      rows = filteredData.map((c) => {
+        const op = parseFloat(c.openingBalance || 0);
+        const cur = parseFloat(c.currentBalance || 0);
+        return [
+          c.code,
+          c.name,
+          c.phone,
+          c.address || '',
+          op < 0 ? `ایڈوانس ${fmt(Math.abs(op))}` : fmt(op),
+          fmt(Math.max(0, cur)),
+          fmt(Math.max(0, -cur)),
+        ];
+      });
+    } else if (selectedReport === 'supplier_ap') {
+      rows = filteredData.map((s) => {
+        const own = parseFloat(s.currentBalanceOwn || 0);
+        const cons = parseFloat(s.currentBalanceConsignment || 0);
+        const payOwn = Math.max(0, own);
+        const payCons = Math.max(0, cons);
+        const adv = Math.max(0, -own) + Math.max(0, -cons);
+        return [s.code, s.name, s.phone, fmt(payOwn), fmt(payCons), fmt(payOwn + payCons), fmt(adv)];
+      });
+    } else if (selectedReport === 'supplier_list') {
+      rows = filteredData.map((s) => {
+        const opOwn = parseFloat(s.openingBalanceOwn || 0);
+        const own = parseFloat(s.currentBalanceOwn || 0);
+        const cons = parseFloat(s.currentBalanceConsignment || 0);
+        const adv = Math.max(0, -own) + Math.max(0, -cons);
+        return [
+          s.code,
+          s.name,
+          s.phone,
+          s.address || '',
+          opOwn < 0 ? `ایڈوانس ${fmt(Math.abs(opOwn))}` : fmt(opOwn),
+          fmt(Math.max(0, own)),
+          fmt(Math.max(0, cons)),
+          fmt(adv),
+        ];
+      });
     } else if (selectedReport === 'commission_summary') {
       rows = filteredData.map((r) => [
         r.name,
@@ -781,46 +838,80 @@ export const ReportsPage: React.FC = () => {
 
     /* 8. CUSTOMERS */
     if (selectedReport === 'customer_aging' || selectedReport === 'customer_list') {
-      return filteredData.map((c) => (
-        <tr key={c.id} className="table-row">
-          <td className="table-td font-mono text-brand-600 text-[11px]">{c.code}</td>
-          <td className="table-td font-medium text-gray-800">{c.name}</td>
-          <td className="table-td text-gray-500">{c.phone}</td>
-          <td className="table-td text-gray-400 text-[11px]">{c.address || '—'}</td>
-          <td className="table-td text-right font-mono text-gray-500">Rs. {fmt(c.openingBalance)}</td>
-          <td className="table-td text-right font-mono font-bold text-rose-600">Rs. {fmt(c.currentBalance)}</td>
-        </tr>
-      ));
+      return filteredData.map((c) => {
+        const op = parseFloat(c.openingBalance || 0);
+        const cur = parseFloat(c.currentBalance || 0);
+        const rec = Math.max(0, cur);
+        const adv = Math.max(0, -cur);
+        return (
+          <tr key={c.id} className="table-row">
+            <td className="table-td font-mono text-brand-600 text-[11px]">{c.code}</td>
+            <td className="table-td font-medium text-gray-800">{c.name}</td>
+            <td className="table-td text-gray-500">{c.phone}</td>
+            <td className="table-td text-gray-400 text-[11px]">{c.address || '—'}</td>
+            <td className={`table-td text-right font-mono ${op < 0 ? 'text-emerald-700 font-semibold' : 'text-gray-500'}`}>
+              {op < 0 ? `ایڈوانس Rs. ${fmt(Math.abs(op))}` : `Rs. ${fmt(op)}`}
+            </td>
+            <td className="table-td text-right font-mono font-bold text-rose-600">Rs. {fmt(rec)}</td>
+            <td className={`table-td text-right font-mono font-bold ${adv > 0 ? 'text-emerald-700' : 'text-gray-400'}`}>
+              Rs. {fmt(adv)}
+            </td>
+          </tr>
+        );
+      });
     }
 
     /* 9. SUPPLIERS */
     if (selectedReport === 'supplier_ap') {
-      return filteredData.map((s) => (
-        <tr key={s.id} className="table-row">
-          <td className="table-td font-mono text-sky-600 text-[11px]">{s.code}</td>
-          <td className="table-td font-medium text-gray-800">{s.name}</td>
-          <td className="table-td text-gray-500">{s.phone}</td>
-          <td className="table-td text-right font-mono text-sky-600">Rs. {fmt(s.currentBalanceOwn)}</td>
-          <td className="table-td text-right font-mono text-violet-600">Rs. {fmt(s.currentBalanceConsignment)}</td>
-          <td className="table-td text-right font-mono font-bold text-gray-900">
-            Rs. {fmt(parseFloat(s.currentBalanceOwn || 0) + parseFloat(s.currentBalanceConsignment || 0))}
-          </td>
-        </tr>
-      ));
+      return filteredData.map((s) => {
+        const own = parseFloat(s.currentBalanceOwn || 0);
+        const cons = parseFloat(s.currentBalanceConsignment || 0);
+        const payOwn = Math.max(0, own);
+        const payCons = Math.max(0, cons);
+        const adv = Math.max(0, -own) + Math.max(0, -cons);
+        return (
+          <tr key={s.id} className="table-row">
+            <td className="table-td font-mono text-sky-600 text-[11px]">{s.code}</td>
+            <td className="table-td font-medium text-gray-800">{s.name}</td>
+            <td className="table-td text-gray-500">{s.phone}</td>
+            <td className="table-td text-right font-mono text-sky-600">Rs. {fmt(payOwn)}</td>
+            <td className="table-td text-right font-mono text-violet-600">Rs. {fmt(payCons)}</td>
+            <td className="table-td text-right font-mono font-bold text-gray-900">
+              Rs. {fmt(payOwn + payCons)}
+            </td>
+            <td className={`table-td text-right font-mono font-bold ${adv > 0 ? 'text-emerald-700' : 'text-gray-400'}`}>
+              Rs. {fmt(adv)}
+            </td>
+          </tr>
+        );
+      });
     }
 
     if (selectedReport === 'supplier_list') {
-      return filteredData.map((s) => (
-        <tr key={s.id} className="table-row">
-          <td className="table-td font-mono text-sky-600 text-[11px]">{s.code}</td>
-          <td className="table-td font-medium text-gray-800">{s.name}</td>
-          <td className="table-td text-gray-500">{s.phone}</td>
-          <td className="table-td text-gray-400 text-[11px]">{s.address || '—'}</td>
-          <td className="table-td text-right font-mono text-gray-500">Rs. {fmt(s.openingBalanceOwn || 0)}</td>
-          <td className="table-td text-right font-mono text-sky-600">Rs. {fmt(s.currentBalanceOwn)}</td>
-          <td className="table-td text-right font-mono text-violet-600">Rs. {fmt(s.currentBalanceConsignment)}</td>
-        </tr>
-      ));
+      return filteredData.map((s) => {
+        const opOwn = parseFloat(s.openingBalanceOwn || 0);
+        const own = parseFloat(s.currentBalanceOwn || 0);
+        const cons = parseFloat(s.currentBalanceConsignment || 0);
+        const payOwn = Math.max(0, own);
+        const payCons = Math.max(0, cons);
+        const adv = Math.max(0, -own) + Math.max(0, -cons);
+        return (
+          <tr key={s.id} className="table-row">
+            <td className="table-td font-mono text-sky-600 text-[11px]">{s.code}</td>
+            <td className="table-td font-medium text-gray-800">{s.name}</td>
+            <td className="table-td text-gray-500">{s.phone}</td>
+            <td className="table-td text-gray-400 text-[11px]">{s.address || '—'}</td>
+            <td className={`table-td text-right font-mono ${opOwn < 0 ? 'text-emerald-700 font-semibold' : 'text-gray-500'}`}>
+              {opOwn < 0 ? `ایڈوانس Rs. ${fmt(Math.abs(opOwn))}` : `Rs. ${fmt(opOwn)}`}
+            </td>
+            <td className="table-td text-right font-mono text-sky-600">Rs. {fmt(payOwn)}</td>
+            <td className="table-td text-right font-mono text-violet-600">Rs. {fmt(payCons)}</td>
+            <td className={`table-td text-right font-mono font-bold ${adv > 0 ? 'text-emerald-700' : 'text-gray-400'}`}>
+              Rs. {fmt(adv)}
+            </td>
+          </tr>
+        );
+      });
     }
 
     /* 10. COMMISSION SUMMARY */
@@ -998,7 +1089,22 @@ export const ReportsPage: React.FC = () => {
       );
     }
 
-    if (selectedReport === 'supplier_ap') {
+    if (selectedReport === 'customer_aging' || selectedReport === 'customer_list') {
+      return (
+        <div className="flex gap-4 p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs">
+          <div className="text-center">
+            <div className="text-gray-500">کل قابلِ وصول (باقی لینا)</div>
+            <div className="font-bold font-mono text-rose-700">Rs. {fmt(summaryData.totalReceivable)}</div>
+          </div>
+          <div className="text-center">
+            <div className="text-gray-500">گاہکوں کا ایڈوانس (ہمارے پاس)</div>
+            <div className="font-bold font-mono text-emerald-700">Rs. {fmt(summaryData.totalCustomerAdvance)}</div>
+          </div>
+        </div>
+      );
+    }
+
+    if (selectedReport === 'supplier_ap' || selectedReport === 'supplier_list') {
       return (
         <div className="flex gap-4 p-3 bg-sky-50 border border-sky-200 rounded-xl text-xs">
           <div className="text-center">
@@ -1012,6 +1118,10 @@ export const ReportsPage: React.FC = () => {
           <div className="text-center">
             <div className="text-gray-500">Total Payable (کل دینا)</div>
             <div className="font-bold font-mono text-gray-900">Rs. {fmt(summaryData.grandTotal)}</div>
+          </div>
+          <div className="text-center">
+            <div className="text-gray-500">بیوپاریوں کے پاس ایڈوانس</div>
+            <div className="font-bold font-mono text-emerald-700">Rs. {fmt(summaryData.totalSupplierAdvance)}</div>
           </div>
         </div>
       );

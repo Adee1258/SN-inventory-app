@@ -83,6 +83,7 @@ export interface CustomerDto {
   phone: string;
   address?: string;
   openingBalance: string; // Debit receivable (+) or Credit advance (-)
+  openingAdvance?: string;
   currentBalance?: string;
   creditLimit?: string;
   notes?: string;
@@ -96,7 +97,9 @@ export interface SupplierDto {
   phone: string;
   address?: string;
   openingBalanceOwn: string;
+  openingAdvanceOwn?: string;
   openingBalanceConsignment: string;
+  openingAdvanceConsignment?: string;
   currentBalanceOwn?: string;
   currentBalanceConsignment?: string;
   notes?: string;

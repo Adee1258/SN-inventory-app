@@ -40,11 +40,15 @@ interface DashboardMetrics {
     consignmentStockBags?: string;
     totalPhysicalBags?: string;
   };
-  receivables: { totalCustomerReceivables: string };
+  receivables: {
+    totalCustomerReceivables: string;
+    totalCustomerAdvances?: string;
+  };
   payables: {
     ownPurchasesPayable: string;
     consignmentProceedsPayable: string;
     totalPayables: string;
+    totalSupplierAdvances?: string;
   };
   liquidity: { cashInTill: string; bankBalance: string; totalLiquidFunds: string };
   commissionEarned: string;
@@ -297,7 +301,11 @@ export const DashboardPage: React.FC = () => {
             <FinancePill
               label="لینے والی رقم (وصولی)"
               value={`Rs. ${metrics.receivables.totalCustomerReceivables}`}
-              sub="گاہکوں پر ادھار"
+              sub={
+                parseFloat(metrics.receivables.totalCustomerAdvances || '0') > 0
+                  ? `گاہک ایڈوانس: Rs. ${metrics.receivables.totalCustomerAdvances}`
+                  : 'گاہکوں پر ادھار'
+              }
               icon={Users}
               valueColor="text-rose-400"
               iconBg="bg-rose-600"
@@ -305,7 +313,11 @@ export const DashboardPage: React.FC = () => {
             <FinancePill
               label="دینے والی رقم (واجبات)"
               value={`Rs. ${metrics.payables.totalPayables}`}
-              sub={`اپنا: ${metrics.payables.ownPurchasesPayable} + کمیشن: ${metrics.payables.consignmentProceedsPayable}`}
+              sub={
+                parseFloat(metrics.payables.totalSupplierAdvances || '0') > 0
+                  ? `بیوپاری ایڈوانس: Rs. ${metrics.payables.totalSupplierAdvances}`
+                  : `اپنا: ${metrics.payables.ownPurchasesPayable} + کمیشن: ${metrics.payables.consignmentProceedsPayable}`
+              }
               icon={Truck}
               valueColor="text-amber-400"
               iconBg="bg-amber-600"

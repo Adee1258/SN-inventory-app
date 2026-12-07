@@ -472,29 +472,8 @@ router.delete('/:id', requireOwnerAuth, async (req: Request, res: Response) => {
     }
 
     // Delete opening items and entry
-    const supplierIds = entry.items.map((it) => it.supplierId).filter(Boolean) as bigint[];
-
     await tx.openingStockItem.deleteMany({ where: { openingStockEntryId: entryId } });
     await tx.openingStockEntry.delete({ where: { id: entryId } });
-
-    // If any referenced supplier now has 0 purchases and 0 openings left, reset balance to 0 (parallel check)
-    await Promise.all(
-      supplierIds.map(async (suppId) => {
-        const [remainingPurchases, remainingOpenings] = await Promise.all([
-          tx.purchaseInvoice.count({ where: { supplierId: suppId } }),
-          tx.openingStockItem.count({ where: { supplierId: suppId } }),
-        ]);
-        if (remainingPurchases === 0 && remainingOpenings === 0) {
-          await tx.supplier.update({
-            where: { id: suppId },
-            data: {
-              currentBalanceOwn: new Decimal(0),
-              openingBalanceOwn: new Decimal(0),
-            },
-          });
-        }
-      })
-    );
 
     // Clean up any items that now have 0 history and were only created for this entry (parallel check)
     await Promise.all(

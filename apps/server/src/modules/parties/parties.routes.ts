@@ -7,6 +7,176 @@ import { createBalancedJournalEntry } from '../../accounting/posting-engine.js';
 
 const router = Router();
 
+type TxClient = Parameters<Parameters<typeof dbTx>[0]>[0];
+
+async function syncCustomerOpeningJournal(
+  tx: TxClient,
+  customer: { id: bigint; code: string; name: string },
+  openingBalDec: Decimal
+) {
+  const existing = await tx.journalEntry.findMany({
+    where: {
+      referenceType: 'OPENING_STOCK',
+      referenceId: customer.id,
+      referenceNumber: { startsWith: 'CUST-OP-' },
+    },
+    select: { id: true },
+  });
+  for (const j of existing) {
+    await tx.journalEntryLine.deleteMany({ where: { journalEntryId: j.id } });
+    await tx.journalEntry.delete({ where: { id: j.id } });
+  }
+
+  if (openingBalDec.isZero()) return;
+
+  if (openingBalDec.isPositive()) {
+    // Customer owes money to shop: Debit 1020, Credit 3020 (Opening Balance Equity)
+    await createBalancedJournalEntry({
+      tx,
+      entryDate: new Date(),
+      referenceType: 'OPENING_STOCK',
+      referenceId: customer.id,
+      referenceNumber: `CUST-OP-${customer.code}`,
+      narration: `Opening balance for customer ${customer.name}`,
+      lines: [
+        {
+          accountCode: '1020',
+          debit: openingBalDec,
+          credit: 0,
+          partyType: 'CUSTOMER',
+          partyId: customer.id,
+          description: 'Customer opening debit balance',
+        },
+        {
+          accountCode: '3020',
+          debit: 0,
+          credit: openingBalDec,
+          description: 'Opening balance equity clearing',
+        },
+      ],
+    });
+  } else {
+    // Customer has advance credit held by shop: Debit 3020, Credit 1020
+    const absVal = openingBalDec.abs();
+    await createBalancedJournalEntry({
+      tx,
+      entryDate: new Date(),
+      referenceType: 'OPENING_STOCK',
+      referenceId: customer.id,
+      referenceNumber: `CUST-OP-${customer.code}`,
+      narration: `Opening advance credit balance for customer ${customer.name}`,
+      lines: [
+        {
+          accountCode: '3020',
+          debit: absVal,
+          credit: 0,
+          description: 'Opening balance equity clearing',
+        },
+        {
+          accountCode: '1020',
+          debit: 0,
+          credit: absVal,
+          partyType: 'CUSTOMER',
+          partyId: customer.id,
+          description: 'Customer opening advance balance',
+        },
+      ],
+    });
+  }
+}
+
+export async function syncSupplierOpeningJournalForType(
+  tx: TxClient,
+  supplier: { id: bigint; code: string; name: string },
+  type: 'OWN' | 'CONSIGNMENT',
+  balDec: Decimal
+) {
+  const refPrefix = type === 'OWN' ? 'SUPP-OWN-OP-' : 'SUPP-CONS-OP-';
+  const apAccountCode = type === 'OWN' ? '2010' : '2020';
+
+  const existing = await tx.journalEntry.findMany({
+    where: {
+      referenceType: 'OPENING_STOCK',
+      referenceId: supplier.id,
+      referenceNumber: { startsWith: refPrefix },
+    },
+    select: { id: true },
+  });
+  for (const j of existing) {
+    await tx.journalEntryLine.deleteMany({ where: { journalEntryId: j.id } });
+    await tx.journalEntry.delete({ where: { id: j.id } });
+  }
+
+  if (balDec.isZero()) return;
+
+  if (balDec.isPositive()) {
+    // Shop owes money to supplier: Debit 3020, Credit 2010/2020
+    await createBalancedJournalEntry({
+      tx,
+      entryDate: new Date(),
+      referenceType: 'OPENING_STOCK',
+      referenceId: supplier.id,
+      referenceNumber: `${refPrefix}${supplier.code}`,
+      narration:
+        type === 'OWN'
+          ? `Opening payable for own-stock supplier ${supplier.name}`
+          : `Opening consignment payable for supplier ${supplier.name}`,
+      lines: [
+        {
+          accountCode: '3020',
+          debit: balDec,
+          credit: 0,
+          description: 'Opening balance equity clearing',
+        },
+        {
+          accountCode: apAccountCode,
+          debit: 0,
+          credit: balDec,
+          partyType: 'SUPPLIER',
+          partyId: supplier.id,
+          description:
+            type === 'OWN'
+              ? 'Own-stock supplier opening balance'
+              : 'Consignment payable opening balance',
+        },
+      ],
+    });
+  } else {
+    // Shop has advance held by supplier: Debit 2010/2020, Credit 3020
+    const absVal = balDec.abs();
+    await createBalancedJournalEntry({
+      tx,
+      entryDate: new Date(),
+      referenceType: 'OPENING_STOCK',
+      referenceId: supplier.id,
+      referenceNumber: `${refPrefix}${supplier.code}`,
+      narration:
+        type === 'OWN'
+          ? `Opening advance held by own-stock supplier ${supplier.name}`
+          : `Opening advance held by consignment supplier ${supplier.name}`,
+      lines: [
+        {
+          accountCode: apAccountCode,
+          debit: absVal,
+          credit: 0,
+          partyType: 'SUPPLIER',
+          partyId: supplier.id,
+          description:
+            type === 'OWN'
+              ? 'Own-stock supplier opening advance balance'
+              : 'Consignment supplier opening advance balance',
+        },
+        {
+          accountCode: '3020',
+          debit: 0,
+          credit: absVal,
+          description: 'Opening balance equity clearing',
+        },
+      ],
+    });
+  }
+}
+
 // ----------------- CUSTOMERS -----------------
 router.get('/customers', async (_req: Request, res: Response) => {
   const customers = await prisma.customer.findMany({
@@ -20,7 +190,9 @@ router.post('/customers', requireOwnerAuth, async (req: Request, res: Response) 
   const validated = CustomerCreateSchema.parse(req.body);
 
   const customer = await dbTx(async (tx) => {
-    const openingBalDec = new Decimal(validated.openingBalance);
+    const openingBalDec = new Decimal(validated.openingBalance).minus(
+      new Decimal(validated.openingAdvance || '0')
+    );
     const newCust = await tx.customer.create({
       data: {
         code: validated.code,
@@ -34,63 +206,8 @@ router.post('/customers', requireOwnerAuth, async (req: Request, res: Response) 
       },
     });
 
-    // If opening balance != 0, create opening journal entry
-    if (!openingBalDec.isZero()) {
-      if (openingBalDec.isPositive()) {
-        // Customer owes money to shop: Debit 1020, Credit 3020 (Opening Balance Equity)
-        await createBalancedJournalEntry({
-          tx,
-          entryDate: new Date(),
-          referenceType: 'OPENING_STOCK',
-          referenceId: newCust.id,
-          referenceNumber: `CUST-OP-${newCust.code}`,
-          narration: `Opening balance for customer ${newCust.name}`,
-          lines: [
-            {
-              accountCode: '1020',
-              debit: openingBalDec,
-              credit: 0,
-              partyType: 'CUSTOMER',
-              partyId: newCust.id,
-              description: 'Customer opening debit balance',
-            },
-            {
-              accountCode: '3020',
-              debit: 0,
-              credit: openingBalDec,
-              description: 'Opening balance equity clearing',
-            },
-          ],
-        });
-      } else {
-        // Customer has advance credit: Debit 3020, Credit 1020
-        const absVal = openingBalDec.abs();
-        await createBalancedJournalEntry({
-          tx,
-          entryDate: new Date(),
-          referenceType: 'OPENING_STOCK',
-          referenceId: newCust.id,
-          referenceNumber: `CUST-OP-${newCust.code}`,
-          narration: `Opening advance credit balance for customer ${newCust.name}`,
-          lines: [
-            {
-              accountCode: '3020',
-              debit: absVal,
-              credit: 0,
-              description: 'Opening balance equity clearing',
-            },
-            {
-              accountCode: '1020',
-              debit: 0,
-              credit: absVal,
-              partyType: 'CUSTOMER',
-              partyId: newCust.id,
-              description: 'Customer opening advance balance',
-            },
-          ],
-        });
-      }
-    }
+    // If net opening balance != 0, create opening journal entry
+    await syncCustomerOpeningJournal(tx, newCust, openingBalDec);
 
     return newCust;
   });
@@ -101,19 +218,60 @@ router.post('/customers', requireOwnerAuth, async (req: Request, res: Response) 
 // Update Customer Details
 router.put('/customers/:id', requireOwnerAuth, async (req: Request, res: Response) => {
   const customerId = BigInt(req.params.id);
-  const { name, phone, address, creditLimit, notes, openingBalance, currentBalance } = req.body;
+  const { name, phone, address, creditLimit, notes, openingBalance, openingAdvance, currentBalance } = req.body;
 
-  const updated = await prisma.customer.update({
-    where: { id: customerId },
-    data: {
+  const updated = await dbTx(async (tx) => {
+    const existing = await tx.customer.findUnique({ where: { id: customerId } });
+    if (!existing) throw new Error('Customer not found');
+
+    const [invCount, retCount, rvCount, pvCount] = await Promise.all([
+      tx.salesInvoice.count({ where: { customerId } }),
+      tx.salesReturn.count({ where: { customerId } }),
+      tx.receiptVoucher.count({ where: { partyType: 'CUSTOMER', partyId: customerId } }),
+      tx.paymentVoucher.count({ where: { partyType: 'CUSTOMER', partyId: customerId } }),
+    ]);
+    const hasTransactions = invCount + retCount + rvCount + pvCount > 0;
+
+    const data: Record<string, unknown> = {
       ...(name && { name }),
       ...(phone && { phone }),
       ...(address !== undefined && { address }),
       ...(creditLimit !== undefined && { creditLimit: creditLimit ? new Decimal(creditLimit) : null }),
       ...(notes !== undefined && { notes }),
-      ...(openingBalance !== undefined && { openingBalance: new Decimal(openingBalance || 0) }),
-      ...(currentBalance !== undefined && { currentBalance: new Decimal(currentBalance || 0) }),
-    },
+    };
+
+    let newOpening: Decimal | null = null;
+
+    if (!hasTransactions) {
+      if (openingBalance !== undefined || openingAdvance !== undefined) {
+        newOpening = new Decimal(openingBalance || 0).minus(new Decimal(openingAdvance || 0));
+      } else if (currentBalance !== undefined) {
+        newOpening = new Decimal(currentBalance || 0);
+      }
+      if (newOpening !== null) {
+        data.openingBalance = newOpening;
+        data.currentBalance = newOpening;
+      }
+    } else {
+      if (openingBalance !== undefined || openingAdvance !== undefined) {
+        newOpening = new Decimal(openingBalance || 0).minus(new Decimal(openingAdvance || 0));
+        data.openingBalance = newOpening;
+      }
+      if (currentBalance !== undefined) {
+        data.currentBalance = new Decimal(currentBalance || 0);
+      }
+    }
+
+    const saved = await tx.customer.update({
+      where: { id: customerId },
+      data,
+    });
+
+    if (newOpening !== null) {
+      await syncCustomerOpeningJournal(tx, saved, newOpening);
+    }
+
+    return saved;
   });
 
   return res.json({ success: true, data: updated });
@@ -155,7 +313,11 @@ router.delete('/customers/:id', requireOwnerAuth, async (req: Request, res: Resp
   await dbTx(async (tx) => {
     // Clean up opening journal lines if any
     const openingJournals = await tx.journalEntry.findMany({
-      where: { referenceType: 'OPENING_STOCK', referenceId: customerId },
+      where: {
+        referenceType: 'OPENING_STOCK',
+        referenceId: customerId,
+        referenceNumber: { startsWith: 'CUST-OP-' },
+      },
       select: { id: true },
     });
     for (const j of openingJournals) {
@@ -225,8 +387,12 @@ router.post('/suppliers', requireOwnerAuth, async (req: Request, res: Response) 
   const validated = SupplierCreateSchema.parse(req.body);
 
   const supplier = await dbTx(async (tx) => {
-    const ownBalDec = new Decimal(validated.openingBalanceOwn);
-    const consBalDec = new Decimal(validated.openingBalanceConsignment);
+    const ownBalDec = new Decimal(validated.openingBalanceOwn).minus(
+      new Decimal(validated.openingAdvanceOwn || '0')
+    );
+    const consBalDec = new Decimal(validated.openingBalanceConsignment).minus(
+      new Decimal(validated.openingAdvanceConsignment || '0')
+    );
 
     const newSupp = await tx.supplier.create({
       data: {
@@ -242,60 +408,9 @@ router.post('/suppliers', requireOwnerAuth, async (req: Request, res: Response) 
       },
     });
 
-    // Opening journals if balances exist
-    if (!ownBalDec.isZero()) {
-      await createBalancedJournalEntry({
-        tx,
-        entryDate: new Date(),
-        referenceType: 'OPENING_STOCK',
-        referenceId: newSupp.id,
-        referenceNumber: `SUPP-OWN-OP-${newSupp.code}`,
-        narration: `Opening payable for own-stock supplier ${newSupp.name}`,
-        lines: [
-          {
-            accountCode: '3020',
-            debit: ownBalDec,
-            credit: 0,
-            description: 'Opening balance equity clearing',
-          },
-          {
-            accountCode: '2010',
-            debit: 0,
-            credit: ownBalDec,
-            partyType: 'SUPPLIER',
-            partyId: newSupp.id,
-            description: 'Own-stock supplier opening balance',
-          },
-        ],
-      });
-    }
-
-    if (!consBalDec.isZero()) {
-      await createBalancedJournalEntry({
-        tx,
-        entryDate: new Date(),
-        referenceType: 'OPENING_STOCK',
-        referenceId: newSupp.id,
-        referenceNumber: `SUPP-CONS-OP-${newSupp.code}`,
-        narration: `Opening consignment payable for supplier ${newSupp.name}`,
-        lines: [
-          {
-            accountCode: '3020',
-            debit: consBalDec,
-            credit: 0,
-            description: 'Opening balance equity clearing',
-          },
-          {
-            accountCode: '2020',
-            debit: 0,
-            credit: consBalDec,
-            partyType: 'SUPPLIER',
-            partyId: newSupp.id,
-            description: 'Consignment payable opening balance',
-          },
-        ],
-      });
-    }
+    // Opening journals if balances exist (handles both payable > 0 and advance < 0)
+    await syncSupplierOpeningJournalForType(tx, newSupp, 'OWN', ownBalDec);
+    await syncSupplierOpeningJournalForType(tx, newSupp, 'CONSIGNMENT', consBalDec);
 
     return newSupp;
   });
@@ -312,27 +427,109 @@ router.put('/suppliers/:id', requireOwnerAuth, async (req: Request, res: Respons
     address,
     notes,
     openingBalanceOwn,
+    openingAdvanceOwn,
     openingBalanceConsignment,
+    openingAdvanceConsignment,
     currentBalanceOwn,
     currentBalanceConsignment,
   } = req.body;
 
-  const updated = await prisma.supplier.update({
-    where: { id: supplierId },
-    data: {
+  const updated = await dbTx(async (tx) => {
+    const existing = await tx.supplier.findUnique({ where: { id: supplierId } });
+    if (!existing) throw new Error('Supplier not found');
+
+    const [ownCoa, consCoa, purchCount, purchRetCount, openCreditCount, consRecCount, consSaleCount, settCount, advCount] =
+      await Promise.all([
+        tx.chartOfAccounts.findUnique({ where: { accountCode: '2010' }, select: { id: true } }),
+        tx.chartOfAccounts.findUnique({ where: { accountCode: '2020' }, select: { id: true } }),
+        tx.purchaseInvoice.count({ where: { supplierId } }),
+        tx.purchaseReturn.count({ where: { supplierId } }),
+        tx.openingStockItem.count({ where: { supplierId, notes: { contains: 'Payment: CREDIT' } } }),
+        tx.consignmentReceipt.count({ where: { supplierId } }),
+        tx.salesInvoiceItem.count({ where: { supplierId, ownershipType: 'CONSIGNMENT' } }),
+        tx.supplierSettlement.count({ where: { supplierId } }),
+        tx.supplierAdvance.count({ where: { supplierId } }),
+      ]);
+
+    const ownVoucherCount = ownCoa
+      ? (await tx.paymentVoucher.count({ where: { partyType: 'SUPPLIER', partyId: supplierId, debitAccountId: ownCoa.id } })) +
+        (await tx.receiptVoucher.count({ where: { partyType: 'SUPPLIER', partyId: supplierId, creditAccountId: ownCoa.id } }))
+      : 0;
+
+    const consVoucherCount = consCoa
+      ? (await tx.paymentVoucher.count({ where: { partyType: 'SUPPLIER', partyId: supplierId, debitAccountId: consCoa.id } })) +
+        (await tx.receiptVoucher.count({ where: { partyType: 'SUPPLIER', partyId: supplierId, creditAccountId: consCoa.id } }))
+      : 0;
+
+    const hasOwnTx = purchCount + purchRetCount + openCreditCount + ownVoucherCount > 0;
+    const hasConsTx = consRecCount + consSaleCount + settCount + advCount + consVoucherCount > 0;
+
+    const data: Record<string, unknown> = {
       ...(name && { name }),
       ...(phone && { phone }),
       ...(address !== undefined && { address }),
       ...(notes !== undefined && { notes }),
-      ...(openingBalanceOwn !== undefined && { openingBalanceOwn: new Decimal(openingBalanceOwn || 0) }),
-      ...(openingBalanceConsignment !== undefined && {
-        openingBalanceConsignment: new Decimal(openingBalanceConsignment || 0),
-      }),
-      ...(currentBalanceOwn !== undefined && { currentBalanceOwn: new Decimal(currentBalanceOwn || 0) }),
-      ...(currentBalanceConsignment !== undefined && {
-        currentBalanceConsignment: new Decimal(currentBalanceConsignment || 0),
-      }),
-    },
+    };
+
+    let newOpeningOwn: Decimal | null = null;
+    if (!hasOwnTx) {
+      if (openingBalanceOwn !== undefined || openingAdvanceOwn !== undefined) {
+        newOpeningOwn = new Decimal(openingBalanceOwn || 0).minus(new Decimal(openingAdvanceOwn || 0));
+      } else if (currentBalanceOwn !== undefined) {
+        newOpeningOwn = new Decimal(currentBalanceOwn || 0);
+      }
+      if (newOpeningOwn !== null) {
+        data.openingBalanceOwn = newOpeningOwn;
+        data.currentBalanceOwn = newOpeningOwn;
+      }
+    } else {
+      if (openingBalanceOwn !== undefined || openingAdvanceOwn !== undefined) {
+        newOpeningOwn = new Decimal(openingBalanceOwn || 0).minus(new Decimal(openingAdvanceOwn || 0));
+        data.openingBalanceOwn = newOpeningOwn;
+      }
+      if (currentBalanceOwn !== undefined) {
+        data.currentBalanceOwn = new Decimal(currentBalanceOwn || 0);
+      }
+    }
+
+    let newOpeningCons: Decimal | null = null;
+    if (!hasConsTx) {
+      if (openingBalanceConsignment !== undefined || openingAdvanceConsignment !== undefined) {
+        newOpeningCons = new Decimal(openingBalanceConsignment || 0).minus(
+          new Decimal(openingAdvanceConsignment || 0)
+        );
+      } else if (currentBalanceConsignment !== undefined) {
+        newOpeningCons = new Decimal(currentBalanceConsignment || 0);
+      }
+      if (newOpeningCons !== null) {
+        data.openingBalanceConsignment = newOpeningCons;
+        data.currentBalanceConsignment = newOpeningCons;
+      }
+    } else {
+      if (openingBalanceConsignment !== undefined || openingAdvanceConsignment !== undefined) {
+        newOpeningCons = new Decimal(openingBalanceConsignment || 0).minus(
+          new Decimal(openingAdvanceConsignment || 0)
+        );
+        data.openingBalanceConsignment = newOpeningCons;
+      }
+      if (currentBalanceConsignment !== undefined) {
+        data.currentBalanceConsignment = new Decimal(currentBalanceConsignment || 0);
+      }
+    }
+
+    const saved = await tx.supplier.update({
+      where: { id: supplierId },
+      data,
+    });
+
+    if (newOpeningOwn !== null) {
+      await syncSupplierOpeningJournalForType(tx, saved, 'OWN', newOpeningOwn);
+    }
+    if (newOpeningCons !== null) {
+      await syncSupplierOpeningJournalForType(tx, saved, 'CONSIGNMENT', newOpeningCons);
+    }
+
+    return saved;
   });
 
   return res.json({ success: true, data: updated });
@@ -375,7 +572,11 @@ router.delete('/suppliers/:id', requireOwnerAuth, async (req: Request, res: Resp
   await dbTx(async (tx) => {
     // Clean up opening journal lines
     const openingJournals = await tx.journalEntry.findMany({
-      where: { referenceType: 'OPENING_STOCK', referenceId: supplierId },
+      where: {
+        referenceType: 'OPENING_STOCK',
+        referenceId: supplierId,
+        referenceNumber: { startsWith: 'SUPP-' },
+      },
       select: { id: true },
     });
     for (const j of openingJournals) {
@@ -729,6 +930,9 @@ router.post('/recalculate', requireOwnerAuth, async (_req: Request, res: Respons
         salesInvoices: {
           select: { remainingBalance: true },
         },
+        salesReturns: {
+          select: { totalAmount: true },
+        },
       },
     });
 
@@ -739,49 +943,60 @@ router.post('/recalculate', requireOwnerAuth, async (_req: Request, res: Respons
         new Decimal(0)
       );
 
-      const receipts = await tx.receiptVoucher.findMany({
-        where: { partyType: 'CUSTOMER', partyId: cust.id },
-        select: { amount: true },
-      });
+      const salesReturnTotal = cust.salesReturns.reduce(
+        (acc: Decimal, ret: { totalAmount: Decimal | string }) =>
+          acc.plus(new Decimal(ret.totalAmount.toString())),
+        new Decimal(0)
+      );
+
+      const [receipts, payments] = await Promise.all([
+        tx.receiptVoucher.findMany({
+          where: { partyType: 'CUSTOMER', partyId: cust.id },
+          select: { amount: true },
+        }),
+        tx.paymentVoucher.findMany({
+          where: { partyType: 'CUSTOMER', partyId: cust.id },
+          select: { amount: true },
+        }),
+      ]);
+
       const totalReceipts = receipts.reduce(
         (acc, r) => acc.plus(new Decimal(r.amount.toString())),
         new Decimal(0)
       );
-
-      const payments = await tx.paymentVoucher.findMany({
-        where: { partyType: 'CUSTOMER', partyId: cust.id },
-        select: { amount: true },
-      });
       const totalPayments = payments.reduce(
         (acc, p) => acc.plus(new Decimal(p.amount.toString())),
         new Decimal(0)
       );
 
-      if (cust.salesInvoices.length === 0 && totalReceipts.isZero() && totalPayments.isZero()) {
-        // No surviving sales invoices or vouchers: automatically reset customer balance to 0
-        await tx.customer.update({
-          where: { id: cust.id },
-          data: { currentBalance: new Decimal(0), openingBalance: new Decimal(0) },
-        });
-      } else {
-        const opening = new Decimal(cust.openingBalance.toString());
-        const newBalance = opening.plus(invoiceRemaining).minus(totalReceipts).plus(totalPayments);
+      const opening = new Decimal(cust.openingBalance.toString());
+      const newBalance = opening
+        .plus(invoiceRemaining)
+        .minus(salesReturnTotal)
+        .minus(totalReceipts)
+        .plus(totalPayments);
 
-        await tx.customer.update({
-          where: { id: cust.id },
-          data: { currentBalance: newBalance },
-        });
-      }
+      await tx.customer.update({
+        where: { id: cust.id },
+        data: { currentBalance: newBalance },
+      });
     }
 
     // 2. Suppliers
-    const suppliers = await tx.supplier.findMany({
-      include: {
-        purchaseInvoices: {
-          select: { remainingBalance: true },
+    const [ownCoa, consCoa, suppliers] = await Promise.all([
+      tx.chartOfAccounts.findUnique({ where: { accountCode: '2010' }, select: { id: true } }),
+      tx.chartOfAccounts.findUnique({ where: { accountCode: '2020' }, select: { id: true } }),
+      tx.supplier.findMany({
+        include: {
+          purchaseInvoices: {
+            select: { remainingBalance: true },
+          },
+          purchaseReturns: {
+            select: { totalAmount: true },
+          },
         },
-      },
-    });
+      }),
+    ]);
 
     for (const supp of suppliers) {
       // Active opening stock items with Payment: CREDIT for this supplier
@@ -809,10 +1024,33 @@ router.post('/recalculate', requireOwnerAuth, async (_req: Request, res: Respons
         new Decimal(0)
       );
 
-      // Consignment payables from sales
+      const purchaseReturnTotal = supp.purchaseReturns.reduce(
+        (acc: Decimal, ret: { totalAmount: Decimal | string }) =>
+          acc.plus(new Decimal(ret.totalAmount.toString())),
+        new Decimal(0)
+      );
+
+      let ownVoucherPaid = new Decimal(0);
+      let ownVoucherRefund = new Decimal(0);
+      if (ownCoa) {
+        const [pvs, rvs] = await Promise.all([
+          tx.paymentVoucher.findMany({
+            where: { partyType: 'SUPPLIER', partyId: supp.id, debitAccountId: ownCoa.id },
+            select: { amount: true },
+          }),
+          tx.receiptVoucher.findMany({
+            where: { partyType: 'SUPPLIER', partyId: supp.id, creditAccountId: ownCoa.id },
+            select: { amount: true },
+          }),
+        ]);
+        ownVoucherPaid = pvs.reduce((acc, p) => acc.plus(new Decimal(p.amount.toString())), new Decimal(0));
+        ownVoucherRefund = rvs.reduce((acc, r) => acc.plus(new Decimal(r.amount.toString())), new Decimal(0));
+      }
+
+      // Consignment payables from sales (minus consignment sales returns)
       const consignmentSales = await tx.salesInvoiceItem.findMany({
         where: { supplierId: supp.id, ownershipType: 'CONSIGNMENT' },
-        select: { supplierPayable: true },
+        select: { id: true, supplierPayable: true },
       });
       const consignmentPayableTotal = consignmentSales.reduce(
         (acc: Decimal, s: { supplierPayable: Decimal | string }) =>
@@ -820,21 +1058,33 @@ router.post('/recalculate', requireOwnerAuth, async (_req: Request, res: Respons
         new Decimal(0)
       );
 
+      const consSaleIds = consignmentSales.map((s) => s.id);
+      const consignmentSalesReturnItems =
+        consSaleIds.length > 0
+          ? await tx.salesReturnItem.findMany({
+              where: { salesInvoiceItemId: { in: consSaleIds } },
+              select: { supplierPayableAdj: true },
+            })
+          : [];
+      const consignmentReturnAdj = consignmentSalesReturnItems.reduce(
+        (acc, r) => acc.plus(new Decimal(r.supplierPayableAdj.toString())),
+        new Decimal(0)
+      );
+
       // Settlements, Payment Vouchers (2020), Receipt Vouchers (2020), & Supplier Expenses
-      const [settlements, consCoa, supExpenses] = await Promise.all([
+      const [settlements, supExpenses] = await Promise.all([
         tx.supplierSettlement.findMany({
           where: { supplierId: supp.id },
-          select: { netPaidAmount: true },
+          select: { grossPayableAmount: true },
         }),
-        tx.chartOfAccounts.findUnique({ where: { accountCode: '2020' }, select: { id: true } }),
         tx.commissionExpense.findMany({
           where: { notes: { contains: `SUPPLIER_ID:${supp.id}` } },
           select: { amount: true },
         }),
       ]);
       const settlementTotal = settlements.reduce(
-        (acc: Decimal, s: { netPaidAmount: Decimal | string }) =>
-          acc.plus(new Decimal(s.netPaidAmount.toString())),
+        (acc: Decimal, s: { grossPayableAmount: Decimal | string }) =>
+          acc.plus(new Decimal(s.grossPayableAmount.toString())),
         new Decimal(0)
       );
       const supExpenseTotal = supExpenses.reduce(
@@ -859,29 +1109,26 @@ router.post('/recalculate', requireOwnerAuth, async (_req: Request, res: Respons
         consVoucherRefund = rvs.reduce((acc, r) => acc.plus(new Decimal(r.amount.toString())), new Decimal(0));
       }
 
-      // If supplier has no surviving purchases or raw stock, reset own AP to 0
-      const newBalanceOwn =
-        supp.purchaseInvoices.length === 0 && creditOpeningItems.length === 0
-          ? new Decimal(0)
-          : new Decimal(supp.openingBalanceOwn.toString()).plus(purchaseRemaining).plus(rawCreditTotal);
+      const newBalanceOwn = new Decimal(supp.openingBalanceOwn.toString())
+        .plus(purchaseRemaining)
+        .plus(rawCreditTotal)
+        .minus(purchaseReturnTotal)
+        .minus(ownVoucherPaid)
+        .plus(ownVoucherRefund);
 
-      const newBalanceCons =
-        consignmentSales.length === 0 && supExpenses.length === 0
-          ? new Decimal(0)
-          : new Decimal(supp.openingBalanceConsignment.toString())
-              .plus(consignmentPayableTotal)
-              .minus(supExpenseTotal)
-              .minus(settlementTotal)
-              .minus(consVoucherPaid)
-              .plus(consVoucherRefund);
+      const newBalanceCons = new Decimal(supp.openingBalanceConsignment.toString())
+        .plus(consignmentPayableTotal)
+        .minus(consignmentReturnAdj)
+        .minus(supExpenseTotal)
+        .minus(settlementTotal)
+        .minus(consVoucherPaid)
+        .plus(consVoucherRefund);
 
       await tx.supplier.update({
         where: { id: supp.id },
         data: {
           currentBalanceOwn: newBalanceOwn,
           currentBalanceConsignment: newBalanceCons,
-          ...(supp.purchaseInvoices.length === 0 && creditOpeningItems.length === 0 && { openingBalanceOwn: new Decimal(0) }),
-          ...(consignmentSales.length === 0 && { openingBalanceConsignment: new Decimal(0) }),
         },
       });
     }

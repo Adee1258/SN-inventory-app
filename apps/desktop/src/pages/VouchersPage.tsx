@@ -457,6 +457,32 @@ export const VouchersPage: React.FC = () => {
                         );
                       })}
                     </select>
+                    {(() => {
+                      const selectedCust = customers.find((c) => c.id === Number(receiptPartyId));
+                      if (!selectedCust) return null;
+                      const balNum = parseFloat((selectedCust as any).currentBalance ?? selectedCust.currentBalanceOwn ?? '0.00');
+                      return (
+                        <div className={`mt-2 p-2.5 rounded-xl border flex items-center justify-between text-xs ${balNum < 0 ? 'border-emerald-200 bg-emerald-50' : 'border-rose-200 bg-rose-50'}`}>
+                          <div>
+                            <span className={balNum < 0 ? 'text-emerald-800 font-semibold' : 'text-rose-800 font-semibold'}>
+                              {balNum < 0 ? 'گاہک کا ایڈوانس (ہمارے پاس): ' : 'گاہک پر بقایا (لینا): '}
+                            </span>
+                            <span className={`font-mono font-bold text-sm ml-1 ${balNum < 0 ? 'text-emerald-900' : 'text-rose-900'}`}>
+                              Rs. {Math.abs(balNum).toFixed(2)}
+                            </span>
+                          </div>
+                          {balNum > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => setAmount(balNum.toFixed(2))}
+                              className="px-2.5 py-1 rounded-lg text-white font-bold text-[11px] shadow-xs cursor-pointer bg-brand-600 hover:bg-brand-700"
+                            >
+                              پوری رقم بھریں
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })()}
                   </div>
                 )}
 
@@ -526,27 +552,33 @@ export const VouchersPage: React.FC = () => {
                       className="form-select mt-1"
                     >
                       <option value="">— Select کمیشن بیوپاری —</option>
-                      {(suppliers.filter(isCommSupplier).length > 0 ? suppliers.filter(isCommSupplier) : suppliers).map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.name} ({s.code}) — Payable (واجب الادا): Rs. {s.currentBalanceConsignment || '0.00'}
-                        </option>
-                      ))}
+                      {(suppliers.filter(isCommSupplier).length > 0 ? suppliers.filter(isCommSupplier) : suppliers).map((s) => {
+                        const bal = parseFloat(s.currentBalanceConsignment || '0.00');
+                        return (
+                          <option key={s.id} value={s.id}>
+                            {s.name} ({s.code}) — {bal < 0 ? `ایڈوانس: Rs. ${Math.abs(bal).toFixed(2)}` : `واجب الادا: Rs. ${bal.toFixed(2)}`}
+                          </option>
+                        );
+                      })}
                     </select>
 
                     {(() => {
                       const selectedSup = suppliers.find((s) => s.id === Number(receiptPartyId));
                       if (!selectedSup) return null;
                       const balVal = selectedSup.currentBalanceConsignment || '0.00';
+                      const balNum = parseFloat(balVal);
                       return (
                         <div className="mt-2 p-2.5 rounded-xl border border-green-200 bg-green-50 flex items-center justify-between text-xs">
                           <div>
-                            <span className="text-green-800 font-semibold">امانت مال بقایا: </span>
-                            <span className="font-mono font-bold text-sm ml-1 text-green-900">Rs. {balVal}</span>
+                            <span className="text-green-800 font-semibold">
+                              {balNum < 0 ? 'بیوپاری کے پاس ایڈوانس: ' : 'امانت مال بقایا: '}
+                            </span>
+                            <span className="font-mono font-bold text-sm ml-1 text-green-900">Rs. {Math.abs(balNum).toFixed(2)}</span>
                           </div>
-                          {parseFloat(balVal) !== 0 && (
+                          {balNum !== 0 && (
                             <button
                               type="button"
-                              onClick={() => setAmount(Math.abs(parseFloat(balVal)).toFixed(2))}
+                              onClick={() => setAmount(Math.abs(balNum).toFixed(2))}
                               className="px-2.5 py-1 rounded-lg text-white font-bold text-[11px] shadow-xs cursor-pointer bg-green-600 hover:bg-green-700"
                             >
                               پوری رقم بھریں
@@ -572,12 +604,41 @@ export const VouchersPage: React.FC = () => {
                       className="form-select mt-1"
                     >
                       <option value="">— Select دکان بیوپاری —</option>
-                      {suppliers.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.name} ({s.code}) — بقایا: Rs. {s.currentBalanceOwn || '0.00'}
-                        </option>
-                      ))}
+                      {suppliers.map((s) => {
+                        const bal = parseFloat(s.currentBalanceOwn || '0.00');
+                        return (
+                          <option key={s.id} value={s.id}>
+                            {s.name} ({s.code}) — {bal < 0 ? `ایڈوانس: Rs. ${Math.abs(bal).toFixed(2)}` : `بقایا: Rs. ${bal.toFixed(2)}`}
+                          </option>
+                        );
+                      })}
                     </select>
+                    {(() => {
+                      const selectedSup = suppliers.find((s) => s.id === Number(receiptPartyId));
+                      if (!selectedSup) return null;
+                      const balNum = parseFloat(selectedSup.currentBalanceOwn || '0.00');
+                      return (
+                        <div className={`mt-2 p-2.5 rounded-xl border flex items-center justify-between text-xs ${balNum < 0 ? 'border-emerald-200 bg-emerald-50' : 'border-blue-200 bg-blue-50'}`}>
+                          <div>
+                            <span className={balNum < 0 ? 'text-emerald-800 font-semibold' : 'text-blue-800 font-semibold'}>
+                              {balNum < 0 ? 'بیوپاری کے پاس ایڈوانس: ' : 'دکان بیوپاری واجب الادا: '}
+                            </span>
+                            <span className={`font-mono font-bold text-sm ml-1 ${balNum < 0 ? 'text-emerald-900' : 'text-blue-900'}`}>
+                              Rs. {Math.abs(balNum).toFixed(2)}
+                            </span>
+                          </div>
+                          {balNum < 0 && (
+                            <button
+                              type="button"
+                              onClick={() => setAmount(Math.abs(balNum).toFixed(2))}
+                              className="px-2.5 py-1 rounded-lg text-white font-bold text-[11px] shadow-xs cursor-pointer bg-emerald-600 hover:bg-emerald-700"
+                            >
+                              ایڈوانس واپسی بھریں
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })()}
                   </div>
                 )}
 

@@ -12,6 +12,7 @@ import { requireOwnerAuth } from '../../middleware/auth.js';
 import { calculateBaseQuantity, Decimal, toMoney, toQuantity } from '@erp/business-rules';
 import { createBalancedJournalEntry } from '../../accounting/posting-engine.js';
 import { writeOutbox, enrichConsignmentPayload } from '../../sync/outbox-writer.js';
+import { syncSupplierOpeningJournalForType } from '../parties/parties.routes.js';
 
 const router = Router();
 
@@ -1418,6 +1419,8 @@ router.post('/intake', requireOwnerAuth, async (req: Request, res: Response) => 
   const supplierName = body.supplierName as string | undefined;
   const supplierPhone = body.supplierPhone as string | undefined;
   const supplierAddress = body.supplierAddress as string | undefined;
+  const openingBalanceConsignment = body.openingBalanceConsignment as string | number | undefined;
+  const openingAdvanceConsignment = body.openingAdvanceConsignment as string | number | undefined;
   const extraCharges = body.extraCharges as string | number | undefined;
   const description = body.description as string | undefined;
   const commissionPercentage = String(body.commissionPercentage ?? '');
@@ -1462,6 +1465,9 @@ router.post('/intake', requireOwnerAuth, async (req: Request, res: Response) => 
       });
       if (!supplier) {
         const code = 'SUP-' + Date.now().toString().slice(-6) + '-' + Math.floor(Math.random() * 1000);
+        const consBalDec = new Decimal(openingBalanceConsignment || 0).minus(
+          new Decimal(openingAdvanceConsignment || 0)
+        );
         supplier = await tx.supplier.create({
           data: {
             code,
@@ -1469,11 +1475,12 @@ router.post('/intake', requireOwnerAuth, async (req: Request, res: Response) => 
             phone: supplierPhone?.trim() || '03000000000',
             address: supplierAddress?.trim() || '',
             openingBalanceOwn: new Decimal(0),
-            openingBalanceConsignment: new Decimal(0),
+            openingBalanceConsignment: consBalDec,
             currentBalanceOwn: new Decimal(0),
-            currentBalanceConsignment: new Decimal(0),
+            currentBalanceConsignment: consBalDec,
           },
         });
+        await syncSupplierOpeningJournalForType(tx, supplier, 'CONSIGNMENT', consBalDec);
       }
     }
 

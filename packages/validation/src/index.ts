@@ -53,12 +53,23 @@ export const ItemCreateSchema = z.object({
 });
 
 // 3. Customer & Supplier Schemas
+const OptionalDecimalString = z.preprocess(
+  (v) => (v === '' || v === null || v === undefined ? '0.0000' : String(v)),
+  DecimalStringSchema
+);
+
+const OptionalNonNegativeDecimalString = z.preprocess(
+  (v) => (v === '' || v === null || v === undefined ? '0.0000' : String(v)),
+  PositiveDecimalStringSchema
+);
+
 export const CustomerCreateSchema = z.object({
   code: z.string().min(1).max(30).toUpperCase(),
   name: z.string().min(1).max(100),
   phone: z.string().min(1).max(30).default('0000-0000000'),
   address: z.string().optional(),
-  openingBalance: DecimalStringSchema.default('0.0000'),
+  openingBalance: OptionalDecimalString.default('0.0000'),
+  openingAdvance: OptionalNonNegativeDecimalString.default('0.0000'),
   creditLimit: PositiveDecimalStringSchema.optional(),
   notes: z.string().optional(),
 });
@@ -68,8 +79,10 @@ export const SupplierCreateSchema = z.object({
   name: z.string().min(1).max(100),
   phone: z.string().min(1).max(30).default('0000-0000000'),
   address: z.string().optional(),
-  openingBalanceOwn: DecimalStringSchema.default('0.0000'),
-  openingBalanceConsignment: DecimalStringSchema.default('0.0000'),
+  openingBalanceOwn: OptionalDecimalString.default('0.0000'),
+  openingAdvanceOwn: OptionalNonNegativeDecimalString.default('0.0000'),
+  openingBalanceConsignment: OptionalDecimalString.default('0.0000'),
+  openingAdvanceConsignment: OptionalNonNegativeDecimalString.default('0.0000'),
   notes: z.string().optional(),
 });
 

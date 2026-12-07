@@ -851,11 +851,15 @@ router.delete('/:id', requireDeviceOrOwnerAuth, async (req: AuthenticatedRequest
       }
     }
 
-    // 3. Revert Customer Balance — recalculate from openingBalance, surviving invoices, and vouchers
-    const [survivingInvoices, custReceipts, custPayments] = await Promise.all([
+    // 3. Revert Customer Balance — recalculate from openingBalance, surviving invoices, returns, and vouchers
+    const [survivingInvoices, custReturns, custReceipts, custPayments] = await Promise.all([
       tx.salesInvoice.findMany({
         where: { customerId: invoice.customerId, id: { not: invoice.id } },
         select: { remainingBalance: true },
+      }),
+      tx.salesReturn.findMany({
+        where: { customerId: invoice.customerId },
+        select: { totalAmount: true },
       }),
       tx.receiptVoucher.findMany({
         where: { partyType: 'CUSTOMER', partyId: invoice.customerId },
@@ -870,6 +874,10 @@ router.delete('/:id', requireDeviceOrOwnerAuth, async (req: AuthenticatedRequest
       (acc, inv) => acc.plus(new Decimal(inv.remainingBalance.toString())),
       new Decimal(0)
     );
+    const totalReturns = custReturns.reduce(
+      (acc, r) => acc.plus(new Decimal(r.totalAmount.toString())),
+      new Decimal(0)
+    );
     const totalReceipts = custReceipts.reduce(
       (acc, r) => acc.plus(new Decimal(r.amount.toString())),
       new Decimal(0)
@@ -879,7 +887,11 @@ router.delete('/:id', requireDeviceOrOwnerAuth, async (req: AuthenticatedRequest
       new Decimal(0)
     );
     const openingBal = new Decimal(invoice.customer.openingBalance.toString());
-    const newCustomerBalance = openingBal.plus(survivingRemaining).minus(totalReceipts).plus(totalPayments);
+    const newCustomerBalance = openingBal
+      .plus(survivingRemaining)
+      .minus(totalReturns)
+      .minus(totalReceipts)
+      .plus(totalPayments);
     await tx.customer.update({
       where: { id: invoice.customerId },
       data: {

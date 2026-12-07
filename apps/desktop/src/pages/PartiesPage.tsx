@@ -37,9 +37,13 @@ export const PartiesPage: React.FC<{ type: 'customers' | 'suppliers' }> = ({ typ
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
   const [openingBalance, setOpeningBalance] = useState('0.00');
-  const [currentBalance, setCurrentBalance] = useState('0.00');
-  const [currentBalanceOwn, setCurrentBalanceOwn] = useState('0.00');
-  const [currentBalanceCons, setCurrentBalanceCons] = useState('0.00');
+  const [openingAdvance, setOpeningAdvance] = useState('0.00');
+  const [editReceivable, setEditReceivable] = useState('0.00');
+  const [editAdvance, setEditAdvance] = useState('0.00');
+  const [editPayableOwn, setEditPayableOwn] = useState('0.00');
+  const [editAdvanceOwn, setEditAdvanceOwn] = useState('0.00');
+  const [editPayableCons, setEditPayableCons] = useState('0.00');
+  const [editAdvanceCons, setEditAdvanceCons] = useState('0.00');
 
   const isCustomer = type === 'customers';
   const [searchQuery, setSearchQuery] = useState('');
@@ -59,8 +63,11 @@ export const PartiesPage: React.FC<{ type: 'customers' | 'suppliers' }> = ({ typ
 
   const resetForm = () => {
     setEditingId(null);
-    setName(''); setPhone(''); setAddress(''); setOpeningBalance('0.00');
-    setCurrentBalance('0.00'); setCurrentBalanceOwn('0.00'); setCurrentBalanceCons('0.00');
+    setName(''); setPhone(''); setAddress('');
+    setOpeningBalance('0.00'); setOpeningAdvance('0.00');
+    setEditReceivable('0.00'); setEditAdvance('0.00');
+    setEditPayableOwn('0.00'); setEditAdvanceOwn('0.00');
+    setEditPayableCons('0.00'); setEditAdvanceCons('0.00');
     setCode(`${isCustomer ? 'CUST' : 'SUPP'}-${Date.now().toString().slice(-4)}`);
   };
 
@@ -72,13 +79,17 @@ export const PartiesPage: React.FC<{ type: 'customers' | 'suppliers' }> = ({ typ
     setAddress(party.address || '');
     if (isCustomer) {
       const c = party as Customer;
-      setOpeningBalance(c.openingBalance || '0.00');
-      setCurrentBalance(c.currentBalance || '0.00');
+      const bal = parseFloat(c.currentBalance || '0');
+      setEditReceivable(bal > 0 ? bal.toFixed(2) : '0.00');
+      setEditAdvance(bal < 0 ? Math.abs(bal).toFixed(2) : '0.00');
     } else {
       const s = party as Supplier;
-      setOpeningBalance(s.currentBalanceOwn || '0.00');
-      setCurrentBalanceOwn(s.currentBalanceOwn || '0.00');
-      setCurrentBalanceCons(s.currentBalanceConsignment || '0.00');
+      const balOwn = parseFloat(s.currentBalanceOwn || '0');
+      const balCons = parseFloat(s.currentBalanceConsignment || '0');
+      setEditPayableOwn(balOwn > 0 ? balOwn.toFixed(2) : '0.00');
+      setEditAdvanceOwn(balOwn < 0 ? Math.abs(balOwn).toFixed(2) : '0.00');
+      setEditPayableCons(balCons > 0 ? balCons.toFixed(2) : '0.00');
+      setEditAdvanceCons(balCons < 0 ? Math.abs(balCons).toFixed(2) : '0.00');
     }
     setIsModalOpen(true);
   };
@@ -141,29 +152,45 @@ export const PartiesPage: React.FC<{ type: 'customers' | 'suppliers' }> = ({ typ
     try {
       if (editingId) {
         if (isCustomer) {
+          const netCurrent = ((parseFloat(editReceivable || '0') || 0) - (parseFloat(editAdvance || '0') || 0)).toFixed(4);
           await api.put(`/parties/customers/${editingId}`, {
             name,
             phone,
             address,
-            currentBalance,
-            openingBalance: currentBalance,
+            currentBalance: netCurrent,
           });
         } else {
+          const netOwn = ((parseFloat(editPayableOwn || '0') || 0) - (parseFloat(editAdvanceOwn || '0') || 0)).toFixed(4);
+          const netCons = ((parseFloat(editPayableCons || '0') || 0) - (parseFloat(editAdvanceCons || '0') || 0)).toFixed(4);
           await api.put(`/parties/suppliers/${editingId}`, {
             name,
             phone,
             address,
-            currentBalanceOwn,
-            openingBalanceOwn: currentBalanceOwn,
-            currentBalanceConsignment: currentBalanceCons,
+            currentBalanceOwn: netOwn,
+            currentBalanceConsignment: netCons,
           });
         }
         setStatusMsg(`${isCustomer ? 'گاہک' : 'بیوپاری'} کی تفصیل کامیابی سے تبدیل کر دی گئی!`);
       } else {
         if (isCustomer) {
-          await api.post('/parties/customers', { code, name, phone, address, openingBalance });
+          await api.post('/parties/customers', {
+            code,
+            name,
+            phone,
+            address,
+            openingBalance: openingBalance || '0.00',
+            openingAdvance: openingAdvance || '0.00',
+          });
         } else {
-          await api.post('/parties/suppliers', { code, name, phone, address, openingBalanceOwn: openingBalance, openingBalanceConsignment: '0.00' });
+          await api.post('/parties/suppliers', {
+            code,
+            name,
+            phone,
+            address,
+            openingBalanceOwn: openingBalance || '0.00',
+            openingAdvanceOwn: openingAdvance || '0.00',
+            openingBalanceConsignment: '0.00',
+          });
         }
         setStatusMsg(`${isCustomer ? 'گاہک' : 'بیوپاری'} کامیابی سے رجسٹر ہو گیا!`);
       }
@@ -498,48 +525,114 @@ export const PartiesPage: React.FC<{ type: 'customers' | 'suppliers' }> = ({ typ
               </div>
 
               {!editingId ? (
-                <div>
-                  <label className="form-label">ابتدائی بقایا (روپے)</label>
-                  <DecimalInput allowNegative value={openingBalance} onChange={(e) => setOpeningBalance(e.target.value)} className="form-input font-mono" />
-                  <p className="text-[10px] text-gray-400 mt-1">
-                    {isCustomer ? 'سافٹ ویئر سے پہلے کا قابلِ وصول بقایا' : 'سافٹ ویئر سے پہلے کا واجب الادا بقایا'}
-                  </p>
+                <div className="space-y-3 bg-gray-50 p-3 rounded-xl border border-gray-200">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="form-label">
+                        {isCustomer ? 'ابتدائی بقایا / لینا (اختیاری)' : 'ابتدائی بقایا / دینا (اختیاری)'}
+                      </label>
+                      <DecimalInput
+                        value={openingBalance}
+                        onChange={(e) => setOpeningBalance(e.target.value)}
+                        placeholder="0.00"
+                        className="form-input font-mono bg-white"
+                      />
+                      <p className="text-[10px] text-gray-400 mt-1">
+                        {isCustomer ? 'اگر گاہک نے ہمارے دینے ہوں' : 'اگر ہم نے بیوپاری کے دینے ہوں'}
+                      </p>
+                    </div>
+                    <div>
+                      <label className="form-label text-emerald-700 font-semibold">
+                        ایڈوانس رقم (اختیاری)
+                      </label>
+                      <DecimalInput
+                        value={openingAdvance}
+                        onChange={(e) => setOpeningAdvance(e.target.value)}
+                        placeholder="0.00"
+                        className="form-input font-mono bg-white border-emerald-300 focus:border-emerald-500"
+                      />
+                      <p className="text-[10px] text-emerald-700 mt-1">
+                        {isCustomer ? 'اگر گاہک کے پیسے ہمارے پاس ایڈوانس ہوں' : 'اگر ہمارے پیسے بیوپاری کے پاس ایڈوانس ہوں'}
+                      </p>
+                    </div>
+                  </div>
+                  {(() => {
+                    const op = parseFloat(openingBalance || '0') || 0;
+                    const adv = parseFloat(openingAdvance || '0') || 0;
+                    const net = op - adv;
+                    if (op === 0 && adv === 0) return null;
+                    return (
+                      <div className={`text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border ${net < 0 ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-rose-50 text-rose-800 border-rose-200'}`}>
+                        {net < 0
+                          ? `خالص ایڈوانس: Rs. ${Math.abs(net).toFixed(2)}`
+                          : net > 0
+                          ? `خالص ${isCustomer ? 'قابلِ وصول' : 'واجب الادا'}: Rs. ${net.toFixed(2)}`
+                          : 'خالص بیلنس: Rs. 0.00'}
+                      </div>
+                    );
+                  })()}
                 </div>
               ) : isCustomer ? (
-                <div className="bg-amber-50/70 p-3 rounded-xl border border-amber-200">
-                  <label className="form-label text-amber-900 font-bold">موجودہ قابلِ وصول بقایا (روپے)</label>
-                  <DecimalInput
-                    allowNegative
-                    value={currentBalance}
-                    onChange={(e) => setCurrentBalance(e.target.value)}
-                    className="form-input font-mono font-bold text-brand-700 bg-white"
-                  />
-                  <p className="text-[11px] text-amber-800 mt-1">
-                    گاہک کا بقایا تبدیل یا 0.00 کر کے صفر کریں۔
+                <div className="bg-amber-50/70 p-3 rounded-xl border border-amber-200 space-y-2">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="form-label text-amber-900 font-bold">موجودہ بقایا / لینا (روپے)</label>
+                      <DecimalInput
+                        value={editReceivable}
+                        onChange={(e) => setEditReceivable(e.target.value)}
+                        className="form-input font-mono font-bold text-rose-700 bg-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="form-label text-emerald-800 font-bold">موجودہ ایڈوانس (روپے)</label>
+                      <DecimalInput
+                        value={editAdvance}
+                        onChange={(e) => setEditAdvance(e.target.value)}
+                        className="form-input font-mono font-bold text-emerald-700 bg-white border-emerald-300"
+                      />
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-amber-800">
+                    گاہک کا بقایا یا ایڈوانس تبدیل کریں (صفر کرنے کے لیے 0.00 لکھیں)۔
                   </p>
                 </div>
               ) : (
                 <div className="bg-amber-50/70 p-3 rounded-xl border border-amber-200 space-y-3">
-                  <div>
-                    <label className="form-label text-amber-900 font-bold">ذاتی مال کا بقایا (روپے)</label>
-                    <DecimalInput
-                      allowNegative
-                      value={currentBalanceOwn}
-                      onChange={(e) => setCurrentBalanceOwn(e.target.value)}
-                      className="form-input font-mono font-bold text-sky-700 bg-white"
-                    />
-                    <p className="text-[11px] text-amber-800 mt-0.5">
-                      ذاتی مال کا بقایا درست یا صفر کریں۔
-                    </p>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="form-label text-amber-900 font-bold">ذاتی مال بقایا / دینا</label>
+                      <DecimalInput
+                        value={editPayableOwn}
+                        onChange={(e) => setEditPayableOwn(e.target.value)}
+                        className="form-input font-mono font-bold text-sky-700 bg-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="form-label text-emerald-800 font-bold">ذاتی مال ایڈوانس</label>
+                      <DecimalInput
+                        value={editAdvanceOwn}
+                        onChange={(e) => setEditAdvanceOwn(e.target.value)}
+                        className="form-input font-mono font-bold text-emerald-700 bg-white border-emerald-300"
+                      />
+                    </div>
                   </div>
-                  <div>
-                    <label className="form-label text-amber-900 font-bold">کمیشن (امانت) بقایا (روپے)</label>
-                    <DecimalInput
-                      allowNegative
-                      value={currentBalanceCons}
-                      onChange={(e) => setCurrentBalanceCons(e.target.value)}
-                      className="form-input font-mono font-bold text-amber-700 bg-white"
-                    />
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="form-label text-amber-900 font-bold">کمیشن بقایا / دینا</label>
+                      <DecimalInput
+                        value={editPayableCons}
+                        onChange={(e) => setEditPayableCons(e.target.value)}
+                        className="form-input font-mono font-bold text-amber-700 bg-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="form-label text-emerald-800 font-bold">کمیشن ایڈوانس</label>
+                      <DecimalInput
+                        value={editAdvanceCons}
+                        onChange={(e) => setEditAdvanceCons(e.target.value)}
+                        className="form-input font-mono font-bold text-emerald-700 bg-white border-emerald-300"
+                      />
+                    </div>
                   </div>
                 </div>
               )}

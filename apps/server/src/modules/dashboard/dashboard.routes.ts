@@ -69,16 +69,28 @@ router.get('/metrics', async (_req: Request, res: Response) => {
     }
   }
 
-  // 3. Receivables & Payables
-  const customers = await prisma.customer.findMany({ where: { currentBalance: { gt: 0 } } });
-  const totalReceivables = customers.reduce((acc, c) => acc.plus(new Decimal(c.currentBalance.toString())), new Decimal(0));
+  // 3. Receivables, Payables & Advances
+  const customers = await prisma.customer.findMany({ where: { isActive: true } });
+  let totalReceivables = new Decimal(0);
+  let totalCustomerAdvances = new Decimal(0);
+  customers.forEach((c) => {
+    const bal = new Decimal(c.currentBalance.toString());
+    if (bal.isPositive()) totalReceivables = totalReceivables.plus(bal);
+    else if (bal.isNegative()) totalCustomerAdvances = totalCustomerAdvances.plus(bal.abs());
+  });
 
-  const suppliers = await prisma.supplier.findMany();
+  const suppliers = await prisma.supplier.findMany({ where: { isActive: true } });
   let totalSupplierPayableOwn = new Decimal(0);
   let totalSupplierPayableConsignment = new Decimal(0);
+  let totalSupplierAdvances = new Decimal(0);
   suppliers.forEach((s) => {
-    totalSupplierPayableOwn = totalSupplierPayableOwn.plus(new Decimal(s.currentBalanceOwn.toString()));
-    totalSupplierPayableConsignment = totalSupplierPayableConsignment.plus(new Decimal(s.currentBalanceConsignment.toString()));
+    const own = new Decimal(s.currentBalanceOwn.toString());
+    const cons = new Decimal(s.currentBalanceConsignment.toString());
+    if (own.isPositive()) totalSupplierPayableOwn = totalSupplierPayableOwn.plus(own);
+    else if (own.isNegative()) totalSupplierAdvances = totalSupplierAdvances.plus(own.abs());
+
+    if (cons.isPositive()) totalSupplierPayableConsignment = totalSupplierPayableConsignment.plus(cons);
+    else if (cons.isNegative()) totalSupplierAdvances = totalSupplierAdvances.plus(cons.abs());
   });
 
   // 4. Cash & Bank Liquid Balances
@@ -139,11 +151,13 @@ router.get('/metrics', async (_req: Request, res: Response) => {
       },
       receivables: {
         totalCustomerReceivables: formatMoney(totalReceivables),
+        totalCustomerAdvances: formatMoney(totalCustomerAdvances),
       },
       payables: {
         ownPurchasesPayable: formatMoney(totalSupplierPayableOwn),
         consignmentProceedsPayable: formatMoney(totalSupplierPayableConsignment),
         totalPayables: formatMoney(totalSupplierPayableOwn.plus(totalSupplierPayableConsignment)),
+        totalSupplierAdvances: formatMoney(totalSupplierAdvances),
       },
       liquidity: {
         cashInTill: formatMoney(totalCash),

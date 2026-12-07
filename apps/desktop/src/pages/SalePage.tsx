@@ -169,6 +169,7 @@ export const SalePage: React.FC = () => {
   const [newCustPhone, setNewCustPhone] = useState('');
   const [newCustAddress, setNewCustAddress] = useState('');
   const [newCustBalance, setNewCustBalance] = useState('0.00');
+  const [newCustAdvance, setNewCustAdvance] = useState('0.00');
   const [creatingCust, setCreatingCust] = useState(false);
 
   /* ── invoice header ── */
@@ -232,11 +233,12 @@ export const SalePage: React.FC = () => {
         phone: newCustPhone.trim() || '0000-0000000',
         address: newCustAddress.trim() || '',
         openingBalance: newCustBalance || '0.00',
+        openingAdvance: newCustAdvance || '0.00',
       });
       await loadData();
       setCustomerId(created.id);
       setCustomerMode('existing');
-      setNewCustName(''); setNewCustPhone(''); setNewCustAddress(''); setNewCustBalance('0.00');
+      setNewCustName(''); setNewCustPhone(''); setNewCustAddress(''); setNewCustBalance('0.00'); setNewCustAdvance('0.00');
       setStatusMsg({ type: 'success', text: `گاہک "${created.name}" شامل کر کے منتخب کر لیا گیا۔` });
     } catch (err) {
       setStatusMsg({ type: 'error', text: err instanceof Error ? err.message : 'گاہک شامل کرنے میں ناکامی' });
@@ -387,11 +389,12 @@ export const SalePage: React.FC = () => {
           phone: newCustPhone.trim() || '0000-0000000',
           address: newCustAddress.trim() || '',
           openingBalance: newCustBalance || '0.00',
+          openingAdvance: newCustAdvance || '0.00',
         });
         effectiveCustomerId = created.id;
         setCustomerId(created.id);
         setCustomerMode('existing');
-        setNewCustName(''); setNewCustPhone(''); setNewCustAddress(''); setNewCustBalance('0.00');
+        setNewCustName(''); setNewCustPhone(''); setNewCustAddress(''); setNewCustBalance('0.00'); setNewCustAdvance('0.00');
       }
       if (!effectiveCustomerId) throw new Error('براہ کرم گاہک منتخب یا نیا شامل کریں۔');
 
@@ -803,43 +806,73 @@ export const SalePage: React.FC = () => {
           </div>
 
           {customerMode === 'existing' ? (
-            <div className="flex items-end gap-4">
-              <div className="flex-1 max-w-xs">
-                <label className="form-label">گاہک منتخب کریں</label>
-                <select required value={customerId} onChange={(e) => setCustomerId(Number(e.target.value))} className="form-select">
-                  <option value={0} disabled>— گاہک منتخب کریں —</option>
-                  {customers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </select>
+            <div className="space-y-2.5">
+              <div className="flex items-end gap-4">
+                <div className="flex-1 max-w-xs">
+                  <label className="form-label">گاہک منتخب کریں</label>
+                  <select required value={customerId} onChange={(e) => setCustomerId(Number(e.target.value))} className="form-select">
+                    <option value={0} disabled>— گاہک منتخب کریں —</option>
+                    {customers.map((c) => {
+                      const bal = parseFloat(c.currentBalance || '0');
+                      const tag = bal < 0 ? ` (ایڈوانس: Rs. ${Math.abs(bal).toFixed(0)})` : bal > 0 ? ` (بقایا: Rs. ${bal.toFixed(0)})` : '';
+                      return <option key={c.id} value={c.id}>{c.name}{tag}</option>;
+                    })}
+                  </select>
+                </div>
+                {selectedCustomer && (() => {
+                  const bal = parseFloat(selectedCustomer.currentBalance || '0');
+                  const advance = Math.max(0, -bal);
+                  const receivable = Math.max(0, bal);
+                  return (
+                    <div className="flex flex-col text-xs pb-1">
+                      {advance > 0 ? (
+                        <>
+                          <span className="text-emerald-700 font-semibold">ایڈوانس موجود ہے</span>
+                          <span className="font-mono font-bold text-sm text-emerald-600">
+                            Rs. {advance.toFixed(2)}
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <span className="text-gray-400">بقایا کھاتہ</span>
+                          <span className={`font-mono font-bold text-sm ${receivable > 0 ? 'text-rose-500' : 'text-green-600'}`}>
+                            Rs. {receivable.toFixed(2)}
+                          </span>
+                        </>
+                      )}
+                      {selectedCustomer.phone && <span className="text-gray-400 text-[10px]" dir="ltr">{selectedCustomer.phone}</span>}
+                    </div>
+                  );
+                })()}
               </div>
-              {selectedCustomer && (() => {
-                const bal = parseFloat(selectedCustomer.currentBalance || '0');
-                const advance = Math.max(0, -bal);
-                const receivable = Math.max(0, bal);
+              {selectedCustomer && parseFloat(selectedCustomer.currentBalance || '0') < 0 && grandTotal > 0 && (() => {
+                const advance = Math.abs(parseFloat(selectedCustomer.currentBalance || '0'));
+                const paidNow = paymentMethod === 'CASH' || paymentMethod === 'BANK'
+                  ? grandTotal
+                  : paymentMethod === 'PARTIAL'
+                    ? (parseFloat(paidAmount) || 0)
+                    : 0;
+                const remainingFromBill = grandTotal - paidNow;
+                const postBalance = -advance + remainingFromBill;
+                const adjustedFromAdv = Math.min(advance, Math.max(0, remainingFromBill));
                 return (
-                  <div className="flex flex-col text-xs pb-1">
-                    {advance > 0 ? (
-                      <>
-                        <span className="text-emerald-700 font-semibold">ایڈوانس موجود ہے</span>
-                        <span className="font-mono font-bold text-sm text-emerald-600">
-                          Rs. {advance.toFixed(2)}
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <span className="text-gray-400">بقایا کھاتہ</span>
-                        <span className={`font-mono font-bold text-sm ${receivable > 0 ? 'text-rose-500' : 'text-green-600'}`}>
-                          Rs. {receivable.toFixed(2)}
-                        </span>
-                      </>
-                    )}
-                    {selectedCustomer.phone && <span className="text-gray-400 text-[10px]" dir="ltr">{selectedCustomer.phone}</span>}
+                  <div className="bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2 text-[11px] text-emerald-900 flex flex-wrap items-center gap-x-4 gap-y-1">
+                    <span>پچھلا ایڈوانس: <strong className="font-mono">Rs. {advance.toFixed(2)}</strong></span>
+                    <span>ایڈوانس سے کٹوتی: <strong className="font-mono text-emerald-700">Rs. {adjustedFromAdv.toFixed(2)}</strong></span>
+                    <span>
+                      {postBalance < 0
+                        ? <>بل کے بعد باقی ایڈوانس: <strong className="font-mono text-emerald-700">Rs. {Math.abs(postBalance).toFixed(2)}</strong></>
+                        : postBalance > 0
+                        ? <>بل کے بعد باقی قابلِ وصول: <strong className="font-mono text-rose-600">Rs. {postBalance.toFixed(2)}</strong></>
+                        : <>بل کے بعد کھاتہ: <strong className="font-mono">Rs. 0.00 (برابر)</strong></>}
+                    </span>
                   </div>
                 );
               })()}
             </div>
           ) : (
             <div className="space-y-3">
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
                 <div>
                   <label className="form-label">پورا نام *</label>
                   <input type="text" value={newCustName} onChange={(e) => setNewCustName(e.target.value)} placeholder="گاہک کا نام" className="form-input" />
@@ -853,8 +886,12 @@ export const SalePage: React.FC = () => {
                   <input type="text" value={newCustAddress} onChange={(e) => setNewCustAddress(e.target.value)} placeholder="شہر / علاقہ" className="form-input" />
                 </div>
                 <div>
-                  <label className="form-label">سابقہ بقایا (روپے)</label>
-                  <DecimalInput allowNegative value={newCustBalance} onChange={(e) => setNewCustBalance(e.target.value)} className="form-input font-mono" />
+                  <label className="form-label">سابقہ بقایا / لینا (اختیاری)</label>
+                  <DecimalInput value={newCustBalance} onChange={(e) => setNewCustBalance(e.target.value)} placeholder="0.00" className="form-input font-mono" />
+                </div>
+                <div>
+                  <label className="form-label text-emerald-700">ایڈوانس / پیشگی (اختیاری)</label>
+                  <DecimalInput value={newCustAdvance} onChange={(e) => setNewCustAdvance(e.target.value)} placeholder="0.00" className="form-input font-mono border-emerald-300" />
                 </div>
               </div>
               <button type="button" onClick={handleCreateCustomer} disabled={!newCustName.trim() || creatingCust} className="btn-primary">

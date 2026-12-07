@@ -255,6 +255,8 @@ export const CommissionPage: React.FC = () => {
   const [supName, setSupName] = useState('');
   const [supPhone, setSupPhone] = useState('');
   const [supAddr, setSupAddr] = useState('');
+  const [supOpeningBalance, setSupOpeningBalance] = useState('0.00');
+  const [supOpeningAdvance, setSupOpeningAdvance] = useState('0.00');
 
   const [lines, setLines] = useState<CommissionLine[]>([blankCommissionLine()]);
   const [openDropdown, setOpenDropdown] = useState<number | null>(null);
@@ -555,6 +557,8 @@ export const CommissionPage: React.FC = () => {
         supplierName: supMode === 'new' ? supName.trim() : undefined,
         supplierPhone: supMode === 'new' ? supPhone.trim() : undefined,
         supplierAddress: supMode === 'new' ? supAddr.trim() : undefined,
+        openingBalanceConsignment: supMode === 'new' ? (supOpeningBalance || '0.00') : undefined,
+        openingAdvanceConsignment: supMode === 'new' ? (supOpeningAdvance || '0.00') : undefined,
         extraCharges: extra || undefined,
         description: desc || undefined,
         commissionPercentage: comPct,
@@ -581,6 +585,8 @@ export const CommissionPage: React.FC = () => {
         setSupName('');
         setSupPhone('');
         setSupAddr('');
+        setSupOpeningBalance('0.00');
+        setSupOpeningAdvance('0.00');
       }
       await loadBase();
       await loadSections();
@@ -1181,13 +1187,31 @@ export const CommissionPage: React.FC = () => {
                     className="form-input w-full mt-1"
                   />
                 </div>
-                <div className="sm:col-span-2">
+                <div>
                   <label className="form-label text-xs font-semibold text-gray-700">پتہ / شہر</label>
                   <input
                     value={supAddr}
                     onChange={(e) => setSupAddr(e.target.value)}
                     placeholder="مثلاً غلہ منڈی، ملتان"
                     className="form-input w-full mt-1"
+                  />
+                </div>
+                <div>
+                  <label className="form-label text-xs font-semibold text-gray-700">ابتدائی بقایا / دینا (اختیاری)</label>
+                  <DecimalInput
+                    value={supOpeningBalance}
+                    onChange={(e) => setSupOpeningBalance(e.target.value)}
+                    placeholder="0.00"
+                    className="form-input w-full mt-1 font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="form-label text-xs font-semibold text-emerald-700">ایڈوانس / پیشگی (اختیاری)</label>
+                  <DecimalInput
+                    value={supOpeningAdvance}
+                    onChange={(e) => setSupOpeningAdvance(e.target.value)}
+                    placeholder="0.00"
+                    className="form-input w-full mt-1 font-mono border-emerald-300"
                   />
                 </div>
               </div>
@@ -1722,10 +1746,19 @@ export const CommissionPage: React.FC = () => {
                           <strong className="text-green-900 font-mono font-bold">{s.commissionPercentage}%</strong>
                         </div>
 
-                        <div className="bg-red-50 px-3 py-1.5 rounded-lg border border-red-200">
-                          <span className="text-red-700">باقی دینا: </span>
-                          <strong className="text-red-800 font-mono font-bold">{rs(s.currentBalanceConsignment)}</strong>
-                        </div>
+                        {parseFloat(s.currentBalanceConsignment || '0') < 0 ? (
+                          <div className="bg-emerald-50 px-3 py-1.5 rounded-lg border border-emerald-200">
+                            <span className="text-emerald-700">ایڈوانس: </span>
+                            <strong className="text-emerald-800 font-mono font-bold">
+                              {rs(Math.abs(parseFloat(s.currentBalanceConsignment || '0')))}
+                            </strong>
+                          </div>
+                        ) : (
+                          <div className="bg-red-50 px-3 py-1.5 rounded-lg border border-red-200">
+                            <span className="text-red-700">باقی دینا: </span>
+                            <strong className="text-red-800 font-mono font-bold">{rs(s.currentBalanceConsignment)}</strong>
+                          </div>
+                        )}
 
                         <div className="bg-green-50 px-3 py-1.5 rounded-lg border border-green-200">
                           <span className="text-green-700">ہمارا کمیشن: </span>
@@ -1957,10 +1990,19 @@ export const CommissionPage: React.FC = () => {
                               <p className="text-sm font-bold text-purple-900 font-mono mt-0.5">{rs(s.totalSettled || '0')}</p>
                             </div>
 
-                            <div className="p-2.5 rounded-lg bg-red-50 border border-red-200">
-                              <p className="text-[11px] text-red-700 font-semibold">باقی واجب الادا</p>
-                              <p className="text-sm font-bold text-red-700 font-mono mt-0.5">{rs(s.currentBalanceConsignment)}</p>
-                            </div>
+                            {parseFloat(s.currentBalanceConsignment || '0') < 0 ? (
+                              <div className="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200">
+                                <p className="text-[11px] text-emerald-700 font-semibold">ایڈوانس (بیوپاری کے پاس)</p>
+                                <p className="text-sm font-bold text-emerald-700 font-mono mt-0.5">
+                                  {rs(Math.abs(parseFloat(s.currentBalanceConsignment || '0')))}
+                                </p>
+                              </div>
+                            ) : (
+                              <div className="p-2.5 rounded-lg bg-red-50 border border-red-200">
+                                <p className="text-[11px] text-red-700 font-semibold">باقی واجب الادا</p>
+                                <p className="text-sm font-bold text-red-700 font-mono mt-0.5">{rs(s.currentBalanceConsignment)}</p>
+                              </div>
+                            )}
                           </div>
                         </div>
 
@@ -2132,8 +2174,10 @@ export const CommissionPage: React.FC = () => {
                           {rs(s.totalSoldAmount)}
                         </td>
 
-                        <td className="p-3.5 text-left font-mono font-bold text-base text-red-600 whitespace-nowrap bg-red-50/40">
-                          {rs(s.currentBalanceConsignment)}
+                        <td className={`p-3.5 text-left font-mono font-bold text-base whitespace-nowrap ${parseFloat(s.currentBalanceConsignment || '0') < 0 ? 'text-emerald-700 bg-emerald-50/40' : 'text-red-600 bg-red-50/40'}`}>
+                          {parseFloat(s.currentBalanceConsignment || '0') < 0
+                            ? `ایڈوانس: ${rs(Math.abs(parseFloat(s.currentBalanceConsignment || '0')))}`
+                            : rs(s.currentBalanceConsignment)}
                         </td>
 
                         <td className="p-3.5 text-center">
@@ -3174,7 +3218,11 @@ export const CommissionPage: React.FC = () => {
                               <td className="p-3 text-left font-mono font-bold text-green-700">{rs(s.totalCommissionEarned)}</td>
                               <td className="p-3 text-left font-mono text-gray-700">{rs(s.totalSupplierPayable)}</td>
                               <td className="p-3 text-left font-mono text-purple-700">{rs(s.totalSettled || '0')}</td>
-                              <td className="p-3 text-left font-mono font-bold text-red-600">{rs(s.currentBalanceConsignment)}</td>
+                              <td className={`p-3 text-left font-mono font-bold ${parseFloat(s.currentBalanceConsignment || '0') < 0 ? 'text-emerald-700' : 'text-red-600'}`}>
+                                {parseFloat(s.currentBalanceConsignment || '0') < 0
+                                  ? `ایڈوانس: ${rs(Math.abs(parseFloat(s.currentBalanceConsignment || '0')))}`
+                                  : rs(s.currentBalanceConsignment)}
+                              </td>
                               <td className="p-3 text-center">
                                 {s.allItemsExhausted ? (
                                   <span className="inline-flex items-center gap-1 text-xs font-bold text-green-700 bg-green-100 px-2 py-0.5 rounded-full">
